@@ -1,5 +1,4 @@
-// This encounter is reachable only through the private review URL.
-const crystalbackPreview=new URL(location.href).searchParams.get('sample')==='crystalback';
+// The Stage A encounter is now level eight in the campaign.
 
 function freeSliceTrees(roots){
   const resources=new Set(),images=new Set();
@@ -52,10 +51,10 @@ function setBeastState(room,mode,until,clip){
 }
 function crystalStatus(room){
   progress.textContent=room.open?'北门已开 · 穿过神殿出口':
-    '晶背兽 · 第 '+room.phase+' 阶段 · 生命 '+room.enemy.hp+' / 10';
+    '第 8 / 10 关 · 晶背兽 · 第 '+room.phase+' 阶段 · 生命 '+room.enemy.hp+' / 10';
 }
 function enterCrystalback(){
-  const room=deepRoom=buildDepthRoom(7);
+  const room=deepRoom=buildDepthRoom(8);
   room.slice=true;room.assets=[];room.core=new Set();room.phase=1;room.turn=0;
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
@@ -104,9 +103,10 @@ function enterCrystalback(){
     g.scene.traverse(o=>{if(o.material?.name==='Exposed_Core')room.core.add(o.material);});
   });
 }
-function strikeCrystalback(damage,now,stun,shove){
+function strikeCrystalback(damage,now,stun,shove,feedback){
   const room=deepRoom,e=room.enemy;
   if(!e.hp||e.mode==='loading'||e.mode==='phase')return;
+  if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
   e.hp=Math.max(0,e.hp-damage*(e.mode==='weak'&&!shove?3:1));
   if(!e.hp){setBeastState(room,'death',now+1850,'Death');cue('crystal');}
   else if(e.hp<=5&&room.phase===1){room.phase=2;room.turn=0;setBeastState(room,'phase',now+2000,'Phase');tip.textContent='二阶段 · 橙环震波可用震地打断。';}
@@ -115,6 +115,37 @@ function strikeCrystalback(damage,now,stun,shove){
   crystalStatus(room);
 }
 function atSliceAltar(x,z,r){return Math.abs(Math.abs(x)-4.9)<1.25+r&&Math.abs(z+12.69)<.825+r;}
+function crystalAttackEffect(room,now){
+  const p=room.enemy.body.position;
+  const group=new THREE.Group();
+  group.name=room.pulse?'beast-wave':'beast-charge';
+  group.position.set(p.x,.15,room.z+p.z);
+  if(room.pulse){
+    const ring=visual(new THREE.TorusGeometry(1,.055,5,36),0xffb06b);
+    ring.rotation.x=-Math.PI/2;
+    group.add(ring);
+    animateEffect(group,now,460,age=>{
+      ring.scale.setScalar(Math.max(.2,4.05*age));
+      ring.material.opacity=(1-age)*.9;
+    });
+  }else{
+    group.rotation.y=room.enemy.body.rotation.y;
+    const streaks=[-1,0,1].map(side=>{
+      const streak=visual(new THREE.BoxGeometry(.12,.09,1.75),0xff9855);
+      streak.position.x=side*.63;
+      group.add(streak);
+      return streak;
+    });
+    animateEffect(group,now,560,age=>{
+      for(const [index,streak] of streaks.entries()){
+        streak.position.z=.65+age*5.1-index*.15;
+        streak.scale.z=.6+age;
+        streak.material.opacity=(1-age)*.85;
+      }
+    });
+  }
+  cue(group.name);
+}
 function updateCrystalback(dt,now){
   const room=deepRoom,e=room.enemy,p=e.body.position;
   room.mixer?.update(dt);
@@ -125,7 +156,7 @@ function updateCrystalback(dt,now){
     }
   }
   room.dust.position.y=.14*Math.sin(now*.00053);
-  if(room.open){if(liftDepthGate(room,dt)&&hero.position.z-room.z< -13.1)completeLevel(7);return;}
+  if(room.open){if(liftDepthGate(room,dt)&&hero.position.z-room.z< -13.1)completeLevel(8);return;}
   const x=hero.position.x-p.x,z=hero.position.z-room.z-p.z,d=Math.hypot(x,z);
   function walk(vx,vz){if(!atSliceAltar(p.x+vx,p.z+vz,1))moveNestEnemy(e,vx,vz);}
   function expose(){setBeastState(room,'weak',now+1450,'Stagger');tip.textContent='晶核暴露 · 朝金色晶核释放暗焰。';}
@@ -134,7 +165,8 @@ function updateCrystalback(dt,now){
     case 'death':if(now>=e.until){room.open=true;cue('door');crystalStatus(room);}return;
     case 'warn':
       if(now<e.until)return;
-      setBeastState(room,'attack',now+(room.pulse?450:650),'Attack');cue('impact');
+      setBeastState(room,'attack',now+(room.pulse?450:650),'Attack');
+      crystalAttackEffect(room,now);
       if(room.pulse&&d<4.05)nestAttack(now,false);
       return;
     case 'attack':

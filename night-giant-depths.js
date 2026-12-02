@@ -1,6 +1,6 @@
 // The three deeper rooms share an on-demand scene. Its geometry and materials
 // are owned by the room and released whenever the lifecycle leaves it.
-const deepCenters={5:-130,6:-164,7:-198};
+const deepCenters={5:-130,6:-164,7:-198,8:-232};
 let deepRoom=null;
 const nestCombat={hp:5,damage:1,slamRange:3.75,slamStun:1800,flameStun:530,flameRange:7.15};
 
@@ -322,7 +322,6 @@ function nestEnemy(room,kind){
   return body;
 }
 function enterNestRoom(){
-  if(crystalbackPreview)return enterCrystalback();
   const room=deepRoom=buildDepthRoom(7);
   const {decor,group,stone,trim,light}=room;
   depthTile(room,0,0,18,28);
@@ -397,10 +396,11 @@ function moveNestEnemy(enemy,dx,dz){
   const z=THREE.MathUtils.clamp(p.z+dz,-11.9,12.0);
   p.set(x,0,z);
 }
-function hitNestEnemy(damage,now,stun,shove=false){
-  if(deepRoom.slice)return strikeCrystalback(damage,now,stun,shove);
+function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame'){
+  if(deepRoom.slice)return strikeCrystalback(damage,now,stun,shove,feedback);
   const room=deepRoom,enemy=room.enemy;
   if(!enemy.hp) return;
+  if(feedback)combatContact(feedback,enemy.body.position.x,room.z+enemy.body.position.z,now);
   enemy.hp=Math.max(0,enemy.hp-damage);
   enemy.mode='stun';enemy.until=now+stun;
   room.line.visible=room.ring.visible=false;
@@ -444,7 +444,8 @@ function nestAttack(now,contact){
   const room=deepRoom;
   if(now<shieldUntil&&wardCharges>0){
     if(--wardCharges===0)shieldUntil=0;
-    if(contact)hitNestEnemy(1,now,1450);
+    if(contact)hitNestEnemy(1,now,1450,false,null);
+    combatContact('ward',hero.position.x,hero.position.z,now);
     haptic([20,30,35]);
     cue('impact');
     return;
@@ -456,7 +457,7 @@ function nestAttack(now,contact){
   haptic([65,35,65]);
   cue('impact');
   room.grace=now+1000;
-  if(!heroHp)failLevel(7);
+  if(!heroHp)failLevel(stage);
 }
 function updateNestRoom(dt,now){
   if(deepRoom.slice)return updateCrystalback(dt,now);
