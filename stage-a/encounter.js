@@ -55,8 +55,11 @@ function crystalStatus(room){
   progress.textContent=room.open?'北门已开 · 穿过神殿出口':
     '第 8 / 10 关 · 晶背兽 · 第 '+room.phase+' 阶段 · 生命 '+room.enemy.hp+' / 10';
 }
+const templeWidthFactor=1.23;
+const sliceHalfWidth=8*templeWidthFactor;
 function enterCrystalback(){
   const room=deepRoom=buildDepthRoom(8);
+  room.bounds={halfWidth:7.75*templeWidthFactor,gate:-13.7,near:13.35};
   room.slice=true;room.assets=[];room.core=new Set();room.phase=1;room.turn=0;
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
@@ -94,7 +97,10 @@ function enterCrystalback(){
       tip.textContent='资源加载失败，请点重新开始。';
     });
   }
-  load('temple',g=>room.group.add(g.scene));
+  load('temple',g=>{
+    g.scene.scale.x*=templeWidthFactor;
+    room.group.add(g.scene);
+  });
   load('beast',g=>{
     room.model=g.scene;g.scene.scale.setScalar(.84);actor.add(g.scene);
     room.mixer=new THREE.AnimationMixer(g.scene);room.actions={};
@@ -116,7 +122,7 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
   else if(!['weak','warn','echo','attack'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
   crystalStatus(room);
 }
-function atSliceAltar(x,z,r){return Math.abs(Math.abs(x)-4.9)<1.25+r&&Math.abs(z+12.69)<.825+r;}
+function atSliceAltar(x,z,r){return Math.abs(Math.abs(x)-4.9*templeWidthFactor)<1.25*templeWidthFactor+r&&Math.abs(z+12.69)<.825+r;}
 function crystalAttackEffect(room,now,radius=4.05){
   const p=room.enemy.body.position;
   monsterRelease(room.pulse,p.x,room.z+p.z,room.enemy.body.rotation.y,now,radius);
@@ -143,7 +149,7 @@ function updateCrystalback(dt,now){
       setBeastState(room,'attack',now+(room.pulse?450:650),'Attack');
       crystalAttackEffect(room,now);
       if(room.pulse){
-        if(d<4.05)nestAttack(now,false);
+        if(d<4.05&&hero.position.y<shockwaveHeight)nestAttack(now,false);
         room.pendingEcho=!finished&&room.phase===2;
       }
       return;
@@ -151,7 +157,7 @@ function updateCrystalback(dt,now){
       if(now<e.until)return;
       setBeastState(room,'attack',now+430,'Attack');
       crystalAttackEffect(room,now,5.15);
-      if(d<5.15)nestAttack(now,false);
+      if(d<5.15&&hero.position.y<shockwaveHeight)nestAttack(now,false);
       return;
     case 'attack':
       if(!room.pulse){
@@ -161,7 +167,7 @@ function updateCrystalback(dt,now){
       if(now>=e.until){
         if(room.pendingEcho){
           setBeastState(room,'echo',now+640,'Windup');
-          tip.textContent='震波余响 · 外圈即将扩散，离开大圆环或用震地打断。';
+          tip.textContent='震波余响 · 外圈即将扩散，跳过贴地余响、离开大圆环或用震地打断。';
         }else expose();
       }
       return;
@@ -177,6 +183,6 @@ function updateCrystalback(dt,now){
   room.turn++;e.contact=false;e.vx=x/(d||1);e.vz=z/(d||1);
   room.line.rotation.y=e.body.rotation.y;room.line.position.set(p.x+3.5*e.vx,.074,p.z+3.5*e.vz);
   room.ring.position.set(p.x,.074,p.z);
-  tip.textContent=room.pulse?'震波蓄力 · 退出橙环或震地打断':'冲撞蓄力 · 横移或开启石甲';
+  tip.textContent=room.pulse?'震波蓄力 · 跳过贴地震波、退出橙环或震地打断':'冲撞蓄力 · 横移或开启石甲';
   setBeastState(room,'warn',now+(room.pulse?1250:970),'Windup');
 }

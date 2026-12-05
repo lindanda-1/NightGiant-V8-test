@@ -5,7 +5,7 @@ let deepRoom=null;
 const nestCombat={hp:5,damage:1,slamRange:3.75,slamStun:1800,flameStun:530,flameRange:7.15};
 
 function onDepthAction(){
-  if(!deepRoom||finished||afterStory||deepRoom.fall) return;
+  if(!deepRoom||finished||afterStory||deepRoom.fall||!grounded) return;
   const item=nearDepthControl();
   if(item) item.activate();
 }
@@ -15,7 +15,7 @@ function nearDepthControl(){
 }
 function refreshDepthAction(){
   const item=nearDepthControl();
-  const hidden=!item||Boolean(deepRoom.fall);
+  const hidden=!item||Boolean(deepRoom.fall)||!grounded;
   if(depthAction.hidden!==hidden) depthAction.hidden=hidden;
   if(item&&depthAction.textContent!==item.label) depthAction.textContent=item.label;
 }
@@ -103,13 +103,21 @@ function enterMechanicalRoom(){
   const room=deepRoom=buildDepthRoom(5);
   const {decor,trim,stone,light,group}=room;
   room.gears=[];
-  depthTile(room,0,11,17,8);
-  depthTile(room,0,0,5,4);
-  depthTile(room,0,-11.5,17,7);
-  depthBox(decor,18,.22,31,0,-3.42,0,room.dark);
-  for(const x of [-8.85,8.85]){
-    depthBox(decor,.64,1.10,30,x,.49,0,stone);
-    depthBox(decor,.76,.12,30,x,1.06,0,trim);
+  room.bankWidth=21.5;
+  room.near=17;
+  room.far=-15;
+  room.banks=[
+    {x:0,width:room.bankWidth,near:room.near,far:7},
+    {x:0,width:6.0,near:2,far:-2},
+    {x:0,width:room.bankWidth,near:-8,far:room.far}
+  ];
+  for(const bank of room.banks)depthTile(room,bank.x,(bank.near+bank.far)/2,bank.width,bank.near-bank.far);
+  const length=room.near-room.far,center=(room.near+room.far)/2;
+  depthBox(decor,room.bankWidth+1,.22,length,0,-3.42,center,room.dark);
+  const wallX=room.bankWidth/2+.32;
+  for(const x of [-wallX,wallX]){
+    depthBox(decor,.64,1.10,length,x,.49,center,stone);
+    depthBox(decor,.76,.12,length,x,1.06,center,trim);
     for(const z of [-10,-4,2,8]) depthBox(decor,.12,.35,1.2,x*.96,.78,z,light);
   }
   for(const [i,x] of [-6.9,6.9,-6.9,6.9].entries()){
@@ -150,23 +158,25 @@ function enterMechanicalRoom(){
   room.gate=depthGate(room,-14.55);
   mergeByMaterial(decor,true,false);
   hero.position.set(0,0,room.z+12.6);
-  tip.textContent='靠近拨杆后点击或按 E。两段都要在桥板平移时登桥；错过可以拨回起点再试。';
+  tip.textContent='拨动桥板，跳跃登板或换乘。两段都要在平移时落脚，错过可以拨回起点。';
   toast('第五关 · 机械深渊');
   updateMechanicalRoom(0);
 }
 function platformAt(room,x,z){
   return room.decks.find(deck=>Math.abs(z-deck.z)<=deck.length/2&&Math.abs(x-deck.platform.position.x)<=1.75);
 }
+function mechanicalSupport(room,x,z){
+  return room.banks.some(bank=>z>=bank.far&&z<=bank.near&&Math.abs(x-bank.x)<=bank.width/2)||
+    Boolean(platformAt(room,x,z));
+}
 function moveMechanical(dx,dz){
   const room=deepRoom;
   if(room.fall) return 0;
   const p=hero.position;
-  const x=THREE.MathUtils.clamp(p.x+dx,-8.24,8.24);
-  const z=THREE.MathUtils.clamp(p.z-room.z+dz,-14.75,14.65);
+  const x=THREE.MathUtils.clamp(p.x+dx,-room.bankWidth/2+.34,room.bankWidth/2-.34);
+  const z=THREE.MathUtils.clamp(p.z-room.z+dz,room.far+.25,room.near-.35);
   if(z<-13.55&&(!room.open||room.gate.position.y<=4.2||Math.abs(x)>1.13)) return 0;
-  p.set(x,0,room.z+z);
-  const bank=z>=7||z<=-8||Math.abs(z)<=2&&Math.abs(x)<=2.5;
-  if(!bank&&!platformAt(room,x,z)) startDepthFall();
+  p.set(x,p.y,room.z+z);
   return 1;
 }
 function updateMechanicalRoom(dt){
@@ -176,7 +186,7 @@ function updateMechanicalRoom(dt){
   for(const deck of room.decks){
     if(!deck.powered) continue;
     const before=deck.platform.position.x;
-    const rider=platformAt(room,hero.position.x,hero.position.z-room.z)===deck;
+    const rider=grounded&&platformAt(room,hero.position.x,hero.position.z-room.z)===deck;
     const delta=deck.target-before;
     deck.platform.position.x=before+Math.sign(delta)*Math.min(Math.abs(delta),dt*2.6);
     if(Math.abs(deck.target-deck.platform.position.x)<.001)deck.platform.position.x=deck.target;
@@ -213,7 +223,8 @@ const crystalMaze=[
   '###..~###',
   '####E####'
 ];
-const caveStep=2.85;
+const caveStep=3.3;
+const caveHalf=caveStep*4.5,caveGate=-caveHalf+.47;
 const crystalOrder=['B','A','C'];
 function cavePoint(col,row){return [(col-4)*caveStep,(4-row)*caveStep];}
 function caveCell(x,z){
@@ -230,7 +241,7 @@ function enterCrystalRoom(){
   const glass=depthMaterial(room,new THREE.MeshBasicMaterial({
     color:0xf78359,transparent:true,opacity:.26,depthWrite:false,toneMapped:false
   }));
-  depthBox(decor,26,.20,26,0,-2.92,0,room.dark);
+  depthBox(decor,caveHalf*2+.35,.20,caveHalf*2+.35,0,-2.92,0,room.dark);
   for(const [row,line] of crystalMaze.entries()){
     for(const [col,tile] of [...line].entries()){
       const [x,z]=cavePoint(col,row);
@@ -238,9 +249,9 @@ function enterCrystalRoom(){
         depthBox(decor,caveStep-.06,.88,caveStep-.06,x,.42,z,room.dark);
         depthBox(decor,caveStep-.24,.22,caveStep-.24,x,.98,z,stone);
         for(const lane of [-.72,0,.72]){
-          depthBox(decor,.055,.025,2.40,x+lane,1.105,z,mortar).rotation.y=Math.PI/4;
-          depthBox(decor,2.78,.042,.047,x,.44+lane*.36,z+caveStep/2-.024,mortar);
-          depthBox(decor,.047,.042,2.78,x+caveStep/2-.024,.44+lane*.36,z,mortar);
+          depthBox(decor,.055,.025,caveStep-.45,x+lane,1.105,z,mortar).rotation.y=Math.PI/4;
+          depthBox(decor,caveStep-.07,.042,.047,x,.44+lane*.36,z+caveStep/2-.024,mortar);
+          depthBox(decor,.047,.042,caveStep-.07,x+caveStep/2-.024,.44+lane*.36,z,mortar);
         }
         if((row+col)%3===0){
           const mineral=new THREE.Mesh(new THREE.OctahedronGeometry(.59),trim);
@@ -249,7 +260,7 @@ function enterCrystalRoom(){
           decor.add(mineral);
         }
       }else if(tile==='~'){
-        depthBox(decor,2.74,.07,2.74,x,-.04,z,glass);
+        depthBox(decor,caveStep-.11,.07,caveStep-.11,x,-.04,z,glass);
         for(const offset of [-.67,0,.67]){
           depthBox(decor,2.4,.012,.052,x,.024,z+offset,glass).rotation.y=Math.PI/8;
         }
@@ -257,8 +268,8 @@ function enterCrystalRoom(){
         depthTile(room,x,z,caveStep,caveStep);
         depthBox(decor,.70,.03,.065,x,.025,z,light);
         for(const groove of [-.86,.86]){
-          depthBox(decor,2.64,.012,.032,x,.013,z+groove,paving);
-          depthBox(decor,.032,.012,2.64,x+groove,.013,z,paving);
+          depthBox(decor,caveStep-.21,.012,.032,x,.013,z+groove,paving);
+          depthBox(decor,.032,.012,caveStep-.21,x+groove,.013,z,paving);
         }
         if(!'ABC'.includes(tile)) continue;
         const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.54),trim);
@@ -287,10 +298,10 @@ function enterCrystalRoom(){
     }
   }
   room.glass=glass;
-  room.gate=depthGate(room,-12.35);
+  room.gate=depthGate(room,caveGate);
   mergeByMaterial(decor,true,false);
-  hero.position.set(0,0,room.z+11.35);
-  tip.textContent='青色方格是石路，紫色斜纹是墙，橙色波纹会塌落。按水晶脚下刻痕从少到多唤醒。';
+  hero.position.set(0,0,room.z+4*caveStep-.05);
+  tip.textContent='青色方格是石路，紫色斜纹是墙，橙色波纹下是空洞，可跳过一格。按水晶脚下刻痕从少到多唤醒。';
   toast('第六关 · 幻影晶窟');
   updateCrystalRoom(0,performance.now());
 }
@@ -300,12 +311,11 @@ function moveCrystal(dx,dz){
   const p=hero.position;
   const step=(x,z)=>{
     const local=z-room.z;
-    if(local<-11.8&&(!room.open||room.gate.position.y<=4.2)) return 0;
+    if(local<caveGate+.55&&(!room.open||room.gate.position.y<=4.2)) return 0;
     const radius=.37;
     if([[radius,0],[-radius,0],[0,radius],[0,-radius]].some(([a,b])=>caveCell(x+a,local+b)==='#')) return 0;
     if(Math.hypot(x-p.x,z-p.z)<1e-6) return 0;
-    p.set(x,0,z);
-    if(caveCell(x,local)==='~') startDepthFall();
+    p.set(x,p.y,z);
     return 1;
   };
   return step(p.x+dx,p.z+dz)||step(p.x+dx,p.z)||step(p.x,p.z+dz);
@@ -321,7 +331,7 @@ function updateCrystalRoom(dt,now){
     progress.textContent='第 6 / 10 关 · 水晶 '+lit+' / 3';
   }
   if(lit===3&&!room.open){room.open=true;cue('door');}
-  if(room.open&&liftDepthGate(room,dt)&&hero.position.z-room.z<-12.35) completeLevel(6);
+  if(room.open&&liftDepthGate(room,dt)&&hero.position.z-room.z<caveGate) completeLevel(6);
   refreshDepthAction();
 }
 
@@ -357,15 +367,18 @@ function nestEnemy(room,kind){
 function enterNestRoom(){
   const room=deepRoom=buildDepthRoom(7);
   const {decor,group,stone,trim,light}=room;
-  depthTile(room,0,0,18,28);
+  room.bounds={halfWidth:10,gate:-15.2,near:15.45};
+  const length=room.bounds.near-room.bounds.gate+.95;
+  const center=(room.bounds.near+room.bounds.gate)/2;
+  depthTile(room,0,center,room.bounds.halfWidth*2+1.9,length);
   for(const side of [-1,1]){
-    depthBox(decor,.62,1.22,28,side*8.75,.57,0,stone);
+    depthBox(decor,.62,1.22,length,side*10.7,.57,center,stone);
     for(let z=-11;z<=11;z+=5.5){
-      depthBox(decor,.77,2.7,.86,side*8.52,1.32,z,trim);
-      depthBox(decor,.24,.33,.27,side*8.10,2.47,z,light);
+      depthBox(decor,.77,2.7,.86,side*10.47,1.32,z,trim);
+      depthBox(decor,.24,.33,.27,side*10.05,2.47,z,light);
     }
   }
-  room.gate=depthGate(room,-13.6);
+  room.gate=depthGate(room,room.bounds.gate);
   const warningMaterial=depthMaterial(room,new THREE.MeshBasicMaterial({
     color:0xff794e,transparent:true,opacity:.48,depthWrite:false,toneMapped:false
   }));
@@ -397,7 +410,7 @@ function beginNestPhase(phase,now){
   beast.body.position.set(phase?1.8:0,0,phase?-6:-2);
   beast.body.visible=true;
   beast.mode='pursue';beast.until=now+1100;beast.slide=0;
-  tip.textContent=phase?'晶背兽蓄力时会亮起圆环。退到环外，或用震地打断。':
+  tip.textContent=phase?'晶背兽蓄力时会亮起圆环。跳过贴地震波、退到环外，或用震地打断。':
     '岩角兽会沿橙色预警冲撞。侧移躲避，或用石甲反震；暗焰和震地都能打断。';
   showNestStatus();
 }
@@ -409,14 +422,15 @@ function showNestStatus(){
 }
 function moveNest(dx,dz){
   const room=deepRoom,p=hero.position,enemy=room.enemy;
-  const x=THREE.MathUtils.clamp(p.x+dx,-7.75,7.75);
-  const z=THREE.MathUtils.clamp(p.z-room.z+dz,-13.85,13.35);
-  if(z<-12.15&&(!room.open||room.gate.position.y<=4.2||Math.abs(x)>1.16)) return 0;
+  const {halfWidth,gate,near}=room.bounds;
+  const x=THREE.MathUtils.clamp(p.x+dx,-halfWidth,halfWidth);
+  const z=THREE.MathUtils.clamp(p.z-room.z+dz,gate-.25,near);
+  if(z<gate+1.45&&(!room.open||room.gate.position.y<=4.2||Math.abs(x)>1.16)) return 0;
   const allowed=(a,b)=>(!room.slice||!atSliceAltar(a,b,.4))&&(!enemy.hp||
     Math.hypot(a-enemy.body.position.x,b-enemy.body.position.z)>=
     Math.min(1.36,Math.hypot(p.x-enemy.body.position.x,p.z-room.z-enemy.body.position.z))-1e-6);
   const beforeX=p.x,beforeZ=p.z;
-  if(allowed(x,z))p.set(x,0,room.z+z);
+  if(allowed(x,z))p.set(x,p.y,room.z+z);
   else{
     if(allowed(x,p.z-room.z))p.x=x;
     if(allowed(p.x,z))p.z=room.z+z;
@@ -425,8 +439,9 @@ function moveNest(dx,dz){
 }
 function moveNestEnemy(enemy,dx,dz){
   const p=enemy.body.position;
-  const x=THREE.MathUtils.clamp(p.x+dx,-7.12,7.12);
-  const z=THREE.MathUtils.clamp(p.z+dz,-11.9,12.0);
+  const {halfWidth,gate,near}=deepRoom.bounds;
+  const x=THREE.MathUtils.clamp(p.x+dx,-halfWidth+.63,halfWidth-.63);
+  const z=THREE.MathUtils.clamp(p.z+dz,gate+1.8,near-1.35);
   p.set(x,0,z);
 }
 function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame'){
@@ -496,7 +511,7 @@ function updateNestRoom(dt,now){
   if(deepRoom.slice)return updateCrystalback(dt,now);
   const room=deepRoom;
   if(room.open){
-    if(liftDepthGate(room,dt)&&hero.position.z-room.z<-13.1)completeLevel(7);
+    if(liftDepthGate(room,dt)&&hero.position.z-room.z<room.bounds.gate+.5)completeLevel(7);
     return;
   }
   const enemy=room.enemy;
@@ -523,7 +538,7 @@ function updateNestRoom(dt,now){
       }else{
         enemy.mode='recover';enemy.until=now+720;
         monsterRelease(true,p.x,room.z+p.z,0,now);
-        if(range<4.05)nestAttack(now,false);
+        if(range<4.05&&hero.position.y<shockwaveHeight)nestAttack(now,false);
       }
     }
   }else if(enemy.mode==='charge'){

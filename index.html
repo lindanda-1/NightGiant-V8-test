@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><title>夜巨人 · 觉醒 V8.0</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}</style></head><body><div id="hud"><h1>夜巨人：觉醒 V8.0</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i><i id="hp3"></i><i id="hp4"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">测试选关</h2><div id="level-options"></div><form method="dialog"><button id="close-level-menu" type="submit">返回游戏</button></form></dialog><div id="joy"><div id="nub"></div></div><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 光之迷宫</h2><p id="puzzle-desc">旋转两面魔镜，把光束从起点引到水晶。每次旋转90°。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b>🔥</b>暗焰冲击</button><button id="shieldSkill"><b>🛡️</b>石甲防御</button><button id="slamSkill"><b>💥</b>震地重击</button></div><div id="skill-status"></div><div id="foot">V8.0 · 遗迹守卫</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script src="stage-a/encounter.js"></script><script src="night-giant-depths.js"></script><script>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><title>夜巨人 · 觉醒 V8.0</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}</style></head><body><div id="hud"><h1>夜巨人：觉醒 V8.0</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i><i id="hp3"></i><i id="hp4"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">测试选关</h2><div id="level-options"></div><form method="dialog"><button id="close-level-menu" type="submit">返回游戏</button></form></dialog><div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 光之迷宫</h2><p id="puzzle-desc">旋转两面魔镜，把光束从起点引到水晶。每次旋转90°。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b>🔥</b>暗焰冲击</button><button id="shieldSkill"><b>🛡️</b>石甲防御</button><button id="slamSkill"><b>💥</b>震地重击</button></div><div id="skill-status"></div><div id="foot">V8.0 · 遗迹守卫</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script src="stage-a/encounter.js"></script><script src="night-giant-depths.js"></script><script>
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1428);scene.fog=new THREE.Fog(0x0b1428,22,51);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,115);
 function makeRenderer() {
@@ -51,13 +51,13 @@ function lineOnStone(x1,z1,x2,z2,y,width,material) {
 }
 function floorTiles() {
   const tiles = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1.93,.105,1.93), mat(0xffffff,.08), 130
+    new THREE.BoxGeometry(1.93,.105,1.93), mat(0xffffff,.08), 180
   );
   const sample = new THREE.Object3D();
   const tint = new THREE.Color();
   let index=0;
-  for(let i=0;i<10;i++)for(let j=0;j<13;j++){
-    const x=-9+i*2, z=-15+j*2;
+  for(let i=0;i<12;i++)for(let j=0;j<15;j++){
+    const x=-11+i*2, z=-15+j*2;
     sample.position.set(x,-.048,z);
     sample.rotation.y=(ruinRandom()-.5)*.028;
     sample.updateMatrix();
@@ -93,9 +93,9 @@ function crystals(x,z) {
   }
 }
 function lavaBank(side) {
-  const x = side*10.4;
+  const x = side*12.45;
   slab(1.08,.055,27,lava,x,-.12,-3);
-  slab(.045,.075,27,lavaEdge,side*9.95,-.075,-3);
+  slab(.045,.075,27,lavaEdge,side*12.0,-.075,-3);
   for(let i=0;i<17;i++){
     const z=-15.8+i*1.58;
     const offset=(ruinRandom()-.5)*.46;
@@ -104,7 +104,7 @@ function lavaBank(side) {
   for(let i=0;i<12;i++){
     const z=-15+i*2.19;
     const h = .32 + ruinRandom()*.34;
-    slab(.48,h,1.75,basalt,side*9.53,h*.5,z).rotation.y=(ruinRandom()-.5)*.19;
+    slab(.48,h,1.75,basalt,side*11.65,h*.5,z).rotation.y=(ruinRandom()-.5)*.19;
   }
 }
 function moonAndEmbers() {
@@ -142,13 +142,13 @@ function moonAndEmbers() {
   }));
   sky.add(points);
 }
-slab(21.9,.24,28,ground,0,-.177,-3.3);
+slab(26.1,.24,31,ground,0,-.177,-1.75);
 floorTiles();
 for(const side of [-1,1]){
   lavaBank(side);
   for(const [i,z] of [-13.2,-6.4,.6,6.4].entries()){
-    column(side*9.7,z,[4.7,3.15,4.1,2.4][i],side*(i%2?.10:-.025));
-    crystals(side*9.35,z+1.3);
+    column(side*11.7,z,[4.7,3.15,4.1,2.4][i],side*(i%2?.10:-.025));
+    crystals(side*11.35,z+1.3);
   }
 }
 for(const x of [-7.6,-4.8,4.8,7.6]){
@@ -333,7 +333,7 @@ loadHero();
 
 const crateHalf = .59;
 const heroRadius = .79;
-const wallLimits = {x:8.8, zMin:-14.2, zMax:8.7};
+const wallLimits = {x:11.03, zMin:-14.2, zMax:12.35};
 const crateMarks = [0x36b9ff, 0x48e1b2, 0xffb65a];
 
 function woodTexture() {
@@ -445,16 +445,16 @@ let orbitYaw=0,orbitPitch=0,orbitDistance=0;
 const orbitPointers=new Map();
 const orbitTools=document.getElementById('orbit-tools');
 const viewSurface=renderer.domElement;
-const gravityLayout={halfWidth:10.6,centerZ:-62.4,depth:29,spawnZ:-49.8,gateZ:-76.5};
-const arena={x:8.36,minZ:-106.85,maxZ:-83.9,gateZ:-107.25,centerZ:-95.7,wallX:9.05,depth:24};
+const gravityLayout={halfWidth:13,centerZ:-61.35,depth:31.1,spawnZ:-49.8,gateZ:-76.5};
+const arena={x:10.46,minZ:-106.85,maxZ:-81.5,gateZ:-107.25,centerZ:-94.5,wallX:11.15,depth:26.4};
 const cameraViews={
   1:{height:1.6,pitch:.39,distance:10.6,portraitFit:0,min:4,max:25},
-  2:{center:new THREE.Vector3(-.5,.35,-32.1),focusHeight:.35,pitch:1.13,distance:20.5,portraitFit:12.4,min:8.5,max:46},
-  3:{center:new THREE.Vector3(0,0,gravityLayout.centerZ),pitch:1.09,distance:23,portraitFit:16.5,min:6,max:48},
-  4:{center:new THREE.Vector3(0,0,arena.centerZ),pitch:1.03,distance:21,portraitFit:15,min:6,max:44},
-  5:{center:new THREE.Vector3(0,0,deepCenters[5]),pitch:1.18,distance:29,portraitFit:14,min:6,max:48},
-  6:{center:new THREE.Vector3(0,0,deepCenters[6]),pitch:1.22,distance:27,portraitFit:17,min:6,max:48},
-  7:{center:new THREE.Vector3(0,0,deepCenters[7]),pitch:1.11,distance:26.5,portraitFit:15,min:6,max:47},
+  2:{center:new THREE.Vector3(0,.35,-31.4),focusHeight:.35,pitch:1.13,distance:23,portraitFit:15.6,min:8.5,max:46},
+  3:{center:new THREE.Vector3(0,0,gravityLayout.centerZ),pitch:1.09,distance:25,portraitFit:18.5,min:6,max:48},
+  4:{center:new THREE.Vector3(0,0,arena.centerZ),pitch:1.03,distance:24,portraitFit:17,min:6,max:44},
+  5:{center:new THREE.Vector3(0,0,deepCenters[5]),pitch:1.18,distance:31,portraitFit:17,min:6,max:48},
+  6:{center:new THREE.Vector3(0,0,deepCenters[6]),pitch:1.22,distance:30,portraitFit:19,min:6,max:48},
+  7:{center:new THREE.Vector3(0,0,deepCenters[7]),pitch:1.11,distance:29,portraitFit:18,min:6,max:47},
   8:{center:new THREE.Vector3(0,0,deepCenters[8]),pitch:.78,distance:16,portraitFit:10,min:6,max:38}
 };
 function resetOrbit(){
@@ -601,7 +601,7 @@ const turnMirror=document.getElementById('turn-mirror');
 const mirrorSlider=document.getElementById('mirror-slider');
 const mirrorSliderName=document.getElementById('mirror-slider-name');
 const mirrorAngle=document.getElementById('mirror-angle');
-const lightRoom={left:-7.6,right:7.6,near:-23.2,far:-41.8,height:2.12};
+const lightRoom={left:-9.8,right:9.8,near:-21.2,far:-41.8,height:2.12};
 const chamber=new THREE.Group();
 scene.add(chamber);
 const roomDark=mat(0x20263a,.19), roomTrim=mat(0x415571,.35);
@@ -659,26 +659,26 @@ function labelMarker(text,x,z,parent=chamber,height=5.32) {
   parent.add(marker);
 }
 
-roomBox(16.6,.3,19.6,roomDark,0,-.155,-32.5);
-for(let i=-7;i<=7;i+=2){
-  for(let j=-41;j<=-23;j+=2){
+roomBox(21,.3,21.6,roomDark,0,-.155,-31.5);
+for(let i=-9;i<=9;i+=2){
+  for(let j=-41;j<=-21;j+=2){
     roomBox(1.92,.05,1.92,Math.abs(i)===1?roomTrim:roomDark,i,-.017,j);
   }
 }
-for(const x of [-7.9,7.9]){
-  roomBox(.44,.7,18.9,roomTrim,x,.35,-32.55);
-  for(let j=-40;j<=-24;j+=4){
+for(const x of [-10.1,10.1]){
+  roomBox(.44,.7,21,roomTrim,x,.35,-31.55);
+  for(let j=-40;j<=-20;j+=4){
     roomBox(.52,1.15,.57,roomDark,x,.63,j);
     roomBox(.54,.045,.59,coolLight,x,1.22,j);
   }
 }
-for(const z of [-23.03,-42.0]){
-  for(const [x,width] of z===-42 ? [[-2.7,10.3],[7.25,1.5]] : [[-4.7,5.5],[4.7,5.5]]){
+for(const z of [-21.03,-42.0]){
+  for(const [x,width] of z===-42 ? [[-3.8,12.5],[8.35,3.7]] : [[-5.8,7.7],[5.8,7.7]]){
     roomBox(width,.94,.43,roomTrim,x,.47,z);
   }
 }
 const entryPillars=[-1.65,1.65];
-for(const x of entryPillars) roomBox(.48,2.45,.55,roomTrim,x,1.22,-23.10);
+for(const x of entryPillars) roomBox(.48,2.45,.55,roomTrim,x,1.22,-21.10);
 const lightDoor=roomBox(2.75,2.4,.37,roomTrim,lightExit.x,1.2,-42);
 for(const offset of [-1.57,1.57]){
   roomBox(.43,3,.65,roomTrim,lightExit.x+offset,1.5,-42);
@@ -1055,12 +1055,13 @@ function moveInChamber(dx,dz){
   return sideways||forward;
 }
 function moveChamberStep(pos,x,z){
+  if(blocksJumpPad(x,z)) return 0;
   const wallDx=Math.max(0,Math.abs(x-stoneScreen.x)-stoneScreen.halfX);
   const wallDz=Math.max(0,Math.abs(z-stoneScreen.z)-stoneScreen.halfZ);
   if(Math.hypot(wallDx,wallDz)<heroRadius) return 0;
   if(opticalFixtures.some(({point,radius})=>Math.hypot(x-point.x,z-point.y)<heroRadius+radius)) return 0;
   if(Math.hypot(pos.x-x,pos.z-z)<1e-6) return 0;
-  pos.set(x,0,z);
+  pos.set(x,pos.y,z);
   return 1;
 }
 
@@ -1160,8 +1161,8 @@ function gravityBox(w,h,d,material,x,y,z){
 
 const {halfWidth:roomHalf,centerZ:roomZ,depth:roomDepth,gateZ:starGateZ}=gravityLayout;
 gravityBox(roomHalf*2+.55,.26,roomDepth,gravityStone,0,-.14,roomZ);
-for(let x=-9.5;x<=9.5;x+=2.1){
-  for(let z=-75.8;z<=-49;z+=2.1){
+for(let x=-11.6;x<=11.6;x+=2.1){
+  for(let z=-75.8;z<=-47;z+=2.1){
     const material=Math.abs(x)<2?relicMosaic:(Math.round((x+z)/2)%3===0?gravityEdge:gravityTrim);
     gravityBox(2.04,.048,2.04,material,x,-.017,z);
   }
@@ -1361,13 +1362,14 @@ function moveInGravityRoom(dx,dz){
   return sideways||forward;
 }
 function moveGravityStep(pos,x,z){
+  if(blocksJumpPad(x,z)) return 0;
   if(Math.hypot(pos.x-x,pos.z-z)<1e-6) return 0;
   for(const pillar of chamberPillars){
     const scaleX=Math.max(0,Math.abs(x-pillar.x)-pillar.half);
     const scaleZ=Math.max(0,Math.abs(z-pillar.z)-pillar.half);
     if(Math.hypot(scaleX,scaleZ)<heroRadius) return 0;
   }
-  pos.set(x,0,z);
+  pos.set(x,pos.y,z);
   return 1;
 }
 function updateGravityRoom(dt,now=performance.now()){
@@ -1385,8 +1387,8 @@ function updateGravityRoom(dt,now=performance.now()){
     cue('crystal');
     toast(`找到星屑 · ${['第一个','第二个','第三个'][i]}符号是 ${runeSymbols[runeClue[i]]}`);
   }
-  const plateIndex=plates.findIndex(p=>Math.abs(p.x-hero.position.x)<1.10&&
-    Math.abs(p.z-hero.position.z)<1.10);
+  const plateIndex=grounded?plates.findIndex(p=>Math.abs(p.x-hero.position.x)<1.10&&
+    Math.abs(p.z-hero.position.z)<1.10):-1;
   for(const [index,plate] of plates.entries()){
     plate.group.position.y+=((plateIndex===index?.085:.20)-plate.group.position.y)*Math.min(1,dt*15);
   }
@@ -1656,8 +1658,100 @@ for(const name of ['pointerup','pointercancel','lostpointercapture']){
   joy.addEventListener(name,e=>{if(e.pointerId===joyId)endJoy()});
 }
 const keys = {};
+const jumpButton=document.getElementById('jump');
+const jumpPads={
+  1:[{x:2.7,z:8.8,width:3,depth:2.2,top:.48}],
+  2:[{x:-.5,z:-22.25,width:2.9,depth:1.25,top:.62}],
+  3:[{x:-8.7,z:-48.9,width:3.4,depth:2.3,top:.76},
+     {x:8.7,z:-48.9,width:3.4,depth:2.3,top:.76}]
+};
+for(const [level,parent,base,trim] of [[1,ruins,basalt,runeInk],[2,chamber,roomTrim,coolLight],[3,gravityRoom,gravityStone,relicInlay]]){
+  for(const {x,z,width,depth,top} of jumpPads[level]){
+    box(width,top-.04,depth,base,parent,x,(top-.04)/2,z);
+    box(width,.04,depth,trim,parent,x,top-.02,z);
+  }
+}
+const landingShadow=new THREE.Mesh(new THREE.CircleGeometry(.58,24),
+  new THREE.MeshBasicMaterial({color:0x050912,transparent:true,opacity:.37,depthWrite:false}));
+landingShadow.rotation.x=-Math.PI/2;
+scene.add(landingShadow);
+let jumpSpeed=0,jumpBuffer=0,grounded=true,coyoteTime=0;
+const gravity=15,jumpLaunch=6.5,shockwaveHeight=.46;
+function padTop(x,z){
+  return jumpPads[stage]?.find(pad=>Math.abs(x-pad.x)<pad.width/2&&Math.abs(z-pad.z)<pad.depth/2)?.top??0;
+}
+function blocksJumpPad(x,z){
+  return padTop(x,z)>hero.position.y+.025;
+}
+function jumpSupport(){
+  const p=hero.position;
+  if(stage===5)return mechanicalSupport(deepRoom,p.x,p.z-deepRoom.z)?0:null;
+  if(stage===6&&caveCell(p.x,p.z-deepRoom.z)==='~')return null;
+  return padTop(p.x,p.z);
+}
+function requestJump(){
+  if(!finished&&!afterStory&&!levelMenu.open&&!deepRoom?.fall)jumpBuffer=.14;
+}
+let jumpStartedOnPress=false;
+function pressJump(){
+  jumpStartedOnPress=true;
+  requestJump();
+}
+// A second finger can jump even when the joystick owns the primary touch.
+jumpButton.addEventListener('touchstart',pressJump,{passive:true});
+jumpButton.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch'&&event.button===0)pressJump();
+});
+jumpButton.addEventListener('click',event=>{
+  if(event.detail===0||!jumpStartedOnPress)requestJump();
+  jumpStartedOnPress=false;
+});
+for(const type of ['touchcancel','pointercancel']){
+  jumpButton.addEventListener(type,()=>{jumpStartedOnPress=false;});
+}
+function prepareJump(dt){
+  if(jumpBuffer>0&&(grounded||coyoteTime>0)){
+    jumpSpeed=jumpLaunch;
+    grounded=false;
+    coyoteTime=jumpBuffer=0;
+  }
+  jumpBuffer=Math.max(0,jumpBuffer-dt);
+  coyoteTime=Math.max(0,coyoteTime-dt);
+}
+function updateJump(dt){
+  const p=hero.position,support=jumpSupport();
+  if(grounded&&support!==null&&Math.abs(support-p.y)<.025)return;
+  if(grounded){
+    grounded=false;
+    coyoteTime=.09;
+  }
+  const next=p.y+jumpSpeed*dt-.5*gravity*dt*dt;
+  jumpSpeed-=gravity*dt;
+  if(jumpSpeed<=0&&support!==null&&next<=support&&(p.y>=support-.035||support===0)){
+    p.y=support;
+    jumpSpeed=0;
+    grounded=true;
+    coyoteTime=0;
+  }else if(support===null&&next<0&&coyoteTime===0&&jumpSpeed<=0){
+    startDepthFall();
+  }else p.y=next;
+}
+function refreshJump(){
+  jumpButton.hidden=finished||Boolean(afterStory)||Boolean(deepRoom?.fall);
+  const support=jumpSupport(),p=hero.position;
+  landingShadow.visible=!deepRoom?.fall&&support!==null&&p.y>support+.04;
+  if(landingShadow.visible){
+    landingShadow.position.set(p.x,support+.017,p.z);
+    landingShadow.scale.setScalar(1-.19*Math.min(p.y-support,1.5));
+  }
+}
 addEventListener('keydown',e=>{
   if(afterStory||levelMenu.open||e.target===mirrorSlider) return;
+  if(e.code==='Space'&&!e.target.closest?.('button,select,input,textarea,[contenteditable]')){
+    e.preventDefault();
+    if(!e.repeat)requestJump();
+    return;
+  }
   const key=e.key.toLowerCase();
   keys[key]=true;
   if(key==='e' && stage===2 && !turnMirror.hidden) mirrorSlider.focus();
@@ -1737,24 +1831,24 @@ function moveHeroStep(dx,dz, canPush=true) {
   const x=THREE.MathUtils.clamp(pos.x+dx,-wallLimits.x,wallLimits.x);
   const z=THREE.MathUtils.clamp(pos.z+dz,wallLimits.zMin,wallLimits.zMax);
   dx=x-pos.x; dz=z-pos.z;
-  if (Math.hypot(dx,dz)<1e-6 || heroHitsPillar(x,z)) return 0;
+  if (Math.hypot(dx,dz)<1e-6 || heroHitsPillar(x,z)||blocksJumpPad(x,z)) return 0;
   const hits=[];
   for(let i=0;i<crates.length;i++){
     const c=crates[i].position;
     if(circleHitsCrate(x,z,c.x,c.z)) hits.push(i);
   }
   if(hits.length) {
-    if(!canPush || hits.length!==1) return 0;
+    if(!grounded||!canPush || hits.length!==1) return 0;
     const index=hits[0];
     const boxPos=crates[index].position;
     // Grazing a side slides along the box. Only input into the contact pushes it.
     const nx=boxPos.x-THREE.MathUtils.clamp(boxPos.x,pos.x-crateHalf,pos.x+crateHalf);
     const nz=boxPos.z-THREE.MathUtils.clamp(boxPos.z,pos.z-crateHalf,pos.z+crateHalf);
     if(dx*nx+dz*nz<=1e-7 || !displaceCrate(index,dx,dz,x,z)) return 0;
-    pos.set(x,0,z);
+    pos.set(x,pos.y,z);
     return 2;
   }
-  pos.set(x,0,z);
+  pos.set(x,pos.y,z);
   return 1;
 }
 
@@ -2280,7 +2374,7 @@ function moveInGuardRoom(dx,dz){
     return after>=Math.min(before,playerGuardSeparation)-1e-6;
   });
   const oldX=p.x,oldZ=p.z;
-  if(canMove(x,z)) p.set(x,0,z);
+  if(canMove(x,z)) p.set(x,p.y,z);
   else{
     if(canMove(x,p.z)) p.x=x;
     if(canMove(p.x,z)) p.z=z;
@@ -2418,7 +2512,7 @@ function useGuardSkill(type,now){
     slamEffect(now);
     let hit=0;
     for(const [index,guard] of guards.entries()){
-      if(guard.hp&&hero.position.distanceTo(guard.body.position)<3.75){
+      if(guard.hp&&Math.hypot(hero.position.x-guard.body.position.x,hero.position.z-guard.body.position.z)<3.75){
         hitGuard(guard,1,now,1800);
         combatContact('slam',guard.body.position.x,guard.body.position.z,now);
         knockGuardBack(guard,index);
@@ -2526,6 +2620,7 @@ function updateGuardRoom(dt,now){
 
 function useSkill(type){
  if(afterStory) return;
+ if(type==='slam'&&!grounded){toast('落地后可用震地重击');return}
  const now=performance.now();if((stage!==1&&stage!==4&&stage!==7&&stage!==8)||finished){toast('此处无法施放技能');return}
  if(now<cd[type]){toast('技能冷却中');return}
  cd[type]=now+((stage===4||stage===7||stage===8)?{flame:1850,shield:6800,slam:3300}:{flame:3800,shield:6500,slam:5000})[type];
@@ -2668,6 +2763,7 @@ function syncLevelUrl(level){
 
 function resetInput(){
   gameTap=lastGameTap=null;
+  jumpBuffer=0;
   if(joyId!==null&&joy.hasPointerCapture(joyId)) joy.releasePointerCapture(joyId);
   for(const id of orbitPointers.keys()){
     if(viewSurface.hasPointerCapture(id)) viewSurface.releasePointerCapture(id);
@@ -2707,6 +2803,9 @@ function enterLevel(level){
   const restarting=stage===level;
   exitLevel(stage);
   stage=level;
+  document.body.dataset.level=level;
+  jumpSpeed=coyoteTime=0;
+  grounded=true;
   finished=false;
   inspectSide=false;
   inspect.textContent='看角色';
@@ -2714,6 +2813,7 @@ function enterLevel(level){
   hero.rotation.y=0;
   if(level!==4&&level!==7&&level!==8&&heroHp!==hpMax){heroHp=hpMax;refreshHealth();}
   levels[level].enter(restarting);
+  refreshJump();
   resetOrbit();
   orbitTools.hidden=false;
   updateCamera();
@@ -2767,7 +2867,7 @@ function updateCamera(){
   if(deepRoom?.slice&&camera.position.y<6){
     const delta=sliceCameraRay.copy(camera.position).sub(orbitLook);
     let limit=1;
-    if(Math.abs(delta.x)>.001)limit=Math.min(limit,((delta.x>0?8:-8)-orbitLook.x)/delta.x);
+    if(Math.abs(delta.x)>.001)limit=Math.min(limit,((delta.x>0?1:-1)*sliceHalfWidth-orbitLook.x)/delta.x);
     if(Math.abs(delta.z)>.001)limit=Math.min(limit,(deepRoom.z+(delta.z>0?13.7:-13.7)-orbitLook.z)/delta.z);
     camera.position.copy(orbitLook).addScaledVector(delta,Math.max(.04,limit));
   }
@@ -2776,15 +2876,20 @@ function updateCamera(){
 let clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);if(levelMenu.open){clock.getDelta();return;}let now=performance.now();updateEffects(now);updateMusic();
 status.textContent=now<shieldUntil?'石甲 · 剩余 '+wardCharges+' 次 · '+Math.ceil((shieldUntil-now)/1000)+' 秒':'';
 for(const type of ['flame','shield','slam']){let b=document.getElementById(type+'Skill');let remain=Math.ceil((cd[type]-now)/1000);b.disabled=remain>0;b.style.filter=remain>0?'grayscale(.6)':'none';}
-let dt=Math.min(clock.getDelta(),.05);let x=dx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),z=dy+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let l=Math.hypot(x,z);if(l>.1&&!finished&&!afterStory){x/=Math.max(l,1);z/=Math.max(l,1);
+let dt=Math.min(clock.getDelta(),.05);
+const playing=!finished&&!afterStory&&!deepRoom?.fall;
+if(playing)prepareJump(dt);
+let x=dx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),z=dy+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let l=Math.hypot(x,z);if(l>.1&&!finished&&!afterStory){x/=Math.max(l,1);z/=Math.max(l,1);
  const cos=Math.cos(orbitYaw),sin=Math.sin(orbitYaw);
  [x,z]=[x*cos+z*sin,-x*sin+z*cos];
  hero.rotation.y=Math.atan2(-x,-z);
  const {move,speed}=levels[stage];
  const movement=move(x*speed*dt,z*speed*dt);
  if(movement===2) cue('push');
- playMotion(movement===2?'Push':movement===1?'Walk':'Idle');
+ playMotion(!grounded?'Idle':movement===2?'Push':movement===1?'Walk':'Idle');
 }else{playMotion('Idle')}
+if(playing)updateJump(dt);
+refreshJump();
 if(mixer)mixer.update(dt);
 const level=levels[stage];
 if(!finished||(afterStory&&level.updateDuringStory)) level.update(dt,now);
