@@ -136,19 +136,21 @@ function enterMechanicalRoom(){
     for(const x of [-1.62,1.62]) depthBox(platform,.12,.045,length-.16,x,.20,0,light);
     const pedestal=depthBox(group,1.12,.66,1.12,switchX,.33,switchZ,stone);
     depthBox(decor,.64,.26,.64,switchX,.75,switchZ,light).rotation.y=Math.PI/4;
-    const deck={platform,z,length,powered:false};
-    room.controls.push({x:switchX,z:switchZ,label:'转动齿轮',used:()=>deck.powered,activate:()=>{
+    const deck={platform,z,length,start,target:start,powered:false,ridden:false};
+    room.controls.push({x:switchX,z:switchZ,label:'拨动桥板',used:()=>deck.ridden&&deck.target===0,activate:()=>{
+      if(platform.position.x!==deck.target)return;
+      deck.target=deck.target===0?start:0;
       deck.powered=true;
       pedestal.material=trim;
       cue('depth-gear');
-      toast(index===0?'第一段桥正在对准中间石台。':'第二段桥正在对准出口。');
+      toast(deck.target===0?'趁桥板平移时踏上金边甲板。':'桥板退回起点，可再试一次。');
     }});
     return deck;
   });
   room.gate=depthGate(room,-14.55);
   mergeByMaterial(decor,true,false);
   hero.position.set(0,0,room.z+12.6);
-  tip.textContent='靠近金色机关后点击「转动齿轮」或按 E。等桥板对准再走，先到中间石台，再接通出口。';
+  tip.textContent='靠近拨杆后点击或按 E。两段都要在桥板平移时登桥；错过可以拨回起点再试。';
   toast('第五关 · 机械深渊');
   updateMechanicalRoom(0);
 }
@@ -175,14 +177,23 @@ function updateMechanicalRoom(dt){
     if(!deck.powered) continue;
     const before=deck.platform.position.x;
     const rider=platformAt(room,hero.position.x,hero.position.z-room.z)===deck;
-    deck.platform.position.x=THREE.MathUtils.lerp(before,0,Math.min(dt*2.5,1));
-    if(Math.abs(deck.platform.position.x)<.035) deck.platform.position.x=0;
-    if(rider) hero.position.x+=deck.platform.position.x-before;
+    const delta=deck.target-before;
+    deck.platform.position.x=before+Math.sign(delta)*Math.min(Math.abs(delta),dt*2.6);
+    if(Math.abs(deck.target-deck.platform.position.x)<.001)deck.platform.position.x=deck.target;
+    if(rider){
+      hero.position.x+=deck.platform.position.x-before;
+      if(dt>0&&Math.abs(delta)>.16&&deck.target===0&&!deck.ridden&&
+         Math.abs(hero.position.z-room.z-deck.z)<deck.length/2-.12){
+        deck.ridden=true;
+        cue('plate');
+        toast('桥板承重校准成功。');
+      }
+    }
   }
-  const aligned=room.decks.filter(deck=>deck.powered&&deck.platform.position.x===0).length;
+  const aligned=room.decks.filter(deck=>deck.ridden&&deck.platform.position.x===0).length;
   if(room.shownProgress!==aligned){
     room.shownProgress=aligned;
-    progress.textContent='第 5 / 10 关 · 断桥接通 '+aligned+' / 2';
+    progress.textContent='第 5 / 10 关 · 承重校准 '+aligned+' / 2';
   }
   if(aligned===2&&!room.open){room.open=true;cue('door');}
   if(room.open&&liftDepthGate(room,dt)&&hero.position.z-room.z<-14.15) completeLevel(5);
@@ -203,6 +214,7 @@ const crystalMaze=[
   '####E####'
 ];
 const caveStep=2.85;
+const crystalOrder=['B','A','C'];
 function cavePoint(col,row){return [(col-4)*caveStep,(4-row)*caveStep];}
 function caveCell(x,z){
   const row=Math.round(4-z/caveStep),col=Math.round(4+x/caveStep);
@@ -212,6 +224,9 @@ function enterCrystalRoom(){
   const room=deepRoom=buildDepthRoom(6);
   const {decor,trim,stone,light,group}=room;
   room.crystals=[];
+  room.crystalStep=0;
+  const mortar=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x685089,toneMapped:false}));
+  const paving=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x3e7783,toneMapped:false}));
   const glass=depthMaterial(room,new THREE.MeshBasicMaterial({
     color:0xf78359,transparent:true,opacity:.26,depthWrite:false,toneMapped:false
   }));
@@ -222,6 +237,11 @@ function enterCrystalRoom(){
       if(tile==='#'){
         depthBox(decor,caveStep-.06,.88,caveStep-.06,x,.42,z,room.dark);
         depthBox(decor,caveStep-.24,.22,caveStep-.24,x,.98,z,stone);
+        for(const lane of [-.72,0,.72]){
+          depthBox(decor,.055,.025,2.40,x+lane,1.105,z,mortar).rotation.y=Math.PI/4;
+          depthBox(decor,2.78,.042,.047,x,.44+lane*.36,z+caveStep/2-.024,mortar);
+          depthBox(decor,.047,.042,2.78,x+caveStep/2-.024,.44+lane*.36,z,mortar);
+        }
         if((row+col)%3===0){
           const mineral=new THREE.Mesh(new THREE.OctahedronGeometry(.59),trim);
           mineral.position.set(x,1.45,z);
@@ -236,16 +256,29 @@ function enterCrystalRoom(){
       }else{
         depthTile(room,x,z,caveStep,caveStep);
         depthBox(decor,.70,.03,.065,x,.025,z,light);
+        for(const groove of [-.86,.86]){
+          depthBox(decor,2.64,.012,.032,x,.013,z+groove,paving);
+          depthBox(decor,.032,.012,2.64,x+groove,.013,z,paving);
+        }
         if(!'ABC'.includes(tile)) continue;
         const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.54),trim);
         crystal.position.set(x,1.10,z);
         crystal.scale.y=1.40;
         group.add(crystal);
         const pedestal=depthBox(group,.78,.37,.78,x,.18,z,trim);
+        const number=crystalOrder.indexOf(tile)+1;
+        for(let notch=0;notch<number;notch++){
+          depthBox(decor,.105,.031,.33,x+(notch-(number-1)*.5)*.18,.035,z+.70,light);
+        }
         const state={crystal,lit:false};
         room.crystals.push(state);
-        room.controls.push({x,z,label:'唤醒水晶',used:()=>state.lit,activate:()=>{
+        room.controls.push({x,z,label:'唤醒 '+number+' 道刻痕的水晶',used:()=>state.lit,activate:()=>{
+          if(crystalOrder[room.crystalStep]!==tile){
+            toast('水晶没有回应，先找 '+(room.crystalStep+1)+' 道刻痕。');
+            return;
+          }
           state.lit=true;
+          room.crystalStep++;
           crystal.material=pedestal.material=light;
           cue('depth-chime');
           toast('水晶照亮了石路。');
@@ -257,7 +290,7 @@ function enterCrystalRoom(){
   room.gate=depthGate(room,-12.35);
   mergeByMaterial(decor,true,false);
   hero.position.set(0,0,room.z+11.35);
-  tip.textContent='沿有青光刻痕的石路探索，橙光闪动的幻路会塌落。靠近三枚水晶后点击或按 E 唤醒。';
+  tip.textContent='青色方格是石路，紫色斜纹是墙，橙色波纹会塌落。按水晶脚下刻痕从少到多唤醒。';
   toast('第六关 · 幻影晶窟');
   updateCrystalRoom(0,performance.now());
 }
@@ -486,9 +519,10 @@ function updateNestRoom(dt,now){
       room.line.visible=room.ring.visible=false;
       if(enemy.kind==='ram'){
         enemy.mode='charge';enemy.until=now+530;
+        monsterRelease(false,p.x,room.z+p.z,Math.atan2(enemy.vx,enemy.vz),now);
       }else{
-        enemy.mode='recover';enemy.until=now+950;
-        cue('depth-roar');
+        enemy.mode='recover';enemy.until=now+720;
+        monsterRelease(true,p.x,room.z+p.z,0,now);
         if(range<4.05)nestAttack(now,false);
       }
     }
@@ -502,7 +536,7 @@ function updateNestRoom(dt,now){
   }else if(range>.001){
     const trigger=enemy.kind==='ram'?5.55:3.9;
     enemy.body.rotation.y=Math.atan2(x,z);
-    if(range>trigger)moveNestEnemy(enemy,x/range*1.65*dt,z/range*1.65*dt);
+    if(range>trigger)moveNestEnemy(enemy,x/range*1.92*dt,z/range*1.92*dt);
     else if(now>=enemy.until){
       enemy.vx=x/range;enemy.vz=z/range;
       enemy.mode='warn';enemy.until=now+(enemy.kind==='ram'?800:1070);

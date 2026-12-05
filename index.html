@@ -381,6 +381,7 @@ const rivet = new THREE.MeshStandardMaterial({color:0xaeb1ad,metalness:.45,rough
 const plate = new THREE.MeshStandardMaterial({color:0x292a26,metalness:.43,roughness:.58});
 const pads = [];
 const crates = [];
+const crateSpawns=[[-3.1,-1.45],[1.6,-3.3],[4,1]];
 
 function makeCrate(index, x, z) {
   const c = new THREE.Group();
@@ -427,7 +428,7 @@ for (let index=0;index<3;index++) {
     box(.06,.023,.29,marker,scene,x+(mark-index/2)*.12,.112,z);
   }
   pads.push({x,z,marker,disk});
-  crates.push(makeCrate(index,x,-2+index*.25));
+  crates.push(makeCrate(index,...crateSpawns[index]));
 }
 const rings=pads.map(p=>{
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.78,.053,7,32),p.marker);
@@ -585,7 +586,7 @@ const opticalFixtures=[
 const beamTargets=opticalFixtures.slice(1);
 // Separates the two sight lines: A→B is to its west, B→crystal to its north.
 const stoneScreen={x:.9,z:-31.78,halfX:.36,halfZ:1.58};
-let lightSolved=false;
+let lightSolved=false,lightAligned=false,lightCharge=0;
 let nearbyMirror=null;
 const mirrorHalfWidth=1.38;
 
@@ -959,7 +960,9 @@ function updateLightPath(){
   }
   if(blockedByWall&&!lastLightBlocked) cue('impact');
   lastLightBlocked=blockedByWall;
-  if(received && !lightSolved){
+  lightAligned=received&&reached.size===mirrors.length;
+  if(!lightAligned)lightCharge=0;
+  if (lightAligned && lightCharge>=.65 && !lightSolved) {
     lightSolved=true;
     crystal.material=warmLight;
     receiverRing.material=warmLight;
@@ -970,7 +973,7 @@ function updateLightPath(){
   }
   progress.textContent=lightSolved?'第 2 / 10 关 · 水晶已点亮':
     `第 2 / 10 关 · 镜① ${reached.has(mirrors[0])?'已接光':'未接光'} · 镜② ${reached.has(mirrors[1])?'已接光':'未接光'}`;
-  tip.textContent=lightSolved?'沿光束去水晶旁，穿过金色石门。':'靠近巨镜，用滑杆转动巨镜，借两面镜子让光束绕过石墙。';
+  tip.textContent=lightSolved?'沿光束去水晶旁，穿过金色石门。':lightAligned?'保持光束稳定，给水晶充能。':'靠近巨镜，用滑杆转动巨镜，借两面镜子让光束绕过石墙。';
 }
 
 function findNearbyMirror(){
@@ -1025,7 +1028,8 @@ function moveChamberStep(pos,x,z){
 }
 
 function resetLightRoom(){
-  lightSolved=false;
+  lightSolved=lightAligned=false;
+  lightCharge=0;
   nearbyMirror=null;
   lastLightBlocked=false;
   lightDoor.position.y=1.2;
@@ -1098,7 +1102,8 @@ const gravityGold=new THREE.MeshBasicMaterial({color:0xffcf71,toneMapped:false})
 const runeHues=[0x6cedff,0x93ffa3,0xffbb57];
 const runeTints=runeHues.map(color=>new THREE.MeshBasicMaterial({color,toneMapped:false}));
 const runeSymbols=['●','◆','▲'];
-const runeOrder=[2,0,1];
+const runeClue=[2,0,1];
+const runeOrder=[...runeClue].reverse();
 const plates=[];
 const lamps=[];
 const fragments=[];
@@ -1281,10 +1286,10 @@ function showGravityLamps(){
     entry.gem.material=entry.ring.material=entry.seal.material=lit?runeTints[index]:gravityIdle;
     entry.lamp.intensity=lit?6:0;
   }
-  const clue=runeOrder.map((rune,index)=>fragments[index].found?runeSymbols[rune]:'？').join(' → ');
+  const clue=runeClue.map((rune,index)=>fragments[index].found?runeSymbols[rune]:'？').join(' → ');
   progress.textContent=`第 3 / 10 关 · 星屑 ${fragmentCount}/3 · ${clue} · 符文灯 ${runeStep}/3`;
   if(gravityOpen) tip.textContent='三灯已按顺序点亮。穿过金色石门，前往守卫大厅。';
-  else if(fragmentCount===fragments.length) tip.textContent=`按提示踩石板。下一块是 ${runeSymbols[runeOrder[runeStep]]}，踩错可重新试。`;
+  else if(fragmentCount===fragments.length) tip.textContent='从最后一枚星纹开始，倒着踩三块石板。踩错可重新试。';
   else tip.textContent='沿地面的星光寻找三枚星屑。每枚都会揭示一个符号，集齐后石板才会回应。';
 }
 
@@ -1341,7 +1346,7 @@ function updateGravityRoom(dt,now=performance.now()){
     fragmentCount++;
     showGravityLamps();
     cue('crystal');
-    toast(`找到星屑 · ${['第一个','第二个','第三个'][i]}符号是 ${runeSymbols[runeOrder[i]]}`);
+    toast(`找到星屑 · ${['第一个','第二个','第三个'][i]}符号是 ${runeSymbols[runeClue[i]]}`);
   }
   const plateIndex=plates.findIndex(p=>Math.abs(p.x-hero.position.x)<1.10&&
     Math.abs(p.z-hero.position.z)<1.10);
@@ -1766,30 +1771,70 @@ function updateEffects(now) {
 }
 
 function combatContact(kind,x,z,now){
-  const color={flame:0x8fd5ff,slam:0xffbc72,ward:0x9dfbec}[kind];
+  const color={flame:0x70caff,slam:0xffad60,ward:0x8dffe3}[kind];
   const group=new THREE.Group();
   group.name='contact-'+kind;
-  group.position.set(x,kind==='flame'?1.15:.13,z);
-  const ring=visual(new THREE.TorusGeometry(.48,.055,5,24),color);
+  group.position.set(x,kind==='slam'?.10:1.12,z);
+  const ring=visual(new THREE.RingGeometry(.64,.82,28),color);
   ring.rotation.x=-Math.PI/2;
   group.add(ring);
-  const sparks=[];
-  for(let i=0;i<5;i++){
-    const spark=visual(new THREE.OctahedronGeometry(.115),color);
-    group.add(spark);
-    sparks.push(spark);
-  }
-  animateEffect(group,now,380,age=>{
-    ring.scale.setScalar(.55+age*2.1);
-    ring.material.opacity=(1-age)*.85;
+  const flash=visual(new THREE.IcosahedronGeometry(.34,0),0xffffff);
+  group.add(flash);
+  const sparks=Array.from({length:7},()=>{
+    const spark=visual(new THREE.OctahedronGeometry(.13),color);
+    group.add(spark);return spark;
+  });
+  animateEffect(group,now,440,age=>{
+    const spread=1-(1-age)**2;
+    ring.scale.setScalar(.55+spread*(kind==='slam'?2.2:1.4));
+    ring.material.opacity=(1-age)*.94;
+    flash.scale.setScalar(Math.max(.01,1.1-age*4));
+    flash.material.opacity=Math.max(0,.9-age*3.6);
     for(const [i,spark] of sparks.entries()){
-      const angle=i*Math.PI*2/sparks.length,distance=.14+1.13*age;
-      spark.position.set(Math.cos(angle)*distance,.14+Math.sin(age*Math.PI)*.62,Math.sin(angle)*distance);
-      spark.scale.setScalar(1-age);
+      const angle=i*Math.PI*2/sparks.length,distance=.16+1.48*spread;
+      spark.position.set(Math.cos(angle)*distance,.18+Math.sin(age*Math.PI)*.71,Math.sin(angle)*distance);
+      spark.rotation.z=angle+age*2;
+      spark.scale.set(.7*(1-age),1.8*(1-age),.7*(1-age));
       spark.material.opacity=1-age;
     }
   });
   cue('skill-'+kind);
+}
+
+function monsterRelease(pulse,x,z,yaw,now,radius=4.05){
+  const group=new THREE.Group();
+  group.name=pulse?'beast-wave':'beast-charge';
+  group.position.set(x,.13,z);
+  group.rotation.y=yaw;
+  if(pulse){
+    const rings=[0xffb06b,0xffe4a4].map(color=>{
+      const ring=visual(new THREE.RingGeometry(.93,1.02,44),color);
+      ring.rotation.x=-Math.PI/2;
+      group.add(ring);return ring;
+    });
+    animateEffect(group,now,530,age=>{
+      rings.forEach((ring,i)=>{
+        const progress=THREE.MathUtils.clamp(age*1.85-i*.26,0,1);
+        ring.scale.setScalar(Math.max(.08,radius*progress));
+        ring.material.opacity=progress>0?(1-age)*(.95-i*.3):0;
+      });
+    });
+  }else{
+    const streaks=[-2,-1,0,1,2].map(side=>{
+      const streak=visual(new THREE.BoxGeometry(.13,.12,1.8),side===0?0xffe9a4:0xff8d4c);
+      streak.position.x=side*.39;
+      group.add(streak);
+      return streak;
+    });
+    animateEffect(group,now,525,age=>{
+      streaks.forEach((streak,i)=>{
+        streak.position.z=.32+age*5.25-Math.abs(i-2)*.42;
+        streak.scale.z=.64+age*1.18;
+        streak.material.opacity=(1-age)*.91;
+      });
+    });
+  }
+  cue(group.name);
 }
 
 function flameEffect(now) {
@@ -2382,6 +2427,7 @@ function updateGuardRoom(dt,now){
       if(now>=guard.until){
         guard.mode='charge';
         guard.until=now+550;
+        monsterRelease(false,p.x,p.z,Math.atan2(guard.vx,guard.vz),now);
         guard.spent=false;
         guard.warning.visible=false;
       }
@@ -2409,7 +2455,7 @@ function updateGuardRoom(dt,now){
       }
       if(guard.mode==='charge'&&now>=guard.until){
         guard.mode='idle';
-        guard.until=now+1250;
+        guard.until=now+(guards.some(other=>!other.hp)?810:1110);
       }
     }else if(guard.mode==='stun'){
       if(now>=guard.until){
@@ -2424,7 +2470,7 @@ function updateGuardRoom(dt,now){
         guard.vx=dx/distance;
         guard.vz=dz/distance;
         guard.mode='windup';
-        guard.until=now+780;
+        guard.until=now+(guards.some(other=>!other.hp)?655:780);
         guard.warning.position.set(p.x,0,p.z);
         guard.warning.rotation.y=guard.body.rotation.y;
         guard.warning.visible=true;
@@ -2482,7 +2528,8 @@ function resetRuins(){
   doorOpen=false;
   door.position.y=1.63;
   crates.forEach((crate,index)=>{
-    crate.position.set(pads[index].x,0,-2+index*.25);
+    const [x,z]=crateSpawns[index];
+    crate.position.set(x,0,z);
     if(solved[index]){
       rings[index].geometry.dispose();
       rings[index].geometry=new THREE.TorusGeometry(.78,.053,7,32);
@@ -2505,6 +2552,10 @@ function updateRuins(dt){
 }
 
 function updateLightRoom(dt,now){
+  if(!lightSolved&&lightAligned){
+    lightCharge+=dt;
+    if(lightCharge>=.65)updateLightPath();
+  }
   updateMirrorButton();
   animateBeam(now);
   crystal.rotation.y+=dt*.48;

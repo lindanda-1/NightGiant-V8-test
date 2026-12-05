@@ -32,6 +32,7 @@ function exitCrystalback(room){
 }
 function setBeastState(room,mode,until,clip){
   const enemy=room.enemy;enemy.mode=mode;enemy.until=until;
+  if(mode!=='attack')room.pendingEcho=false;
   const action=room.actions?.[clip];
   if(action&&room.action!==action){
     if(room.action){
@@ -43,7 +44,8 @@ function setBeastState(room,mode,until,clip){
     room.action=action;
   }
   room.line.visible=mode==='warn'&&!room.pulse;
-  room.ring.visible=mode==='warn'&&room.pulse;
+  room.ring.visible=(mode==='warn'||mode==='echo')&&room.pulse;
+  room.ring.scale.setScalar(mode==='echo'?5.15/4.05:1);
   for(const m of room.core){
     m.emissive.setHex(mode==='weak'?0xffaa32:0x358aff);
     m.emissiveIntensity=mode==='weak'?3.3:.8;
@@ -111,40 +113,13 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
   if(!e.hp){setBeastState(room,'death',now+1850,'Death');cue('crystal');}
   else if(e.hp<=5&&room.phase===1){room.phase=2;room.turn=0;setBeastState(room,'phase',now+2000,'Phase');tip.textContent='二阶段 · 橙环震波可用震地打断。';}
   else if(shove)setBeastState(room,'stagger',now+1000,'Stagger');
-  else if(e.mode!=='weak')setBeastState(room,'hit',now+340,'Hit');
+  else if(!['weak','warn','echo','attack'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
   crystalStatus(room);
 }
 function atSliceAltar(x,z,r){return Math.abs(Math.abs(x)-4.9)<1.25+r&&Math.abs(z+12.69)<.825+r;}
-function crystalAttackEffect(room,now){
+function crystalAttackEffect(room,now,radius=4.05){
   const p=room.enemy.body.position;
-  const group=new THREE.Group();
-  group.name=room.pulse?'beast-wave':'beast-charge';
-  group.position.set(p.x,.15,room.z+p.z);
-  if(room.pulse){
-    const ring=visual(new THREE.TorusGeometry(1,.055,5,36),0xffb06b);
-    ring.rotation.x=-Math.PI/2;
-    group.add(ring);
-    animateEffect(group,now,460,age=>{
-      ring.scale.setScalar(Math.max(.2,4.05*age));
-      ring.material.opacity=(1-age)*.9;
-    });
-  }else{
-    group.rotation.y=room.enemy.body.rotation.y;
-    const streaks=[-1,0,1].map(side=>{
-      const streak=visual(new THREE.BoxGeometry(.12,.09,1.75),0xff9855);
-      streak.position.x=side*.63;
-      group.add(streak);
-      return streak;
-    });
-    animateEffect(group,now,560,age=>{
-      for(const [index,streak] of streaks.entries()){
-        streak.position.z=.65+age*5.1-index*.15;
-        streak.scale.z=.6+age;
-        streak.material.opacity=(1-age)*.85;
-      }
-    });
-  }
-  cue(group.name);
+  monsterRelease(room.pulse,p.x,room.z+p.z,room.enemy.body.rotation.y,now,radius);
 }
 function updateCrystalback(dt,now){
   const room=deepRoom,e=room.enemy,p=e.body.position;
@@ -167,14 +142,29 @@ function updateCrystalback(dt,now){
       if(now<e.until)return;
       setBeastState(room,'attack',now+(room.pulse?450:650),'Attack');
       crystalAttackEffect(room,now);
-      if(room.pulse&&d<4.05)nestAttack(now,false);
+      if(room.pulse){
+        if(d<4.05)nestAttack(now,false);
+        room.pendingEcho=!finished&&room.phase===2;
+      }
+      return;
+    case 'echo':
+      if(now<e.until)return;
+      setBeastState(room,'attack',now+430,'Attack');
+      crystalAttackEffect(room,now,5.15);
+      if(d<5.15)nestAttack(now,false);
       return;
     case 'attack':
       if(!room.pulse){
         walk(e.vx*dt*9.9,e.vz*dt*9.9);
         if(d<1.62&&!e.contact){e.contact=true;nestAttack(now,false);}
       }
-      if(now>=e.until)expose();return;
+      if(now>=e.until){
+        if(room.pendingEcho){
+          setBeastState(room,'echo',now+640,'Windup');
+          tip.textContent='震波余响 · 外圈即将扩散，离开大圆环或用震地打断。';
+        }else expose();
+      }
+      return;
     case 'stagger':if(now>=e.until)expose();return;
     case 'weak':case 'hit':case 'idle':case 'phase':
       if(now<e.until)return;
