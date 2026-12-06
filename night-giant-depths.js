@@ -11,7 +11,7 @@ function onDepthAction(){
 }
 
 function nearDepthControl(){
-  return deepRoom.controls.find(c=>Math.hypot(hero.position.x-c.x,hero.position.z-deepRoom.z-c.z)<1.55&&!c.used());
+  return deepRoom.controls.find(c=>Math.hypot(hero.position.x-c.x,hero.position.z-deepRoom.z-c.z)<1.55&&Math.abs(hero.position.y-(c.y??0))<.24&&!c.used());
 }
 function refreshDepthAction(){
   const item=nearDepthControl();
@@ -65,19 +65,21 @@ function releaseDepthRoom(){
 }
 
 function depthGate(room,z){
+  const base=room.gateBase??0;
   const {decor,stone,trim,group}=room;
-  depthBox(decor,4.4,.38,.8,0,3.65,z,trim);
-  for(const x of [-1.95,1.95]) depthBox(decor,.65,3.5,.75,x,1.75,z,stone);
-  return depthBox(group,3.15,3.2,.35,0,1.6,z,stone);
+  depthBox(decor,4.4,.38,.8,0,base+3.65,z,trim);
+  for(const x of [-1.95,1.95]) depthBox(decor,.65,3.5,.75,x,base+1.75,z,stone);
+  return depthBox(group,3.15,3.2,.35,0,base+1.6,z,stone);
 }
 function liftDepthGate(room,dt){
-  room.gate.position.y=Math.min(5.25,room.gate.position.y+dt*3.8);
-  return room.gate.position.y>4.2;
+  const base=room.gateBase??0;
+  room.gate.position.y=Math.min(base+5.25,room.gate.position.y+dt*3.8);
+  return room.gate.position.y>base+4.2;
 }
 
 function startDepthFall(){
   if(deepRoom.fall) return;
-  deepRoom.fall={elapsed:0};
+  deepRoom.fall={elapsed:0,y:hero.position.y};
   resetInput();
   depthAction.hidden=true;
   cue('depth-fall');
@@ -85,8 +87,20 @@ function startDepthFall(){
 function updateDepthFall(dt){
   if(!deepRoom.fall) return false;
   deepRoom.fall.elapsed+=dt;
-  hero.position.y=-10*deepRoom.fall.elapsed**2;
-  if(deepRoom.fall.elapsed>=.55) failLevel(stage);
+  hero.position.y=deepRoom.fall.y-10*deepRoom.fall.elapsed**2;
+  if(deepRoom.fall.elapsed>=.55){
+    const {x,z,y}=deepRoom.checkpoint;
+    deepRoom.fall=null;
+    const ferry=deepRoom.ferries?.[deepRoom.crossed];
+    if(ferry){
+      ferry.deck.position.z=ferry.surface.z=ferry.start;
+      ferry.docked=ferry.jet.visible=false;
+    }
+    hero.position.set(x,y,deepRoom.z+z);
+    grounded=true;
+    jumpSpeed=coyoteTime=0;
+    toast('回到最近的落脚点');
+  }
   return true;
 }
 
@@ -95,289 +109,376 @@ function depthTile(room,x,z,w,d){
   for(const edge of [-1,1]) depthBox(room.decor,w,.032,.10,x,.012,z+edge*(d/2-.10),room.trim);
 }
 
-const bridgeDecks=[
-  {z:4.5,length:5.12,start:-5,switchX:-4.8,switchZ:9},
-  {z:-5,length:6.12,start:5,switchX:1.8,switchZ:-.4}
-];
+function platformSurface(parent,w,d,x,z,y,material,trim){
+  depthBox(parent,w,.42,d,x,y-.21,z,material);
+  for(const side of [-1,1]) depthBox(parent,w-.18,.032,.085,x,y+.018,z+side*(d/2-.13),trim);
+}
+
+function surfaceContains(surface,x,z){
+  return Math.abs(x-surface.x)<=surface.w/2&&Math.abs(z-surface.z)<=surface.d/2;
+}
+function depthSupport(room,x,z){
+  let top=null;
+  for(const surface of room.surfaces){
+    if(surface.enabled!==false&&surfaceContains(surface,x,z)&&(top===null||surface.y>top))top=surface.y;
+  }
+  return top;
+}
+function addDepthSurface(room,x,z,w,d,y,material=room.stone){
+  const surface={x,z,w,d,y};
+  room.surfaces.push(surface);
+  platformSurface(room.decor,w,d,x,z,y,material,room.light);
+  return surface;
+}
+
+const ferryCount=6;
+const ferryTravel=7.6;
+const ferrySpeed=.78;
 function enterMechanicalRoom(){
   const room=deepRoom=buildDepthRoom(5);
-  const {decor,trim,stone,light,group}=room;
-  room.gears=[];
-  room.bankWidth=21.5;
-  room.near=17;
-  room.far=-15;
-  room.banks=[
-    {x:0,width:room.bankWidth,near:room.near,far:7},
-    {x:0,width:6.0,near:2,far:-2},
-    {x:0,width:room.bankWidth,near:-8,far:room.far}
-  ];
-  for(const bank of room.banks)depthTile(room,bank.x,(bank.near+bank.far)/2,bank.width,bank.near-bank.far);
-  const length=room.near-room.far,center=(room.near+room.far)/2;
-  depthBox(decor,room.bankWidth+1,.22,length,0,-3.42,center,room.dark);
-  const wallX=room.bankWidth/2+.32;
-  for(const x of [-wallX,wallX]){
-    depthBox(decor,.64,1.10,length,x,.49,center,stone);
-    depthBox(decor,.76,.12,length,x,1.06,center,trim);
-    for(const z of [-10,-4,2,8]) depthBox(decor,.12,.35,1.2,x*.96,.78,z,light);
-  }
-  for(const [i,x] of [-6.9,6.9,-6.9,6.9].entries()){
-    const gear=new THREE.Group();
-    gear.position.set(x,2.85,i<2?-7.8:6.7);
-    group.add(gear);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(1.62,.13,6,32),trim);
-    gear.add(rim);
-    for(let t=0;t<12;t++){
-      const a=t*Math.PI/6;
-      depthBox(gear,.31,.43,.27,Math.sin(a)*1.72,Math.cos(a)*1.72,0,trim).rotation.z=-a;
+  const {group,decor,stone,trim,light,dark}=room;
+  room.surfaces=[];
+  room.ferries=[];
+  room.vents=[];
+  room.crossed=0;
+  room.elapsed=0;
+  room.gateZ=10.5-ferryCount*18;
+  room.checkpoint={x:0,z:12.8,y:0};
+  room.steam=depthMaterial(room,new THREE.MeshBasicMaterial({color:0xffa56c,transparent:true,opacity:.54,depthWrite:false}));
+  for(let i=0;i<=ferryCount;i++){
+    const z=13-i*18;
+    addDepthSurface(room,0,z,18,7,0);
+    for(const [index,tileX] of [-6.8,-3.4,0,3.4,6.8].entries()){
+      depthBox(decor,3.28,.024,5.45,tileX,.014,z,index%2?dark:stone);
+      for(const offset of [-1.4,1.4])depthBox(decor,2.7,.026,.045,tileX,.029,z+offset,trim);
     }
-    for(let n=0;n<3;n++) depthBox(gear,.23,3.05,.22,0,0,0,stone).rotation.z=n*Math.PI/3;
-    depthBox(gear,.52,.52,.35,0,0,0,light).rotation.z=Math.PI/4;
-    mergeByMaterial(gear,false,false);
-    room.gears.push(gear);
+    for(const side of [-1,1]){
+      depthBox(decor,.45,.62,6.7,side*8.8,.31,z,trim);
+      for(const offset of [-2.7,2.7])depthBox(decor,.42,1.22,.52,side*8.8,.61,z+offset,stone);
+    }
+    if(i===ferryCount)break;
+    const x=i%2? -6:6;
+    for(const side of [-1,1]){
+      const chevron=depthBox(decor,.105,.031,.83,x+side*.23,.044,z-1.36,light);
+      chevron.rotation.y=side*.58;
+    }
+    const pylonX=x+Math.sign(x)*2.6;
+    depthBox(decor,.66,2.3,.71,pylonX,1.11,z-3.1,dark);
+    depthBox(decor,.49,.26,.56,pylonX,2.3,z-3.1,trim);
+    depthBox(decor,.28,.12,.58,pylonX,2.4,z-3.1,light);
+    const start=z-5.2,end=start-ferryTravel;
+    const deck=new THREE.Group();
+    deck.position.set(x,0,start);
+    group.add(deck);
+    platformSurface(deck,3.4,2,0,0,0,trim,light);
+    const jet=depthBox(deck,1.84,.48,1.87,0,.25,0,room.steam);
+    jet.visible=false;
+    const surface={x,z:start,w:3.4,d:2,y:0};
+    room.surfaces.push(surface);
+    room.ferries.push({x,start,end,deck,surface,jet,docked:false});
+    depthBox(decor,.16,.16,10.5,x-1.84,-.61,(start+end)/2,trim);
+    depthBox(decor,.16,.16,10.5,x+1.84,-.61,(start+end)/2,trim);
+    const wheel=new THREE.Mesh(new THREE.TorusGeometry(1.38,.22,7,20),trim);
+    wheel.position.set(x+Math.sign(x)*2.3,-.15,(start+end)/2);
+    wheel.rotation.y=Math.PI/2;
+    group.add(wheel);
+    depthBox(decor,2.3,.026,1.5,x,.018,z-2.65,light);
+    if(i>0){
+      const ventX=x*.48,ventZ=z;
+      depthBox(decor,1.05,.054,5.1,ventX,.03,ventZ,dark);
+      const plume=depthBox(group,.72,.50,4.85,ventX,.26,ventZ,room.steam);
+      room.vents.push({x:ventX,z:ventZ,plume,offset:i*.81});
+    }
   }
-  room.decks=bridgeDecks.map((config,index)=>{
-    const {z,length,start,switchX,switchZ}=config;
-    const platform=new THREE.Group();
-    platform.position.set(start,-.18,z);
-    group.add(platform);
-    depthBox(platform,3.5,.36,length,0,0,0,trim);
-    for(const x of [-1.62,1.62]) depthBox(platform,.12,.045,length-.16,x,.20,0,light);
-    const pedestal=depthBox(group,1.12,.66,1.12,switchX,.33,switchZ,stone);
-    depthBox(decor,.64,.26,.64,switchX,.75,switchZ,light).rotation.y=Math.PI/4;
-    const deck={platform,z,length,start,target:start,powered:false,ridden:false};
-    room.controls.push({x:switchX,z:switchZ,label:'拨动桥板',used:()=>deck.ridden&&deck.target===0,activate:()=>{
-      if(platform.position.x!==deck.target)return;
-      deck.target=deck.target===0?start:0;
-      deck.powered=true;
-      pedestal.material=trim;
-      cue('depth-gear');
-      toast(deck.target===0?'趁桥板平移时踏上金边甲板。':'桥板退回起点，可再试一次。');
-    }});
-    return deck;
-  });
-  room.gate=depthGate(room,-14.55);
+  room.gate=depthGate(room,room.gateZ);
+  depthBox(decor,22,.36,ferryCount*18+11,0,-4.3,13-ferryCount*9,dark);
   mergeByMaterial(decor,true,false);
-  hero.position.set(0,0,room.z+12.6);
-  tip.textContent='拨动桥板，跳跃登板或换乘。两段都要在平移时落脚，错过可以拨回起点。';
+  hero.position.set(room.checkpoint.x,0,room.z+room.checkpoint.z);
+  tip.textContent='沿金边跳上运载车，随车到站再跳下。跳过蒸汽或换到另一侧，落空回到最近站台。';
   toast('第五关 · 机械深渊');
   updateMechanicalRoom(0);
 }
-function platformAt(room,x,z){
-  return room.decks.find(deck=>Math.abs(z-deck.z)<=deck.length/2&&Math.abs(x-deck.platform.position.x)<=1.75);
-}
-function mechanicalSupport(room,x,z){
-  return room.banks.some(bank=>z>=bank.far&&z<=bank.near&&Math.abs(x-bank.x)<=bank.width/2)||
-    Boolean(platformAt(room,x,z));
-}
 function moveMechanical(dx,dz){
-  const room=deepRoom;
-  if(room.fall) return 0;
-  const p=hero.position;
-  const x=THREE.MathUtils.clamp(p.x+dx,-room.bankWidth/2+.34,room.bankWidth/2-.34);
-  const z=THREE.MathUtils.clamp(p.z-room.z+dz,room.far+.25,room.near-.35);
-  if(z<-13.55&&(!room.open||room.gate.position.y<=4.2||Math.abs(x)>1.13)) return 0;
+  const room=deepRoom,p=hero.position;
+  if(room.fall)return 0;
+  const x=THREE.MathUtils.clamp(p.x+dx,-8.72,8.72);
+  const z=THREE.MathUtils.clamp(p.z-room.z+dz,room.gateZ-.75,16.25);
+  if(z<room.gateZ+1.05&&(!room.open||room.gate.position.y<=4.2||Math.abs(x)>1.1))return 0;
+  if(x===p.x&&z===p.z-room.z)return 0;
   p.set(x,p.y,room.z+z);
   return 1;
 }
 function updateMechanicalRoom(dt){
-  if(updateDepthFall(dt)) return;
   const room=deepRoom;
-  room.gears.forEach((gear,i)=>{gear.rotation.z+=dt*(i%2?-.37:.32)});
-  for(const deck of room.decks){
-    if(!deck.powered) continue;
-    const before=deck.platform.position.x;
-    const rider=grounded&&platformAt(room,hero.position.x,hero.position.z-room.z)===deck;
-    const delta=deck.target-before;
-    deck.platform.position.x=before+Math.sign(delta)*Math.min(Math.abs(delta),dt*2.6);
-    if(Math.abs(deck.target-deck.platform.position.x)<.001)deck.platform.position.x=deck.target;
-    if(rider){
-      hero.position.x+=deck.platform.position.x-before;
-      if(dt>0&&Math.abs(delta)>.16&&deck.target===0&&!deck.ridden&&
-         Math.abs(hero.position.z-room.z-deck.z)<deck.length/2-.12){
-        deck.ridden=true;
+  room.elapsed+=dt;
+  if(updateDepthFall(dt))return;
+  const p=hero.position;
+  const ferry=room.ferries[room.crossed];
+  if(ferry){
+    const transit=(ferry.start-ferry.surface.z)/ferryTravel;
+    const phase=(room.elapsed+room.crossed*.47)%3.2;
+    const jetSide=Math.floor((room.elapsed+room.crossed*.47)/3.2)%2?1:-1;
+    ferry.jet.position.x=jetSide*.77;
+    ferry.jet.visible=!ferry.docked&&transit>.12&&transit<.90&&phase>1.96;
+    ferry.jet.scale.y=phase>2.63?1:.15;
+    if(ferry.jet.visible&&phase>2.63&&p.y<.52&&
+       Math.abs(p.x-ferry.x-ferry.jet.position.x)<.92&&Math.abs(p.z-room.z-ferry.surface.z)<.96){
+      startDepthFall();return;
+    }
+    const riding=grounded&&surfaceContains(ferry.surface,p.x,p.z-room.z);
+    if(riding&&!ferry.docked){
+      const advance=Math.min(ferry.surface.z-ferry.end,dt*ferrySpeed);
+      ferry.deck.position.z=ferry.surface.z-=advance;
+      p.z-=advance;
+      if(ferry.surface.z<=ferry.end+.0001){
+        ferry.docked=true;
         cue('plate');
-        toast('桥板承重校准成功。');
+        toast('运载车到站，跳上下一段站台。');
       }
     }
+    const destination=room.surfaces[(room.crossed+1)*2];
+    if(grounded&&surfaceContains(destination,p.x,p.z-room.z)){
+      if(!ferry.docked){startDepthFall();return;}
+      room.crossed++;
+      room.checkpoint={x:ferry.x,z:destination.z,y:0};
+      cue('depth-chime');
+      toast('站台 '+room.crossed+' / '+ferryCount+' · 已保存落脚点');
+    }
   }
-  const aligned=room.decks.filter(deck=>deck.ridden&&deck.platform.position.x===0).length;
-  if(room.shownProgress!==aligned){
-    room.shownProgress=aligned;
-    progress.textContent='第 5 / 10 关 · 承重校准 '+aligned+' / 2';
+  for(const vent of room.vents){
+    const cycle=(room.elapsed+vent.offset)%3.4;
+    vent.plume.visible=cycle>2.08;
+    vent.plume.scale.y=cycle>2.66?1:.14;
+    if(cycle>2.66&&Math.abs(p.x-vent.x)<.53&&Math.abs(p.z-room.z-vent.z)<2.44&&p.y<.53){
+      startDepthFall();
+      return;
+    }
   }
-  if(aligned===2&&!room.open){room.open=true;cue('door');}
-  if(room.open&&liftDepthGate(room,dt)&&hero.position.z-room.z<-14.15) completeLevel(5);
-  refreshDepthAction();
+  const seconds=Math.floor(room.elapsed);
+  if(room.shownTime!==seconds||room.shownCrossed!==room.crossed){
+    room.shownTime=seconds;
+    room.shownCrossed=room.crossed;
+    progress.textContent='第 5 / 10 关 · 站台 '+room.crossed+' / '+ferryCount+' · '+seconds+' 秒';
+  }
+  if(room.crossed===ferryCount&&!room.open){room.open=true;cue('door');}
+  if(room.open&&liftDepthGate(room,dt)&&p.z-room.z<room.gateZ+.28)completeLevel(5);
 }
 
-// The glass cells shimmer with orange ripples and do not support the player.
-// Rows read from the entrance towards the exit.
-const crystalMaze=[
-  '####S####',
-  '#A.....~#',
-  '###.#.#.#',
-  '#...#..B#',
-  '#.###.###',
-  '#~....#C#',
-  '####....#',
-  '###..~###',
-  '####E####'
+const crystalPlatforms=[
+  [0,13,5,5,0],[-3,9.2,4,3.2,.65],[-6,5.5,3.8,3.3,1.3],
+  [-4,1.7,3.5,3.6,2],[-7,-2,4.2,3.8,2.65],
+  [0,.5,3.4,3.6,2.55],[4,-1,3.5,3.6,3.15],[7,-4.9,4.4,3.8,3.8],
+  [5,-8.8,4,3.4,4.45],[1.1,-11.4,4,3.5,5.1],[0,-16.2,5.1,4.5,5.1]
 ];
-const caveStep=3.3;
-const caveHalf=caveStep*4.5,caveGate=-caveHalf+.47;
-const crystalOrder=['B','A','C'];
-function cavePoint(col,row){return [(col-4)*caveStep,(4-row)*caveStep];}
-function caveCell(x,z){
-  const row=Math.round(4-z/caveStep),col=Math.round(4+x/caveStep);
-  return crystalMaze[row]?.[col]??'#';
-}
+const crystalGateZ=-17.38;
 function enterCrystalRoom(){
   const room=deepRoom=buildDepthRoom(6);
-  const {decor,trim,stone,light,group}=room;
+  const {group,decor,stone,trim,light,dark}=room;
+  room.surfaces=[];
   room.crystals=[];
-  room.crystalStep=0;
-  const mortar=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x685089,toneMapped:false}));
-  const paving=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x3e7783,toneMapped:false}));
-  const glass=depthMaterial(room,new THREE.MeshBasicMaterial({
-    color:0xf78359,transparent:true,opacity:.26,depthWrite:false,toneMapped:false
-  }));
-  depthBox(decor,caveHalf*2+.35,.20,caveHalf*2+.35,0,-2.92,0,room.dark);
-  for(const [row,line] of crystalMaze.entries()){
-    for(const [col,tile] of [...line].entries()){
-      const [x,z]=cavePoint(col,row);
-      if(tile==='#'){
-        depthBox(decor,caveStep-.06,.88,caveStep-.06,x,.42,z,room.dark);
-        depthBox(decor,caveStep-.24,.22,caveStep-.24,x,.98,z,stone);
-        for(const lane of [-.72,0,.72]){
-          depthBox(decor,.055,.025,caveStep-.45,x+lane,1.105,z,mortar).rotation.y=Math.PI/4;
-          depthBox(decor,caveStep-.07,.042,.047,x,.44+lane*.36,z+caveStep/2-.024,mortar);
-          depthBox(decor,.047,.042,caveStep-.07,x+caveStep/2-.024,.44+lane*.36,z,mortar);
-        }
-        if((row+col)%3===0){
-          const mineral=new THREE.Mesh(new THREE.OctahedronGeometry(.59),trim);
-          mineral.position.set(x,1.45,z);
-          mineral.scale.y=1.65;
-          decor.add(mineral);
-        }
-      }else if(tile==='~'){
-        depthBox(decor,caveStep-.11,.07,caveStep-.11,x,-.04,z,glass);
-        for(const offset of [-.67,0,.67]){
-          depthBox(decor,2.4,.012,.052,x,.024,z+offset,glass).rotation.y=Math.PI/8;
-        }
-      }else{
-        depthTile(room,x,z,caveStep,caveStep);
-        depthBox(decor,.70,.03,.065,x,.025,z,light);
-        for(const groove of [-.86,.86]){
-          depthBox(decor,caveStep-.21,.012,.032,x,.013,z+groove,paving);
-          depthBox(decor,.032,.012,caveStep-.21,x+groove,.013,z,paving);
-        }
-        if(!'ABC'.includes(tile)) continue;
-        const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.54),trim);
-        crystal.position.set(x,1.10,z);
-        crystal.scale.y=1.40;
-        group.add(crystal);
-        const pedestal=depthBox(group,.78,.37,.78,x,.18,z,trim);
-        const number=crystalOrder.indexOf(tile)+1;
-        for(let notch=0;notch<number;notch++){
-          depthBox(decor,.105,.031,.33,x+(notch-(number-1)*.5)*.18,.035,z+.70,light);
-        }
-        const state={crystal,lit:false};
-        room.crystals.push(state);
-        room.controls.push({x,z,label:'唤醒 '+number+' 道刻痕的水晶',used:()=>state.lit,activate:()=>{
-          if(crystalOrder[room.crystalStep]!==tile){
-            toast('水晶没有回应，先找 '+(room.crystalStep+1)+' 道刻痕。');
-            return;
-          }
-          state.lit=true;
-          room.crystalStep++;
-          crystal.material=pedestal.material=light;
-          cue('depth-chime');
-          toast('水晶照亮了石路。');
-        }});
-      }
-    }
+  room.checkpoint={x:0,z:13,y:0};
+  const facets=depthMaterial(room,new THREE.MeshStandardMaterial({color:0x48628a,roughness:.28,metalness:.27}));
+  const veins=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x997de4,toneMapped:false}));
+  for(const [x,z,w,d,y] of crystalPlatforms){
+    addDepthSurface(room,x,z,w,d,y);
+    depthBox(decor,w*.78,.018,.065,x,y+.02,z,veins);
+    depthBox(decor,.065,.018,d*.74,x,y+.02,z,veins);
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),dark);
+    rock.position.set(x,y-1.57,z);
+    rock.scale.set(w*.43,2.05,d*.42);
+    decor.add(rock);
   }
-  room.glass=glass;
-  room.gate=depthGate(room,caveGate);
+  for(let i=0;i<48;i++){
+    const angle=i*2.39996,radius=9+(i%7)*1.04;
+    const shard=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),i%4?facets:veins);
+    shard.position.set(Math.cos(angle)*radius,-1.45+(i%5)*.29,Math.sin(angle)*radius*1.3-1);
+    shard.scale.set(.3+(i%3)*.23,1.2+(i%6)*.35,.42);
+    shard.rotation.z=Math.sin(i)*.41;
+    decor.add(shard);
+  }
+  for(const [index,pad] of [4,7,9].entries()){
+    const [x,z,,,y]=crystalPlatforms[pad];
+    const pedestal=depthBox(group,1.1,.35,1.1,x,y+.18,z,trim);
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.65,0),facets);
+    gem.position.set(x,y+1.08,z);
+    gem.scale.y=1.48;
+    group.add(gem);
+    for(let i=0;i<=index;i++)depthBox(decor,.11,.025,.40,x+(i-index/2)*.21,y+.024,z+.83,light);
+    const state={gem,lit:false};
+    room.crystals.push(state);
+    room.controls.push({x,z,y,label:'点亮 '+(index+1)+' 道刻纹的晶塔',used:()=>state.lit,activate:()=>{
+      if(room.crystals.slice(0,index).some(crystal=>!crystal.lit)){
+        toast('沿发光的边缘返回，先点亮前一座晶塔。');return;
+      }
+      state.lit=true;
+      gem.material=pedestal.material=light;
+      room.checkpoint={x,z,y};
+      cue('depth-chime');
+      toast(index===2?'晶桥已显现，跳到北边出口。':'已保存落脚点，寻找下一座更高的晶塔。');
+    }});
+  }
+  room.bridge={x:.5,z:-13.55,w:2.9,d:.8,y:5.1,enabled:false};
+  room.surfaces.push(room.bridge);
+  room.bridgeMesh=new THREE.Group();
+  platformSurface(room.bridgeMesh,room.bridge.w,room.bridge.d,room.bridge.x,room.bridge.z,room.bridge.y,trim,light);
+  room.bridgeMesh.visible=false;
+  group.add(room.bridgeMesh);
+  room.gateBase=5.1;
+  room.gate=depthGate(room,crystalGateZ);
+  room.gate.position.y+=room.gateBase;
   mergeByMaterial(decor,true,false);
-  hero.position.set(0,0,room.z+4*caveStep-.05);
-  tip.textContent='青色方格是石路，紫色斜纹是墙，橙色波纹下是空洞，可跳过一格。按水晶脚下刻痕从少到多唤醒。';
+  hero.position.set(0,0,room.z+13);
+  tip.textContent='沿青光边缘跳到更高的岩台。依次点亮三座晶塔，最后一座会显现通往出口的晶桥。';
   toast('第六关 · 幻影晶窟');
-  updateCrystalRoom(0,performance.now());
+  updateCrystalRoom(0);
 }
 function moveCrystal(dx,dz){
-  const room=deepRoom;
-  if(room.fall) return 0;
-  const p=hero.position;
+  const room=deepRoom,p=hero.position;
+  if(room.fall)return 0;
   const step=(x,z)=>{
     const local=z-room.z;
-    if(local<caveGate+.55&&(!room.open||room.gate.position.y<=4.2)) return 0;
-    const radius=.37;
-    if([[radius,0],[-radius,0],[0,radius],[0,-radius]].some(([a,b])=>caveCell(x+a,local+b)==='#')) return 0;
-    if(Math.hypot(x-p.x,z-p.z)<1e-6) return 0;
+    if(Math.abs(x)>15||local>16.8||local<-18.1)return 0;
+    if(local<crystalGateZ+1&&(!room.open||room.gate.position.y-room.gateBase<=4.2||Math.abs(x)>1.15))return 0;
+    const top=depthSupport(room,x,local);
+    if(top!==null&&top>p.y+.025)return 0;
+    if(x===p.x&&z===p.z)return 0;
     p.set(x,p.y,z);
     return 1;
   };
   return step(p.x+dx,p.z+dz)||step(p.x+dx,p.z)||step(p.x,p.z+dz);
 }
-function updateCrystalRoom(dt,now){
-  if(updateDepthFall(dt)) return;
+function updateCrystalRoom(dt){
+  if(updateDepthFall(dt))return;
   const room=deepRoom;
-  room.glass.opacity=.20+.09*Math.sin(now*.004);
-  for(const item of room.crystals) item.crystal.rotation.y+=dt*(item.lit?1.2:.47);
-  const lit=room.crystals.filter(c=>c.lit).length;
+  for(const item of room.crystals)item.gem.rotation.y+=dt*(item.lit?1.12:.52);
+  const lit=room.crystals.filter(item=>item.lit).length;
   if(room.shownProgress!==lit){
     room.shownProgress=lit;
-    progress.textContent='第 6 / 10 关 · 水晶 '+lit+' / 3';
+    progress.textContent='第 6 / 10 关 · 晶塔 '+lit+' / 3';
   }
-  if(lit===3&&!room.open){room.open=true;cue('door');}
-  if(room.open&&liftDepthGate(room,dt)&&hero.position.z-room.z<caveGate) completeLevel(6);
+  if(lit===3&&!room.open){
+    room.open=room.bridge.enabled=room.bridgeMesh.visible=true;
+    cue('door');
+  }
+  if(room.open&&liftDepthGate(room,dt)&&hero.position.z-room.z<crystalGateZ)completeLevel(6);
   refreshDepthAction();
 }
 
 function nestEnemy(room,kind){
-  const body=new THREE.Group();
-  const {group,stone,light,trim}=room;
-  group.add(body);
-  const core=new THREE.Mesh(kind==='ram'?new THREE.IcosahedronGeometry(1.0,1):new THREE.OctahedronGeometry(1.08),stone);
-  core.position.y=1.11;
-  core.scale.set(1.17,1,1.26);
-  body.add(core);
+  const body=new THREE.Group(), armor=new THREE.Group();
+  room.group.add(body);
+  body.add(armor);
+  const ram=kind==='ram';
+  const shell=depthMaterial(room,new THREE.MeshStandardMaterial({
+    color:ram?0x4a5261:0x45365e,roughness:.61,metalness:.20,flatShading:true
+  }));
+  const plate=depthMaterial(room,new THREE.MeshStandardMaterial({
+    color:ram?0x9b633f:0x527aa7,roughness:.47,metalness:.27,flatShading:true
+  }));
+  const glow=depthMaterial(room,new THREE.MeshBasicMaterial({color:ram?0xffa254:0xa6efff,toneMapped:false}));
+  function part(geometry,material,x,y,z,sx=1,sy=1,sz=1){
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set(x,y,z);
+    mesh.scale.set(sx,sy,sz);
+    armor.add(mesh);
+    return mesh;
+  }
+  part(new THREE.IcosahedronGeometry(1,1),shell,0,1.14,-.33,1.14,.88,1.48);
+  part(new THREE.IcosahedronGeometry(1,1),plate,0,1.34,.81,.78,.74,.78);
+  part(new THREE.DodecahedronGeometry(1,0),shell,0,.91,1.43,.66,.39,.54);
   for(const side of [-1,1]){
-    const eye=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),light);
-    eye.position.set(side*.45,1.28,1.02);
-    body.add(eye);
-    if(kind==='ram'){
-      const horn=new THREE.Mesh(new THREE.ConeGeometry(.28,1.16,7),trim);
-      horn.position.set(side*.69,1.79,.4);
-      horn.rotation.z=side*-.48;
-      body.add(horn);
+    part(new THREE.SphereGeometry(.13,9,6),glow,side*.47,1.46,1.34,1,.65,1);
+    part(new THREE.IcosahedronGeometry(.47,0),plate,side*.80,1.29,.51,1,1,1.3);
+    for(const z of (ram?[-.92,.59]:[-1.1,-.35,.48])){
+      const leg=part(new THREE.CylinderGeometry(.21,.17,1,6),shell,side*(ram?.76:1.01),.53,z);
+      leg.rotation.z=side*.30;
+      part(new THREE.DodecahedronGeometry(.31,0),plate,side*(ram?.91:1.22),.22,z+.1,1,.72,1.2);
+    }
+    if(ram){
+      const curve=new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side*.55,1.62,.96),new THREE.Vector3(side*.85,1.96,1.18),
+        new THREE.Vector3(side*1.13,2.09,1.49),new THREE.Vector3(side*1.17,2.14,1.86)
+      ]);
+      const horn=part(new THREE.TubeGeometry(curve,10,.17,6,false),plate,0,0,0);
+      horn.castShadow=true;
+      const tip=part(new THREE.ConeGeometry(.17,.50,6),glow,side*1.17,2.17,1.92);
+      tip.rotation.x=1.38;
     }else{
-      for(const z of [-.68,0,.68]){
-        const limb=depthBox(body,1.26,.19,.20,side*1.00,.59,z,trim);
-        limb.rotation.z=-side*.52;
+      for(let i=0;i<4;i++){
+        const shard=part(new THREE.OctahedronGeometry(.45,0),i===1?glow:plate,
+          side*(.40+i*.11),1.95-i*.07,.54-i*.46,.87,1.7,1.18);
+        shard.rotation.set(-.37,side*.35,-side*.34);
       }
-      const spine=new THREE.Mesh(new THREE.ConeGeometry(.35,1.18,6),light);
-      spine.position.set(side*.52,2,.08);
-      body.add(spine);
     }
   }
+  mergeByMaterial(armor,false,false);
   return body;
 }
+
+const nestOutline=[
+  [-2.4,-20],[2.4,-20],[4.7,-17],[10.8,-15],[14.2,-10],[13,-4],
+  [16.2,1],[15,7],[9.7,10.1],[7.5,15.8],[2.8,17.8],[-4.4,17.3],
+  [-9.2,14.7],[-10.4,10.2],[-15.3,6.4],[-16.1,.1],[-12.4,-5],
+  [-13.2,-10.5],[-9.2,-15.4],[-4.6,-17.1]
+];
+function nestInside(x,z,radius){
+  let inside=false;
+  for(let i=0,j=nestOutline.length-1;i<nestOutline.length;j=i++){
+    const [ax,az]=nestOutline[j],[bx,bz]=nestOutline[i];
+    if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside;
+    const dx=bx-ax,dz=bz-az,t=THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);
+    if(Math.hypot(x-ax-t*dx,z-az-t*dz)<radius)return false;
+  }
+  return inside;
+}
+function buildNestTerrain(room){
+  const {decor,stone,trim,dark}=room;
+  const shape=new THREE.Shape(nestOutline.map(([x,z])=>new THREE.Vector2(x,-z)));
+  const floor=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.40,bevelEnabled:false,curveSegments:1}),stone);
+  floor.rotation.x=-Math.PI/2;
+  floor.position.y=-.40;
+  decor.add(floor);
+  for(let i=0;i<nestOutline.length;i++){
+    const [ax,az]=nestOutline[i],[bx,bz]=nestOutline[(i+1)%nestOutline.length];
+    const dx=bx-ax,dz=bz-az,span=Math.hypot(dx,dz);
+    if(i===0)continue;
+    const ridge=depthBox(decor,span+.12,.55,1,(ax+bx)*.5,.26,(az+bz)*.5,dark);
+    ridge.rotation.y=-Math.atan2(dz,dx);
+    for(let j=0;j<Math.ceil(span/1.9);j++){
+      const t=(j+.5)/Math.ceil(span/1.9),height=.7+((i*17+j*13)%13)*.13;
+      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,(i+j)%3===0?1:0),j%4===0?trim:dark);
+      rock.position.set(ax+dx*t,height*.43,az+dz*t);
+      rock.scale.set(.71+((i+j)%3)*.23,height,.61+(i%4)*.16);
+      rock.rotation.set(j*.31,i*.44,j*.27);
+      decor.add(rock);
+    }
+  }
+  for(let i=0;i<29;i++){
+    const x=Math.sin(i*13.41)*14,z=Math.cos(i*5.17)*16.5;
+    if(!nestInside(x,z,1.75))continue;
+    const strata=new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),i%3?dark:trim);
+    strata.position.set(x,.012,z);
+    strata.scale.set(1.18+i%4*.18,.022+i%5*.009,.32+i%6*.16);
+    strata.rotation.y=i*1.71;
+    decor.add(strata);
+  }
+  for(let i=0;i<96;i++){
+    const x=Math.sin(i*2.399)*15.4,z=Math.cos(i*1.859)*17.3;
+    if(!nestInside(x,z,.65))continue;
+    const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),i%7===0?trim:dark);
+    rock.position.set(x,.024,z);
+    rock.scale.set(.13+i%5*.065,.038+i%3*.024,.24+i%6*.055);
+    rock.rotation.y=i*1.1;
+    decor.add(rock);
+  }
+}
+
 function enterNestRoom(){
   const room=deepRoom=buildDepthRoom(7);
   const {decor,group,stone,trim,light}=room;
-  room.bounds={halfWidth:10,gate:-15.2,near:15.45};
-  const length=room.bounds.near-room.bounds.gate+.95;
-  const center=(room.bounds.near+room.bounds.gate)/2;
-  depthTile(room,0,center,room.bounds.halfWidth*2+1.9,length);
-  for(const side of [-1,1]){
-    depthBox(decor,.62,1.22,length,side*10.7,.57,center,stone);
-    for(let z=-11;z<=11;z+=5.5){
-      depthBox(decor,.77,2.7,.86,side*10.47,1.32,z,trim);
-      depthBox(decor,.24,.33,.27,side*10.05,2.47,z,light);
-    }
-  }
+  room.bounds={halfWidth:16.3,gate:-19.05,near:17.8};
+  buildNestTerrain(room);
+  scene.fog=new THREE.Fog(scene.fog.color,27,72);
   room.gate=depthGate(room,room.bounds.gate);
   const warningMaterial=depthMaterial(room,new THREE.MeshBasicMaterial({
     color:0xff794e,transparent:true,opacity:.48,depthWrite:false,toneMapped:false
@@ -389,6 +490,16 @@ function enterNestRoom(){
   group.add(room.ring);
   room.line.visible=room.ring.visible=false;
   room.warningMaterial=warningMaterial;
+  room.zone=new THREE.Mesh(new THREE.RingGeometry(2.26,2.49,36),warningMaterial);
+  room.zone.rotation.x=-Math.PI/2;
+  room.zone.visible=false;
+  group.add(room.zone);
+  room.sweep=new THREE.Group();
+  const arc=new THREE.Mesh(new THREE.RingGeometry(.32,2.65,34,1,-Math.PI/2-Math.acos(.16),2*Math.acos(.16)),warningMaterial);
+  arc.rotation.x=-Math.PI/2;
+  room.sweep.add(arc);
+  room.sweep.visible=false;
+  group.add(room.sweep);
   room.phase=0;
   room.enemies=[{kind:'ram',body:nestEnemy(room,'ram'),hp:3},
     {kind:'pulse',body:nestEnemy(room,'pulse'),hp:4}];
@@ -409,9 +520,9 @@ function beginNestPhase(phase,now){
   const beast=room.enemy=room.enemies[phase];
   beast.body.position.set(phase?1.8:0,0,phase?-6:-2);
   beast.body.visible=true;
-  beast.mode='pursue';beast.until=now+1100;beast.slide=0;
-  tip.textContent=phase?'晶背兽蓄力时会亮起圆环。跳过贴地震波、退到环外，或用震地打断。':
-    '岩角兽会沿橙色预警冲撞。侧移躲避，或用石甲反震；暗焰和震地都能打断。';
+  beast.mode='pursue';beast.until=now+1100;beast.slide=0;beast.turn=0;
+  tip.textContent=phase?'棱晶猎兽会释放贴地震波，并在你的脚下标记落晶。跳过震波，离开落晶标记。':
+    '岩角兽会冲撞和近身角扫。侧移避开直线，角扫蓄力时退开，也可用石甲反震。';
   showNestStatus();
 }
 function showNestStatus(){
@@ -426,7 +537,7 @@ function moveNest(dx,dz){
   const x=THREE.MathUtils.clamp(p.x+dx,-halfWidth,halfWidth);
   const z=THREE.MathUtils.clamp(p.z-room.z+dz,gate-.25,near);
   if(z<gate+1.45&&(!room.open||room.gate.position.y<=4.2||Math.abs(x)>1.16)) return 0;
-  const allowed=(a,b)=>(!room.slice||!atSliceAltar(a,b,.4))&&(!enemy.hp||
+  const allowed=(a,b)=>(room.slice?!atSliceAltar(a,b,.4):nestInside(a,b,.43))&&(!enemy.hp||
     Math.hypot(a-enemy.body.position.x,b-enemy.body.position.z)>=
     Math.min(1.36,Math.hypot(p.x-enemy.body.position.x,p.z-room.z-enemy.body.position.z))-1e-6);
   const beforeX=p.x,beforeZ=p.z;
@@ -442,7 +553,9 @@ function moveNestEnemy(enemy,dx,dz){
   const {halfWidth,gate,near}=deepRoom.bounds;
   const x=THREE.MathUtils.clamp(p.x+dx,-halfWidth+.63,halfWidth-.63);
   const z=THREE.MathUtils.clamp(p.z+dz,gate+1.8,near-1.35);
-  p.set(x,0,z);
+  if(deepRoom.slice||nestInside(x,z,.88))p.set(x,0,z);
+  else if(nestInside(x,p.z,.88))p.x=x;
+  else if(nestInside(p.x,z,.88))p.z=z;
 }
 function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame'){
   if(deepRoom.slice)return strikeCrystalback(damage,now,stun,shove,feedback);
@@ -451,14 +564,14 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
   if(feedback)combatContact(feedback,enemy.body.position.x,room.z+enemy.body.position.z,now);
   enemy.hp=Math.max(0,enemy.hp-damage);
   enemy.mode='stun';enemy.until=now+stun;
-  room.line.visible=room.ring.visible=false;
+  room.line.visible=room.ring.visible=room.zone.visible=room.sweep.visible=false;
   if(!enemy.hp){
     enemy.body.visible=false;
     enemy.slide=0;
     cue('crystal');
     if(room.phase===0){
       room.nextPhase=now+1250;
-      toast('岩角兽已退，晶背兽正在苏醒。');
+      toast('岩角兽已退，棱晶猎兽正在苏醒。');
     }else{
       room.open=true;
       cue('door');
@@ -507,6 +620,43 @@ function nestAttack(now,contact){
   room.grace=now+1000;
   if(!heroHp)failLevel(stage);
 }
+function nestSweepEffect(x,z,yaw,now){
+  const group=new THREE.Group();
+  group.position.set(x,.34,z);
+  group.rotation.y=yaw;
+  const arc=visual(new THREE.RingGeometry(.78,1,36,1,-Math.PI/2-Math.acos(.16),2*Math.acos(.16)),0xffa357);
+  arc.rotation.x=-Math.PI/2;
+  group.add(arc);
+  animateEffect(group,now,410,age=>{
+    arc.scale.setScalar(.82+age*2.15);
+    arc.material.opacity=1-age;
+  });
+  cue('beast-charge');
+}
+function nestShardEffect(x,z,now){
+  const group=new THREE.Group();
+  group.position.set(x,.14,z);
+  const burst=visual(new THREE.RingGeometry(2.06,2.53,32),0xa3efff);
+  burst.rotation.x=-Math.PI/2;
+  group.add(burst);
+  const shards=Array.from({length:9},(_,i)=>{
+    const shard=visual(new THREE.OctahedronGeometry(.32,0),i%2?0x9effee:0xd1b2ff);
+    shard.scale.y=2.1;
+    group.add(shard);
+    return shard;
+  });
+  animateEffect(group,now,490,age=>{
+    burst.material.opacity=(1-age)*.86;
+    for(const [i,shard] of shards.entries()){
+      const a=i*2.39996,r=.45+i*.195;
+      shard.position.set(Math.cos(a)*r,Math.max(.14,3.25-age*11),Math.sin(a)*r);
+      shard.rotation.z=i*.33+age;
+      shard.material.opacity=1-age;
+    }
+  });
+  cue('depth-chime');
+}
+
 function updateNestRoom(dt,now){
   if(deepRoom.slice)return updateCrystalback(dt,now);
   const room=deepRoom;
@@ -526,13 +676,25 @@ function updateNestRoom(dt,now){
     moveNestEnemy(enemy,enemy.kx*travel,enemy.kz*travel);
     enemy.slide=next;
   }
+  const armor=enemy.body.children[0];
+  armor.position.y=enemy.mode==='charge'?.11*Math.sin(now*.038):.035*Math.sin(now*.013);
+  armor.rotation.x=enemy.mode==='warn'?.12:enemy.mode==='charge'?-.12:0;
   if(enemy.mode==='stun'||enemy.mode==='recover'){
     if(now>=enemy.until){enemy.mode='pursue';enemy.until=now+775;}
   }else if(enemy.mode==='warn'){
     room.warningMaterial.opacity=.44+.16*Math.sin(now*.020);
     if(now>=enemy.until){
       room.line.visible=room.ring.visible=false;
-      if(enemy.kind==='ram'){
+      room.zone.visible=room.sweep.visible=false;
+      if(enemy.attack==='shards'){
+        enemy.mode='recover';enemy.until=now+700;
+        nestShardEffect(room.zone.position.x,room.z+room.zone.position.z,now);
+        if(Math.hypot(hero.position.x-room.zone.position.x,hero.position.z-room.z-room.zone.position.z)<2.49)nestAttack(now,false);
+      }else if(enemy.attack==='sweep'){
+        enemy.mode='recover';enemy.until=now+830;
+        nestSweepEffect(p.x,room.z+p.z,enemy.body.rotation.y,now);
+        if(range<2.65&&(range<.6||(x*enemy.vx+z*enemy.vz)/range>.16))nestAttack(now,true);
+      }else if(enemy.kind==='ram'){
         enemy.mode='charge';enemy.until=now+530;
         monsterRelease(false,p.x,room.z+p.z,Math.atan2(enemy.vx,enemy.vz),now);
       }else{
@@ -549,17 +711,29 @@ function updateNestRoom(dt,now){
       if(reached)nestAttack(now,true);
     }
   }else if(range>.001){
-    const trigger=enemy.kind==='ram'?5.55:3.9;
+    const trigger=enemy.kind==='ram'?5.55:enemy.turn%2?6.8:3.9;
     enemy.body.rotation.y=Math.atan2(x,z);
     if(range>trigger)moveNestEnemy(enemy,x/range*1.92*dt,z/range*1.92*dt);
     else if(now>=enemy.until){
       enemy.vx=x/range;enemy.vz=z/range;
+      enemy.attack=enemy.kind==='ram'?(range<2.65&&enemy.turn%2?'sweep':'charge'):(enemy.turn%2?'shards':'pulse');
+      enemy.turn++;
       enemy.mode='warn';enemy.until=now+(enemy.kind==='ram'?800:1070);
       room.line.rotation.y=enemy.body.rotation.y;
       room.line.position.set(p.x+enemy.vx*3.25,.039,p.z+enemy.vz*3.25);
       room.ring.position.set(p.x,.045,p.z);
-      room.line.visible=enemy.kind==='ram';
-      room.ring.visible=enemy.kind==='pulse';
+      room.line.visible=enemy.attack==='charge';
+      room.ring.visible=enemy.attack==='pulse';
+      room.zone.visible=enemy.attack==='shards';
+      room.sweep.visible=enemy.attack==='sweep';
+      if(enemy.attack==='shards')room.zone.position.set(hero.position.x,.056,hero.position.z-room.z);
+      if(enemy.attack==='sweep'){room.sweep.position.set(p.x,.061,p.z);room.sweep.rotation.y=enemy.body.rotation.y;}
+      tip.textContent={
+        charge:'岩角兽 · 沿直线冲撞，横移闪避。',
+        sweep:'岩角兽 · 橙色扇面即将横扫，退开或绕到身后。',
+        pulse:'棱晶猎兽 · 贴地震波，起跳或撤离圆环。',
+        shards:'棱晶猎兽 · 落晶已锁定，马上离开圆环。'
+      }[enemy.attack];
       cue('depth-roar');
     }
   }
