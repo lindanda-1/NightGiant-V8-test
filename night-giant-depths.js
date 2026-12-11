@@ -109,18 +109,24 @@ function depthTile(room,x,z,w,d){
   for(const edge of [-1,1]) depthBox(room.decor,w,.032,.10,x,.012,z+edge*(d/2-.10),room.trim);
 }
 
+const footSupportRadius=.24;
 function platformSurface(parent,w,d,x,z,y,material,trim){
   depthBox(parent,w,.42,d,x,y-.21,z,material);
-  for(const side of [-1,1]) depthBox(parent,w-.18,.032,.085,x,y+.018,z+side*(d/2-.13),trim);
+  for(const side of [-1,1]){
+    depthBox(parent,w,.038,.105,x,y+.019,z+side*(d/2-.0525),trim);
+    depthBox(parent,.105,.038,d-.21,x+side*(w/2-.0525),y+.019,z,trim);
+  }
 }
 
-function surfaceContains(surface,x,z){
-  return Math.abs(x-surface.x)<=surface.w/2&&Math.abs(z-surface.z)<=surface.d/2;
+function surfaceContains(surface,x,z,radius=0){
+  const dx=Math.max(0,Math.abs(x-surface.x)-surface.w/2);
+  const dz=Math.max(0,Math.abs(z-surface.z)-surface.d/2);
+  return dx*dx+dz*dz<=radius*radius;
 }
-function depthSupport(room,x,z){
+function depthSupport(room,x,z,radius=0,maxHeight=Infinity){
   let top=null;
   for(const surface of room.surfaces){
-    if(surface.enabled!==false&&surfaceContains(surface,x,z)&&(top===null||surface.y>top))top=surface.y;
+    if(surface.enabled!==false&&surface.y<=maxHeight&&surfaceContains(surface,x,z,radius)&&(top===null||surface.y>top))top=surface.y;
   }
   return top;
 }
@@ -225,7 +231,7 @@ function updateMechanicalRoom(dt){
        Math.abs(p.x-ferry.x-ferry.jet.position.x)<.92&&Math.abs(p.z-room.z-ferry.surface.z)<.96){
       startDepthFall();return;
     }
-    const riding=grounded&&surfaceContains(ferry.surface,p.x,p.z-room.z);
+    const riding=grounded&&surfaceContains(ferry.surface,p.x,p.z-room.z,footSupportRadius);
     if(riding&&!ferry.docked){
       const advance=Math.min(ferry.surface.z-ferry.end,dt*ferrySpeed);
       ferry.deck.position.z=ferry.surface.z-=advance;
