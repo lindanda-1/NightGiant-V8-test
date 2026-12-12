@@ -1591,12 +1591,18 @@ function grit(at,duration,amount,frequency){
   source.start(at);
   source.stop(at+duration+.01);
 }
+const telegraphNotes={
+  'warn-charge':[[85,0],[123,.16]],'warn-sweep':[[320,0],[190,.12]],
+  'warn-pulse':[[155,0],[155,.13],[155,.26]],'warn-shards':[[610,0],[930,.14],[1240,.27]],
+  'warn-echo':[[218,0],[155,.14],[109,.28]],'counter':[[415,0],[622,.12]]
+};
 const cueIntervals={push:.22,mirror:.13,impact:.22,plate:.23,crystal:.6,door:.72,'depth-gear':.48,'depth-chime':.4,'depth-fall':.5,'depth-roar':.35,'beast-charge':.25,'beast-wave':.25,'skill-flame':.12,'skill-slam':.12,'skill-ward':.12};
 function cue(name){
   if(!audio||audio.state!=='running'||!fxOn) return;
   const at=audio.currentTime+.012;
-  if(at-(effectsLast.get(name)??-Infinity)<cueIntervals[name]) return;
+  if(at-(effectsLast.get(name)??-Infinity)<(cueIntervals[name]??.35)) return;
   effectsLast.set(name,at);
+  if(telegraphNotes[name])for(const [hz,offset] of telegraphNotes[name])tone(fxGain,at+offset,hz,.19,.11,'triangle');
   if(name==='push') grit(at,.19,.32,560);
   if(name==='mirror'){
     grit(at,.055,.26,1760);
@@ -2980,6 +2986,10 @@ function updateCamera(){
     orbitLook.y=THREE.MathUtils.lerp(view.center.y,view.focusHeight??1.15,closeup);
   }else{
     orbitLook.set(player.x,(stage===6?Math.max(0,player.y):0)+(inspectSide?1.82:view.height),player.z);
+    if(stage===6&&orbitDistance>=view.distance){
+      const nextTower=deepRoom.controls.find(control=>!control.used());
+      if(nextTower)orbitLook.y+=THREE.MathUtils.clamp((nextTower.y-player.y)*.18,0,.58);
+    }
   }
   const planar=Math.cos(orbitPitch)*orbitDistance;
   camera.position.set(orbitLook.x+Math.sin(orbitYaw)*planar,

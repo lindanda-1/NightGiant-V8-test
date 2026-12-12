@@ -94,7 +94,7 @@ function updateDepthFall(dt){
     const ferry=deepRoom.ferries?.[deepRoom.crossed];
     if(ferry){
       ferry.deck.position.z=ferry.surface.z=ferry.start;
-      ferry.docked=ferry.jet.visible=false;
+      ferry.docked=ferry.jet.visible=ferry.hazard.visible=ferry.landing.visible=false;
     }
     hero.position.set(x,y,deepRoom.z+z);
     grounded=true;
@@ -144,6 +144,8 @@ function enterMechanicalRoom(){
   const room=deepRoom=buildDepthRoom(5);
   const {group,decor,stone,trim,light,dark}=room;
   room.surfaces=[];
+  const dockLight=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x8affc3,toneMapped:false}));
+  const jetWarning=depthMaterial(room,new THREE.MeshBasicMaterial({color:0xffe260,transparent:true,opacity:.52,depthWrite:false}));
   room.ferries=[];
   room.vents=[];
   room.crossed=0;
@@ -181,7 +183,11 @@ function enterMechanicalRoom(){
     jet.visible=false;
     const surface={x,z:start,w:3.4,d:2,y:0};
     room.surfaces.push(surface);
-    room.ferries.push({x,start,end,deck,surface,jet,docked:false});
+    const landing=depthBox(group,2.7,.035,1.45,x,.058,z-15.1,dockLight);
+    landing.visible=false;
+    const hazard=depthBox(deck,1.84,.016,1.87,0,.055,0,jetWarning);
+    hazard.visible=false;
+    room.ferries.push({x,start,end,deck,surface,jet,hazard,landing,docked:false});
     depthBox(decor,.16,.16,10.5,x-1.84,-.61,(start+end)/2,trim);
     depthBox(decor,.16,.16,10.5,x+1.84,-.61,(start+end)/2,trim);
     const wheel=new THREE.Mesh(new THREE.TorusGeometry(1.38,.22,7,20),trim);
@@ -227,6 +233,13 @@ function updateMechanicalRoom(dt){
     ferry.jet.position.x=jetSide*.77;
     ferry.jet.visible=!ferry.docked&&transit>.12&&transit<.90&&phase>1.96;
     ferry.jet.scale.y=phase>2.63?1:.15;
+    ferry.hazard.position.x=ferry.jet.position.x;
+    ferry.hazard.visible=ferry.jet.visible;
+    ferry.landing.visible=ferry.docked;
+    const hint=ferry.docked?'绿灯到站 · 跳向青绿落点':ferry.jet.visible?
+      '黄色区域即将喷汽 · 跳过或换到无标记一侧':
+      transit>0?'运载车行进中 · 留在甲板，等前方落点变绿':'沿金边跳上运载车 · 踏上甲板才启动';
+    if(tip.textContent!==hint)tip.textContent=hint;
     if(ferry.jet.visible&&phase>2.63&&p.y<.52&&
        Math.abs(p.x-ferry.x-ferry.jet.position.x)<.92&&Math.abs(p.z-room.z-ferry.surface.z)<.96){
       startDepthFall();return;
@@ -237,7 +250,7 @@ function updateMechanicalRoom(dt){
       ferry.deck.position.z=ferry.surface.z-=advance;
       p.z-=advance;
       if(ferry.surface.z<=ferry.end+.0001){
-        ferry.docked=true;
+        ferry.docked=ferry.landing.visible=true;
         cue('plate');
         toast('运载车到站，跳上下一段站台。');
       }
@@ -266,7 +279,7 @@ function updateMechanicalRoom(dt){
     room.shownCrossed=room.crossed;
     progress.textContent='第 5 / 10 关 · 站台 '+room.crossed+' / '+ferryCount+' · '+seconds+' 秒';
   }
-  if(room.crossed===ferryCount&&!room.open){room.open=true;cue('door');}
+  if(room.crossed===ferryCount&&!room.open){room.open=true;tip.textContent='所有站台已通过 · 穿过升起的石门';cue('door');}
   if(room.open&&liftDepthGate(room,dt)&&p.z-room.z<room.gateZ+.28)completeLevel(5);
 }
 
@@ -302,6 +315,18 @@ function enterCrystalRoom(){
     shard.rotation.z=Math.sin(i)*.41;
     decor.add(shard);
   }
+  const guideInk=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x86ffc6,toneMapped:false,depthWrite:false}));
+  room.paths=[[1,2,3,4],[3,5,6,7],[8,9]].map(route=>{
+    const group=new THREE.Group();
+    room.group.add(group);
+    for(const id of route){
+      const [x,z,w,d,y]=crystalPlatforms[id];
+      const marker=depthBox(group,w*.42,.018,d*.34,x,y+.037,z,guideInk);
+      marker.rotation.y=Math.PI/4;
+    }
+    mergeByMaterial(group,true,false);
+    return group;
+  });
   for(const [index,pad] of [4,7,9].entries()){
     const [x,z,,,y]=crystalPlatforms[pad];
     const pedestal=depthBox(group,1.1,.35,1.1,x,y+.18,z,trim);
@@ -310,7 +335,10 @@ function enterCrystalRoom(){
     gem.scale.y=1.48;
     group.add(gem);
     for(let i=0;i<=index;i++)depthBox(decor,.11,.025,.40,x+(i-index/2)*.21,y+.024,z+.83,light);
-    const state={gem,lit:false};
+    const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.06,.38,2.35,8),guideInk);
+    beacon.position.set(x,y+2.55,z);
+    group.add(beacon);
+    const state={gem,beacon,lit:false};
     room.crystals.push(state);
     room.controls.push({x,z,y,label:'点亮 '+(index+1)+' 道刻纹的晶塔',used:()=>state.lit,activate:()=>{
       if(room.crystals.slice(0,index).some(crystal=>!crystal.lit)){
@@ -360,6 +388,9 @@ function updateCrystalRoom(dt){
   const lit=room.crystals.filter(item=>item.lit).length;
   if(room.shownProgress!==lit){
     room.shownProgress=lit;
+    room.paths.forEach((path,index)=>{path.visible=index===lit;});
+    room.crystals.forEach((item,index)=>{item.beacon.visible=index===lit;});
+    tip.textContent=lit===3?'晶桥已显现 · 沿青绿桥面去出口':`沿绿色落脚标记寻找第 ${lit+1} 座晶塔 · 落地后点亮`;
     progress.textContent='第 6 / 10 关 · 晶塔 '+lit+' / 3';
   }
   if(lit===3&&!room.open){
@@ -479,6 +510,30 @@ function buildNestTerrain(room){
   }
 }
 
+const attackColors={charge:0xffa05c,sweep:0xff705c,pulse:0xffd65f,shards:0xc9a7ff,echo:0xffa4de};
+function paintDepthWarning(room,attack,now){
+  const material=room.warningMaterial;
+  material.color.setHex(attackColors[attack]);
+  material.opacity=reduceHeroEffects.matches ? .65 : .62+.15*Math.sin(now*.018);
+}
+function addCounterMarker(room){
+  const material=depthMaterial(room,new THREE.MeshBasicMaterial({
+    color:0x8effd3,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide
+  }));
+  const marker=new THREE.Mesh(new THREE.RingGeometry(1.46,1.62,36),material);
+  marker.rotation.x=-Math.PI/2;
+  marker.visible=false;
+  room.group.add(marker);
+  room.counterMarker=marker;
+}
+function showCounterWindow(room,active){
+  const marker=room.counterMarker;
+  marker.visible=active;
+  if(active){
+    const p=room.enemy.body.position;
+    marker.position.set(p.x,.085,p.z);
+  }
+}
 function enterNestRoom(){
   const room=deepRoom=buildDepthRoom(7);
   const {decor,group,stone,trim,light}=room;
@@ -496,6 +551,7 @@ function enterNestRoom(){
   group.add(room.ring);
   room.line.visible=room.ring.visible=false;
   room.warningMaterial=warningMaterial;
+  addCounterMarker(room);
   room.zone=new THREE.Mesh(new THREE.RingGeometry(2.26,2.49,36),warningMaterial);
   room.zone.rotation.x=-Math.PI/2;
   room.zone.visible=false;
@@ -523,6 +579,8 @@ function enterNestRoom(){
 function beginNestPhase(phase,now){
   const room=deepRoom;
   room.phase=phase;
+  room.wasCounter=false;
+  showCounterWindow(room,false);
   const beast=room.enemy=room.enemies[phase];
   beast.body.position.set(phase?1.8:0,0,phase?-6:-2);
   beast.body.visible=true;
@@ -573,6 +631,7 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
   room.line.visible=room.ring.visible=room.zone.visible=room.sweep.visible=false;
   if(!enemy.hp){
     enemy.body.visible=false;
+    showCounterWindow(room,false);
     enemy.slide=0;
     cue('crystal');
     if(room.phase===0){
@@ -615,7 +674,7 @@ function nestAttack(now,contact){
     combatContact('ward',hero.position.x,hero.position.z,now);
     haptic([20,30,35]);
     cue('impact');
-    return;
+    return true;
   }
   if(now<room.grace) return;
   damageHero(now);
@@ -680,29 +739,46 @@ function updateNestRoom(dt,now){
     moveNestEnemy(enemy,enemy.kx*travel,enemy.kz*travel);
     enemy.slide=next;
   }
+  const counter=enemy.mode==='recover'||enemy.mode==='stun';
+  showCounterWindow(room,counter);
+  if(counter&&!room.wasCounter){
+    tip.textContent='青绿圈 · 守卫收招，趁机反击';
+    cue('counter');
+  }
+  room.wasCounter=counter;
   const armor=enemy.body.children[0];
   armor.position.y=enemy.mode==='charge'?.11*Math.sin(now*.038):.035*Math.sin(now*.013);
-  armor.rotation.x=enemy.mode==='warn'?.12:enemy.mode==='charge'?-.12:0;
+  const warning=enemy.mode==='warn';
+  const tension=warning?THREE.MathUtils.clamp(1-(enemy.until-now)/(enemy.kind==='ram'?800:1070),0,1):0;
+  armor.rotation.x=warning?(.08+.18*tension)*(enemy.attack==='pulse'||enemy.attack==='shards'?-1:1):enemy.mode==='charge'?-.12:0;
+  armor.rotation.z=warning&&enemy.attack==='sweep'?-.28*tension:0;
+  if(warning&&enemy.attack==='pulse')armor.position.y+=.24*tension;
+  if(warning&&enemy.attack==='shards')armor.position.y+=.12*tension;
   if(enemy.mode==='stun'||enemy.mode==='recover'){
-    if(now>=enemy.until){enemy.mode='pursue';enemy.until=now+775;}
+    if(now>=enemy.until){
+      enemy.mode='pursue';enemy.until=now+775;
+      showCounterWindow(room,false);
+      room.wasCounter=false;
+      tip.textContent='留意守卫蓄力 · 直线横移、扇面绕后、贴地震波起跳';
+    }
   }else if(enemy.mode==='warn'){
-    room.warningMaterial.opacity=.44+.16*Math.sin(now*.020);
+    paintDepthWarning(room,enemy.attack??(enemy.kind==='ram'?'charge':'pulse'),now);
     if(now>=enemy.until){
       room.line.visible=room.ring.visible=false;
       room.zone.visible=room.sweep.visible=false;
       if(enemy.attack==='shards'){
-        enemy.mode='recover';enemy.until=now+700;
+        enemy.mode='recover';enemy.until=now+1120;
         nestShardEffect(room.zone.position.x,room.z+room.zone.position.z,now);
         if(Math.hypot(hero.position.x-room.zone.position.x,hero.position.z-room.z-room.zone.position.z)<2.49)nestAttack(now,false);
       }else if(enemy.attack==='sweep'){
-        enemy.mode='recover';enemy.until=now+830;
+        enemy.mode='recover';enemy.until=now+1250;
         nestSweepEffect(p.x,room.z+p.z,enemy.body.rotation.y,now);
         if(range<2.65&&(range<.6||(x*enemy.vx+z*enemy.vz)/range>.16))nestAttack(now,true);
       }else if(enemy.kind==='ram'){
         enemy.mode='charge';enemy.until=now+530;
         monsterRelease(false,p.x,room.z+p.z,Math.atan2(enemy.vx,enemy.vz),now);
       }else{
-        enemy.mode='recover';enemy.until=now+720;
+        enemy.mode='recover';enemy.until=now+1150;
         monsterRelease(true,p.x,room.z+p.z,0,now);
         if(range<4.05&&hero.position.y<shockwaveHeight)nestAttack(now,false);
       }
@@ -711,7 +787,7 @@ function updateNestRoom(dt,now){
     moveNestEnemy(enemy,enemy.vx*9.8*dt,enemy.vz*9.8*dt);
     const reached=Math.hypot(hero.position.x-p.x,hero.position.z-room.z-p.z)<1.38;
     if(reached||now>=enemy.until){
-      enemy.mode='recover';enemy.until=now+900;
+      enemy.mode='recover';enemy.until=now+1200;
       if(reached)nestAttack(now,true);
     }
   }else if(range>.001){
@@ -738,7 +814,8 @@ function updateNestRoom(dt,now){
         pulse:'棱晶猎兽 · 贴地震波，起跳或撤离圆环。',
         shards:'棱晶猎兽 · 落晶已锁定，马上离开圆环。'
       }[enemy.attack];
-      cue('depth-roar');
+      paintDepthWarning(room,enemy.attack,now);
+      cue('warn-'+enemy.attack);
     }
   }
 }

@@ -46,6 +46,7 @@ function setBeastState(room,mode,until,clip){
   room.line.visible=mode==='warn'&&!room.pulse;
   room.ring.visible=(mode==='warn'||mode==='echo')&&room.pulse;
   room.ring.scale.setScalar(mode==='echo'?5.15/4.05:1);
+  showCounterWindow(room,mode==='weak');
   for(const m of room.core){
     m.emissive.setHex(mode==='weak'?0xffaa32:0x358aff);
     m.emissiveIntensity=mode==='weak'?3.3:.8;
@@ -72,6 +73,8 @@ function enterCrystalback(){
   heroHp=5;refreshHealth();hero.position.set(0,0,room.z+5.7);
   skills.style.display='';aimMarker.visible=true;tip.textContent='正在载入深渊神殿与晶背兽…';crystalStatus(room);
   const warning=depthMaterial(room,new THREE.MeshBasicMaterial({color:0xffae52,side:THREE.DoubleSide,transparent:true,opacity:.65,depthWrite:false}));
+  room.warningMaterial=warning;
+  addCounterMarker(room);
   room.line=depthBox(room.group,2.0,.02,7,0,.07,0,warning);
   room.ring=new THREE.Mesh(new THREE.RingGeometry(3.84,4.08,56),warning);
   room.ring.rotation.x=-Math.PI/2;room.group.add(room.ring);
@@ -102,7 +105,7 @@ function enterCrystalback(){
     room.group.add(g.scene);
   });
   load('beast',g=>{
-    room.model=g.scene;g.scene.scale.setScalar(.84);actor.add(g.scene);
+    room.model=g.scene;room.modelRest=g.scene.rotation.clone();g.scene.scale.setScalar(.84);actor.add(g.scene);
     room.mixer=new THREE.AnimationMixer(g.scene);room.actions={};
     for(const clip of g.animations){
       const action=room.mixer.clipAction(clip);room.actions[clip.name]=action;
@@ -130,6 +133,14 @@ function crystalAttackEffect(room,now,radius=4.05){
 function updateCrystalback(dt,now){
   const room=deepRoom,e=room.enemy,p=e.body.position;
   room.mixer?.update(dt);
+  if(room.model){
+    const winding=e.mode==='warn'||e.mode==='echo';
+    const tilt=winding?(room.pulse?-.13:.16):0;
+    const roll=e.mode==='echo'?.13:0;
+    const blend=1-Math.exp(-dt*9);
+    room.model.rotation.x=THREE.MathUtils.lerp(room.model.rotation.x,room.modelRest.x+tilt,blend);
+    room.model.rotation.z=THREE.MathUtils.lerp(room.model.rotation.z,room.modelRest.z+roll,blend);
+  }
   for(const action of room.fadingActions){
     if(action.getEffectiveWeight()===0){
       action.stop();
@@ -140,11 +151,16 @@ function updateCrystalback(dt,now){
   if(room.open){if(liftDepthGate(room,dt)&&hero.position.z-room.z< -13.1)completeLevel(8);return;}
   const x=hero.position.x-p.x,z=hero.position.z-room.z-p.z,d=Math.hypot(x,z);
   function walk(vx,vz){if(!atSliceAltar(p.x+vx,p.z+vz,1))moveNestEnemy(e,vx,vz);}
-  function expose(){setBeastState(room,'weak',now+1450,'Stagger');tip.textContent='晶核暴露 · 朝金色晶核释放暗焰。';}
+  function expose(){
+    setBeastState(room,'weak',now+1900,'Stagger');
+    cue('counter');
+    tip.textContent='青绿圈 · 金色晶核暴露，面向晶背兽释放暗焰。';
+  }
   switch(e.mode){
     case 'loading':return;
     case 'death':if(now>=e.until){room.open=true;cue('door');crystalStatus(room);}return;
     case 'warn':
+      paintDepthWarning(room,room.pulse?'pulse':'charge',now);
       if(now<e.until)return;
       setBeastState(room,'attack',now+(room.pulse?450:650),'Attack');
       crystalAttackEffect(room,now);
@@ -154,6 +170,7 @@ function updateCrystalback(dt,now){
       }
       return;
     case 'echo':
+      paintDepthWarning(room,'echo',now);
       if(now<e.until)return;
       setBeastState(room,'attack',now+430,'Attack');
       crystalAttackEffect(room,now,5.15);
@@ -162,11 +179,16 @@ function updateCrystalback(dt,now){
     case 'attack':
       if(!room.pulse){
         walk(e.vx*dt*9.9,e.vz*dt*9.9);
-        if(d<1.62&&!e.contact){e.contact=true;nestAttack(now,false);}
+        if(Math.hypot(hero.position.x-p.x,hero.position.z-room.z-p.z)<1.62&&!e.contact){
+          e.contact=true;
+          if(nestAttack(now,false)){expose();return;}
+        }
       }
       if(now>=e.until){
         if(room.pendingEcho){
-          setBeastState(room,'echo',now+640,'Windup');
+          setBeastState(room,'echo',now+760,'Windup');
+          paintDepthWarning(room,'echo',now);
+          cue('warn-echo');
           tip.textContent='震波余响 · 外圈即将扩散，跳过贴地余响、离开大圆环或用震地打断。';
         }else expose();
       }
@@ -174,6 +196,7 @@ function updateCrystalback(dt,now){
     case 'stagger':if(now>=e.until)expose();return;
     case 'weak':case 'hit':case 'idle':case 'phase':
       if(now<e.until)return;
+      if(e.mode==='weak')tip.textContent='晶核已收起 · 留意下一次蓄力';
       setBeastState(room,'move',now+580,'Move');break;
   }
   if(d>.001)e.body.rotation.y=Math.atan2(x,z);
@@ -183,6 +206,8 @@ function updateCrystalback(dt,now){
   room.turn++;e.contact=false;e.vx=x/(d||1);e.vz=z/(d||1);
   room.line.rotation.y=e.body.rotation.y;room.line.position.set(p.x+3.5*e.vx,.074,p.z+3.5*e.vz);
   room.ring.position.set(p.x,.074,p.z);
-  tip.textContent=room.pulse?'震波蓄力 · 跳过贴地震波、退出橙环或震地打断':'冲撞蓄力 · 横移或开启石甲';
+  tip.textContent=room.pulse?'震波蓄力 · 跳过贴地震波、退出橙环或震地打断':'冲撞蓄力 · 横移后反击，或用石甲挡停冲撞';
   setBeastState(room,'warn',now+(room.pulse?1250:970),'Windup');
+  paintDepthWarning(room,room.pulse?'pulse':'charge',now);
+  cue(room.pulse?'warn-pulse':'warn-charge');
 }
