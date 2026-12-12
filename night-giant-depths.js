@@ -618,10 +618,8 @@ function nestAttack(now,contact){
     return;
   }
   if(now<room.grace) return;
-  heroHp--;
-  refreshHealth();
+  damageHero(now);
   showNestStatus();
-  haptic([65,35,65]);
   cue('impact');
   room.grace=now+1000;
   if(!heroHp)failLevel(stage);
