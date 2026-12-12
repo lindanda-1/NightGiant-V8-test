@@ -254,16 +254,26 @@ function loadJumpActions(model){
     brace:{body:[.16,0,0],armL:[-.22,0,-.34],armR:[-.16,0,.34],legL:[-.15,0,0],legR:[-.08,0,0]},
     compress:{body:[.32,0,0],head:[-.16,0,0],armL:[-.27,0,-.19],armR:[-.23,0,.19],legL:[-.24,0,0],legR:[-.18,0,0]}
   };
-  if(new URLSearchParams(location.search).get('prototype')==='forge'){
-    // The rig has one joint per leg. Swing one forward and trail the other.
-    poses.tuck={body:[.09,0,0],head:[-.16,0,0],armL:[-2.66,0,-.15],handL:[-.22,0,0],
-      armR:[.82,0,.18],legL:[.48,0,0],legR:[-1.24,0,0]};
+  const forge=new URLSearchParams(location.search).get('prototype')==='forge';
+  if(forge){
+    // Keep the fist ahead of the face in profile. Each leg has only a hip joint.
+    poses.drive={body:[.2,0,0],head:[-.17,0,0],armL:[-1.1,0,-.1],armR:[.48,0,.1],legL:[.42,0,0],legR:[-.65,0,0]};
+    poses.tuck={body:[.1,0,0],head:[-.18,0,0],armL:[-2.22,0,-.08],handL:[-.48,0,0],
+      armR:[1.03,0,.15],handR:[.17,0,0],legL:[.95,0,0],legR:[-1.34,0,0]};
+    poses.crest={...poses.tuck,body:[.04,0,0],head:[-.04,0,0],armL:[-2.27,0,-.1],legL:[1.05,0,0],legR:[-1.23,0,0]};
+    poses.reach={body:[.08,0,0],armL:[-1.64,0,-.2],armR:[.88,0,.2],legL:[.68,0,0],legR:[-.84,0,0]};
+    poses.brace={body:[.14,0,0],armL:[-.67,0,-.23],armR:[.38,0,.23],legL:[.17,0,0],legR:[-.22,0,0]};
   }
-  for(const [name,times,frames,heights] of [
+  const sequence=forge?[
+    ['JumpRise',[0,.055,.15,.34],['ready','drive','tuck','crest'],[0,-.04,.02,0]],
+    ['JumpFall',[0,.085,.22,.36],['crest','crest','reach','brace'],[0,0,0,0]],
+    ['JumpLand',[0,.07,.17,.24],['brace','compress','brace','ready'],[0,-.12,0,0]]
+  ]:[
     ['JumpRise',[0,.06,.18,.37],['ready','drive','tuck','tuck'],[0,-.04,.015,0]],
     ['JumpFall',[0,.22],['tuck','brace'],[0,0]],
     ['JumpLand',[0,.08,.24],['brace','compress','ready'],[0,-.13,0]]
-  ]){
+  ];
+  for(const [name,times,frames,heights] of sequence){
     const tracks=[];
     for(const boneName of ['body','head','armL','armR','handL','handR','legL','legR']){
       const bone=model.getObjectByName(boneName);
