@@ -919,13 +919,13 @@ function runForgePrototype(){
   };
   const finish=306,pace=4.5,platforms=[],foes=[],mushrooms=[],vents=[];
   const checkpoints=[3,79,157,235];
-  function platform(x,w,y,lift=0){
+  function platform(x,w,y,lift=0,thickness=0){
     const group=new THREE.Group();
     group.position.set(x,y,0);
     world.add(group);
     const height=w>20?2.4:.84;
-    depthBox(group,w,height,3.4,0,-height/2,0,iron);
-    depthBox(group,w,.19,3.54,0,-.095,0,lift?green:moss);
+    depthBox(group,w,height-.2,3.4,0,-(height+.2)/2,0,iron);
+    depthBox(group,w,.20,3.54,0,-.095,0,lift?green:moss);
     depthBox(group,w,.09,.14,0,-.23,1.76,trim);
     for(let row=0;row<(w>20?4:1);row++){
       for(let left=-w/2-row%2*.62;left<w/2;left+=1.24){
@@ -934,7 +934,13 @@ function runForgePrototype(){
       }
     }
     mergeByMaterial(group,true,false);
-    const item={x,w,y,base:y,lift,group};
+    if(thickness)group.scale.y=thickness/height;
+    // Separate upper decks in depth instead of toggling blended materials.
+    const offset=y>0&&!thickness?-.26:0;
+    if(offset){
+      group.scale.z=.3;group.position.z=-1.36;group.position.y+=offset;
+    }
+    const item={x,w,y,base:y,lift,offset,group};
     platforms.push(item);
     return item;
   }
@@ -997,12 +1003,14 @@ function runForgePrototype(){
     group.visible=false;
     return group;
   }
-  for(const x of [7,30,85,111,163,186,241,282]){
+  for(const x of [7,42,85,121,187,225,278]){
     const box=depthBox(world,1.42,1.34,1,x,4.65,0,teal);
     const rune=depthBox(box,.64,.64,.08,0,0,.53,green);
     rune.rotation.z=Math.PI/4;
     depthBox(rune,.32,.32,.1,0,0,.06,brass);
-    caches.push({x,box,rune,drop:spark(),age:-1});
+    const drop=new THREE.Sprite();
+    drop.visible=false;drop.scale.set(1.95,1.46,1);world.add(drop);
+    caches.push({x,box,rune,drop,age:-1});
   }
   for(let i=0;i<3;i++){
     const group=spark();
@@ -1010,10 +1018,96 @@ function runForgePrototype(){
     orb(group,brass,-.46,0,0,.42,.14,.14);
     shots.push({group,life:0});
   }
+  const pickups={
+    flame:['火焰弹','🔥'], ladle:['饭勺','🥄'], poison:['毒蘑菇','☠'],
+    wings:['翅膀','🪽'], feast:['大鸡腿','🍗'], card:['变身卡','🌙']
+  };
+  // Deal one of each and one bonus. Checkpoint retries keep the same deal.
+  function deal(){
+    const keys=Object.keys(pickups);
+    const bag=[...keys,keys[Math.floor(Math.random()*keys.length)]];
+    for(const cache of caches){
+      cache.kind=bag.splice(Math.floor(Math.random()*bag.length),1)[0];
+    }
+  }
+  deal();
+  const icons={};
+  for(const [kind,[name,icon]] of Object.entries(pickups)){
+    const canvas=document.createElement('canvas');
+    canvas.width=128;canvas.height=96;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=['poison','feast'].includes(kind)?'#9d173e':'#104956';
+    ctx.fillRect(0,0,128,96);
+    ctx.strokeStyle='#ffe699';ctx.lineWidth=5;ctx.strokeRect(2,2,124,92);
+    ctx.textAlign='center';ctx.fillStyle='#fff6cf';ctx.font='44px sans-serif';
+    ctx.fillText(icon,64,48);ctx.font='bold 30px sans-serif';ctx.fillText(name,64,84);
+    const map=new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    icons[kind]=new THREE.SpriteMaterial({map});
+  }
+  const spoon=new THREE.Group();
+  world.add(spoon);
+  depthBox(spoon,1.65,.13,.15,.82,0,0,brass);
+  orb(spoon,trim,1.85,0,0,.52,.29,.24);
+  const wings=new THREE.Group();
+  world.add(wings);
+  for(const sign of [-1,1]){
+    for(let i=0;i<3;i++){
+      orb(wings,green,sign*(1.13-i*.13),.52-i*.33,0,.87-i*.12,.18,.14).rotation.z=sign*.47;
+    }
+  }
+  // Original star knight in violet armour, a crescent plume and a split cape.
+  const knight=new THREE.Group();
+  world.add(knight);
+  const violet=mat(0x824cc8,.3),silver=mat(0xe4efff,.35),skin=mat(0xffbd86,.4);
+  const limbs=[];
+  for(const n of [-1,1]){
+    const boot=new THREE.Group();
+    boot.position.set(n*.22,1,0);knight.add(boot);limbs.push(boot);
+    depthBox(boot,.31,.88,.34,0,-.43,0,violet);
+    depthBox(boot,.42,.21,.44,.05,-.89,0,silver);
+    orb(knight,violet,-.49,n*.14+1.31,-.28,.43,.85,.18).rotation.z=-.47;
+    orb(knight,silver,n*.46,1.68,0,.2,.4,.22).rotation.z=n*.24;
+    orb(knight,trim,n*.45,1.96,0,.28,.19,.25);
+  }
+  orb(knight,violet,0,1.57,0,.46,.58,.34);
+  depthBox(knight,.92,.14,.72,0,1.26,0,trim);
+  orb(knight,green,0,1.8,.35,.13,.16,.1);
+  orb(knight,skin,.09,2.4,0,.44,.49,.42);
+  orb(knight,dark,-.06,2.65,-.08,.54,.43,.5);
+  orb(knight,dark,-.4,2.22,0,.26,.53,.4);
+  for(const x of [0,.34])orb(knight,dark,x,2.4,.39,.046,.097,.05);
+  depthBox(knight,.97,.11,.88,0,2.66,0,trim);
+  const crest=new THREE.Mesh(new THREE.TorusGeometry(.22,.056,6,15,4.5),lamp);
+  crest.position.set(.04,2.9,.44);crest.rotation.z=.8;knight.add(crest);
+  const spinners=[],armLength=.65;
+  for(const x of [28,69,128,285]){
+    const pivot=new THREE.Group();
+    pivot.position.set(x,1.25,0);world.add(pivot);
+    orb(pivot,brass,0,0,0,.2,.2,.2);
+    depthBox(pivot,armLength,.09,.1,armLength/2,0,0,iron);
+    const ball=new THREE.Group();pivot.add(ball);ball.position.x=armLength;
+    orb(ball,dark,0,0,0,.4,.4,.39);
+    orb(ball,hpMaterial,0,0,.38,.16,.16,.09);
+    const spike=new THREE.ConeGeometry(.14,.34,5);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,tip=new THREE.Mesh(spike,trim);
+      tip.position.set(.45*Math.cos(a),.45*Math.sin(a),0);
+      tip.rotation.z=a-Math.PI/2;ball.add(tip);
+    }
+    spinners.push({x,pivot});
+  }
   for(let section=0;section<8;section++){
     const start=section*39;
-    platform(start+18,36,0);
-    if(section) crawler(start+19,start+16,start+24,section%2||section===2?'wheel':'rivet');
+    const canyon=section===4||section===6;
+    if(canyon){
+      platform(start+2,4,0);
+      platform(start+6.6,2.18,.45,0,1.42);
+      platform(start+10,section===4?1.72:1.36,.88,0,.53);
+      platform(start+13.7,1.94,.31,0,1.05);
+      platform(start+26,20,0);
+    }else platform(start+18,36,0);
+    if(section) crawler(start+(canyon?21:19),start+(canyon?19:16),start+24,section%2||section===2?'wheel':'rivet');
     if(section>=2){
       const x=start+28,plume=depthBox(world,1.28,1.22,1.8,x,.61,0,hazard);
       vents.push({x,plume,offset:section*.63,active:false});
@@ -1022,30 +1116,18 @@ function runForgePrototype(){
   }
   crawler(12,10,15,'rivet');
   crawler(101,100.1,101.9,'rivet');
-  for(const x of [21,131,209,267])mushroom(x,0);
+  for(const x of [21,209])mushroom(x,0);
   platform(46,3.2,.68);
   platform(50,3.4,1.38);
-  const bridge=platform(58,12,2.05);
-  mushroom(61,2.05);
-  const barrier=depthBox(world,.84,1.55,2.5,56,2.83,0,copper);
-  depthBox(barrier,.12,.66,.04,0,0,1.26,hpMaterial).rotation.z=.54;
+  platform(58,12,2.05);
+
+  const barrier=depthBox(world,.84,1.55,.9,56,2.57,-1.36,copper);
+  depthBox(barrier,.12,.66,.04,0,0,.47,hpMaterial).rotation.z=.54;
   const floorBarrier=depthBox(world,.83,1.23,2.5,109,.61,0,copper);
   depthBox(floorBarrier,.12,.66,.04,0,0,1.26,hpMaterial).rotation.z=.54;
   platform(135,4.4,.58,.52);
   platform(140,3.8,1.4);
-  mushroom(140,1.4);
-  // Only fade the raised route. Ground bricks and other props share its materials.
-  const overhead=[];
-  for(const deck of platforms.filter(p=>p.base>0)){
-    function fadeable(mesh){
-      if(!mesh.isMesh)return;
-      const solid=mesh.material,ghost=solid.clone();
-      ghost.transparent=true;ghost.opacity=.23;ghost.depthWrite=false;
-      overhead.push({deck,mesh,solid,ghost});
-    }
-    deck.group.traverse(fadeable);
-    if(deck===bridge)barrier.traverse(fadeable);
-  }
+
   const beacons=checkpoints.slice(1).map(x=>{
     depthBox(world,.20,2.35,.36,x,1.14,-1.45,brass);
     return depthBox(world,.88,.36,.20,x+.37,2.21,-1.43,lamp);
@@ -1093,10 +1175,11 @@ function runForgePrototype(){
   const state={x:3,y:0,vy:0,on:platforms[0],facing:1,large:false,shield:0,elapsed:0,checkpoint:0,
     powered:false,cooldown:0,jumpBuffer:0,grace:0,land:0,stomps:0,falls:0,done:false};
   let jumpHeld=false;
+  function jumpMultiplier(){return state.wings?2:state.feast?Math.SQRT1_2:1;}
   function syncJump(){
     const next=[...input.values()].includes('jump');
     if(next&&!jumpHeld)state.jumpBuffer=.15;
-    if(!next&&jumpHeld&&state.vy>3.2)state.vy=3.2;
+    if(!next&&jumpHeld&&state.vy>0)state.vy=Math.min(state.vy,3.2*jumpMultiplier());
     jumpHeld=next;
   }
   const stick=ui.querySelector('#forge-stick'),knob=stick.querySelector('i'),fire=ui.querySelector('#forge-fire');
@@ -1158,7 +1241,12 @@ function runForgePrototype(){
   addEventListener('blur',clearForgeInput);
   document.addEventListener('visibilitychange',clearForgeInput);
 
+  function resetEffects(){
+    Object.assign(state,{weapon:'flame',swing:0,card:0,wings:0,feast:0,noticeTime:0});
+  }
+  resetEffects();
   function placeCheckpoint(){
+    resetEffects();
     clearForgeInput();
     state.powered=false;state.cooldown=0;state.facing=1;
     for(const shot of shots){shot.life=0;shot.group.visible=false;}
@@ -1171,6 +1259,7 @@ function runForgePrototype(){
     state.shield=1.35;state.land=0;state.grace=0;
   }
   function retry(){
+    deal();
     Object.assign(state,{checkpoint:0,elapsed:0,falls:0,stomps:0,done:false});
     for(const foe of foes){foe.x=foe.start;foe.dir=1;foe.state='patrol';foe.group.visible=true;}
     for(const item of mushrooms){item.used=false;item.group.visible=true;}
@@ -1198,6 +1287,34 @@ function runForgePrototype(){
     block.visible=false;
     cue('plate');
   }
+  function collect(kind){
+    state.notice=pickups[kind][0];state.noticeTime=1.5;
+    switch(kind){
+      case 'flame': case 'ladle':
+        state.powered=true;state.weapon=kind;state.cooldown=0;break;
+      case 'poison':
+        if(!state.large){fall();state.notice='毒蘑菇 · 返回站台';state.noticeTime=2;return;}
+        state.large=false;state.shield=1.5;heroHurtAt=performance.now();cue('impact');return;
+      case 'wings':state.wings=14;state.feast=0;break;
+      case 'feast':state.feast=7;state.wings=0;break;
+      case 'card':state.card=20;break;
+    }
+    cue('crystal');
+  }
+  function attacks(dt,firing){
+    state.swing=Math.max(0,state.swing-dt);
+    if(state.powered&&state.weapon==='ladle'&&firing&&!state.cooldown){
+      state.swing=.26;state.cooldown=.42;state.strike=state.facing;cue('depth-gear');
+    }
+    if(state.swing>0){
+      for(const foe of foes){
+        const dx=(foe.x-state.x)*state.strike;
+        if(foe.state!=='gone'&&dx>=0&&dx<=2.55&&state.y<1.18&&state.y>-.8){
+          foe.state='gone';cue('impact');
+        }
+      }
+    }
+  }
   function updateSparks(dt,firing,direction){
     for(const cache of caches){
       const {x,drop}=cache;
@@ -1205,19 +1322,28 @@ function runForgePrototype(){
         if(state.vy<=0||state.y<.56||Math.abs(state.x-x)>.98)continue;
         cache.age=0;cache.rune.visible=false;drop.visible=true;
         cache.dir=direction;
+        drop.material=icons[cache.kind];
         cue('plate');
       }
       if(!drop.visible)continue;
       cache.age+=dt;
       const t=cache.age;
-      drop.position.set(x+cache.dir*Math.min(3.6,t*pace),Math.max(.63,4.7+3*t-10*t*t),.8);
-      drop.rotation.z=t*4;
-      if(t>.32&&Math.abs(drop.position.x-state.x)<1.05&&Math.abs(drop.position.y-state.y-1.2)<1.75){
-        drop.visible=false;state.powered=true;cue('crystal');
+      const bad=cache.kind==='poison'||cache.kind==='feast';
+      // Red items settle ahead and give the player time to jump over them.
+      const travel=bad?(cache.dir||1)*Math.min(2.6,t*3):cache.dir*Math.min(3.6,t*pace);
+      drop.position.set(x+travel,Math.max(.63,4.7+3*t-10*t*t),.8);
+      if(bad&&t<1.1){state.notice='红色道具 · '+pickups[cache.kind][0]+'，跳过可躲开';state.noticeTime=.55;}
+      if(bad?(t>1.1&&Math.abs(drop.position.x-state.x)<.65&&state.y<.76&&state.y>-.6):
+        (t>.32&&Math.abs(drop.position.x-state.x)<1.05&&Math.abs(drop.position.y-state.y-1.2)<1.75)){
+        drop.visible=false;
+        const falls=state.falls;
+        collect(cache.kind);
+        if(state.falls!==falls)return true;
       }
     }
     state.cooldown=Math.max(0,state.cooldown-dt);
-    if(state.powered&&firing&&!state.cooldown){
+    attacks(dt,firing);
+    if(state.powered&&state.weapon==='flame'&&firing&&!state.cooldown){
       const shot=shots.find(s=>!s.life);
       if(shot){
         shot.life=1.28;shot.dir=state.facing;shot.vy=-2;
@@ -1249,12 +1375,20 @@ function runForgePrototype(){
   function tick(dt){
     if(state.done)return;
     state.elapsed+=dt;
+    for(const key of ['card','wings','feast','noticeTime'])state[key]=Math.max(0,state[key]-dt);
+    for(const trap of spinners){
+      const angle=trap.x-state.elapsed*2.45;
+      trap.pivot.rotation.z=angle;
+      const dx=state.x-trap.x-armLength*Math.cos(angle);
+      const dy=trap.pivot.position.y+armLength*Math.sin(angle)-state.y;
+      if(!state.shield&&Math.abs(dx)<.71&&dy>-.48&&dy<(state.large?3.7:2.65)){hurt();return;}
+    }
     state.shield=Math.max(0,state.shield-dt);
     state.land=Math.max(0,state.land-dt);
     for(const item of platforms){
       if(!item.lift)continue;
       item.y=item.base+item.lift*(.5+.5*Math.sin(state.elapsed*1.65+item.x));
-      item.group.position.y=item.y;
+      item.group.position.y=item.y+item.offset;
     }
     for(const vent of vents){
       const phase=(state.elapsed+vent.offset)%3.8;
@@ -1266,7 +1400,7 @@ function runForgePrototype(){
     const direction=Number(step.includes(1))-Number(step.includes(-1));
     if(direction)state.facing=direction;
     const beforeX=state.x;
-    state.x=THREE.MathUtils.clamp(state.x+direction*pace*dt,1,finish+1);
+    state.x=THREE.MathUtils.clamp(state.x+direction*pace*dt*(state.feast ? .5:1),1,finish+1);
     if(barrier.visible&&state.y>1.66&&state.y<3.64&&Math.abs(state.x-56)<.69&&Math.abs(state.x-56)<Math.abs(beforeX-56)){
       if(state.large)breakBarrier(barrier);
       else state.x=beforeX;
@@ -1280,7 +1414,7 @@ function runForgePrototype(){
       state.on=null;state.grace=.12;
     }
     if(state.jumpBuffer>0&&(state.on||state.grace>0)){
-      state.vy=jumpHeld?6.8:4.5;state.on=null;state.grace=0;state.jumpBuffer=0;state.land=0;
+      state.vy=(jumpHeld?6.8:4.5)*jumpMultiplier();state.on=null;state.grace=0;state.jumpBuffer=0;state.land=0;
       cue('depth-gear');
     }
     state.grace=Math.max(0,state.grace-dt);
@@ -1291,7 +1425,7 @@ function runForgePrototype(){
       state.y+=state.vy*dt-8.25*dt*dt;state.vy-=16.5*dt;
     }
 
-    updateSparks(dt,step.includes('fire'),direction);
+    if(updateSparks(dt,step.includes('fire'),direction))return;
     const pixel=viewWidth()/innerWidth;
     for(const foe of foes){
       if(foe.state==='gone')continue;
@@ -1366,12 +1500,23 @@ function runForgePrototype(){
     hero.position.set(state.x,state.y,0);
     hero.rotation.y=-state.facing*Math.PI/2;
     const size=state.large?1.42:1;
-    hero.scale.lerp(targetScale.setScalar(size),1-Math.exp(-dt*14));
-    updateHeroHurt(performance.now());
-    for(const {deck,mesh,solid,ghost} of overhead){
-      const below=state.y<deck.y-.12&&Math.abs(deck.x-state.x)<deck.w/2+2;
-      mesh.material=below?ghost:solid;
+    const width=size*(state.feast?1.55:1);
+    hero.scale.lerp(targetScale.set(width,size,width),1-Math.exp(-dt*14));
+    hero.visible=!state.card;
+    knight.visible=Boolean(state.card);
+    knight.position.copy(hero.position);
+    knight.scale.set(width*state.facing,size,1);
+    limbs.forEach((leg,i)=>leg.rotation.z=(i?1:-1)*(state.on?(direction ? .47*Math.sin(state.elapsed*14):0):.62));
+    wings.visible=Boolean(state.wings);
+    wings.position.set(state.x,state.y+size*1.5,-.7);
+    wings.scale.y=.85+.25*Math.sin(state.elapsed*17);
+    spoon.visible=Boolean(state.swing);
+    if(state.swing){
+      spoon.position.set(state.x,state.y+1.22,1);
+      spoon.scale.x=state.strike;
+      spoon.rotation.z=state.strike*(state.swing*6-.56);
     }
+    updateHeroHurt(performance.now());
     for(const item of mushrooms)if(!item.used)item.group.rotation.y=state.elapsed*1.7;
     for(const foe of foes){
       foe.group.visible=foe.state!=='gone';
@@ -1395,11 +1540,17 @@ function runForgePrototype(){
     sideCamera.lookAt(cameraX,3.1,0);
     const display=`${Math.floor(state.elapsed)} 秒 · 站台 ${state.checkpoint+1}/4 · ${state.large?'巨型':'普通'}`;
     if(label.textContent!==display)label.textContent=display;
-    if(fire.disabled===state.powered){
-      fire.disabled=!state.powered;fire.textContent=state.powered?'火球':'未充能';
-    }
-    const message=state.powered?'按住火球或 F 连发 · 受击会失去火球能力':
-      caches.some(c=>c.age<0&&Math.abs(state.x-c.x)<5)?'跳起顶亮菱形箱 · 接住落下的星火，解锁火球':
+    const action=state.powered?pickups[state.weapon][0]:'未充能';
+    if(fire.disabled===state.powered)fire.disabled=!state.powered;
+    if(fire.textContent!==action)fire.textContent=action;
+    const message=state.noticeTime?state.notice:
+      state.feast?'大鸡腿 · 移速和跳高减半 '+Math.ceil(state.feast)+' 秒':
+      state.wings?'翅膀 · 跳高四倍 '+Math.ceil(state.wings)+' 秒':
+      state.card?'星月女战士 · '+Math.ceil(state.card)+' 秒':
+      caches.some(c=>c.age<0&&Math.abs(state.x-c.x)<5)?'顶箱抽道具 · 留意红色危险道具':
+      spinners.some(t=>t.x>state.x&&t.x-state.x<7)?'等铁刺球从右侧下摆，再长按跳跃':
+      (state.x>=156&&state.x<172)||(state.x>=234&&state.x<250)?'峡谷连跳 · 看准青色台面，落稳再跳':
+      state.powered?'按住'+action+'或 F 攻击 · 受击会失去武器':
       state.x<26?'左右拖动摇杆 · 长按跳跃或空格，从上方踩机械兽':
       state.x<77?'长按跳得更高 · 巨型能撞碎高架裂纹门，也能沿地面前进':
       '踩停甲轮兽，靠近踢出齿轮可破门 · 蒸汽冒起前看黄色预警';
@@ -1407,5 +1558,5 @@ function runForgePrototype(){
     renderer.render(world,sideCamera);
   }
   frame();
-  return {state,platforms,foes,mushrooms,caches,shots,floorBarrier,input,syncJump,tick,retry};
+  return {state,platforms,foes,mushrooms,caches,spinners,shots,floorBarrier,input,syncJump,tick,retry};
 }
