@@ -889,6 +889,31 @@ function runForgePrototype(){
     mushrooms.push({x,y,group,used:false});
   }
 
+  // Floating energy caches are pass-through so the giant can run underneath.
+  const caches=[],shots=[];
+  function spark(){
+    const group=new THREE.Group();
+    world.add(group);
+    orb(group,lamp,0,0,0,.31,.31,.31);
+    const halo=new THREE.Mesh(geometry.gear,green);
+    halo.scale.setScalar(.55);
+    group.add(halo);
+    group.visible=false;
+    return group;
+  }
+  for(const x of [7,30,85,111,163,186,241,282]){
+    const box=depthBox(world,1.42,1.34,1,x,4.65,0,teal);
+    const rune=depthBox(box,.64,.64,.08,0,0,.53,green);
+    rune.rotation.z=Math.PI/4;
+    depthBox(rune,.32,.32,.1,0,0,.06,brass);
+    caches.push({x,box,rune,drop:spark(),age:-1});
+  }
+  for(let i=0;i<3;i++){
+    const group=spark();
+    group.scale.setScalar(.66);
+    orb(group,brass,-.46,0,0,.42,.14,.14);
+    shots.push({group,life:0});
+  }
   for(let section=0;section<8;section++){
     const start=section*39;
     platform(start+18,36,0);
@@ -946,9 +971,12 @@ function runForgePrototype(){
     .forge-return,.forge-ui button{border:1px solid #c9a476;background:#25263ae8;color:#fff4e5;border-radius:12px;font:inherit}
     .forge-return{padding:8px;text-decoration:none;align-self:start;white-space:nowrap;font-size:13px}
     .forge-hint{position:absolute;top:65px;left:14px;right:14px;color:#e6d8c0;font-size:13px;text-shadow:0 1px 4px #000}
-    .forge-drive{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:16px;display:flex;gap:10px}
-    .forge-drive button,.forge-jump{min-width:63px;height:60px;font-size:21px!important;font-weight:700!important}
-    .forge-jump{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:16px;padding:0 16px}
+    .forge-ui .forge-drive{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:12px;width:min(39vw,156px);height:62px;border-radius:34px;padding:0;display:flex;align-items:center;justify-content:space-between;color:#ffce90;box-shadow:inset 0 3px 12px #07091d}
+    .forge-drive span{padding:0 9px}
+    .forge-drive i{position:absolute;left:calc(50% - 26px);width:52px;height:52px;background:radial-gradient(circle at 40% 32%,#ffe5a9,#b76d3c 74%);border-radius:50%;box-shadow:0 3px 7px #080a18;pointer-events:none}
+    .forge-ui .forge-action{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:12px;width:min(20vw,78px);height:64px;font-weight:bold;border-radius:28px}
+    .forge-ui #forge-fire{right:calc(22px + min(20vw,78px));color:#9affdf;border-color:#72e9be;background:#143c44}
+    #forge-fire:disabled{opacity:.52}
     .forge-result{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(88%,330px);padding:22px;background:#21253a;color:#fff0ce;border:1px solid #e5bd84;border-radius:13px;text-align:center}
     .forge-result button{padding:9px 16px;margin-top:14px}
   `;
@@ -958,15 +986,16 @@ function runForgePrototype(){
   ui.innerHTML=`
     <header class="forge-summary"><div><strong>机械深渊 · 横版试玩</strong><span id="forge-status"></span></div><a class="forge-return" href="?level=5">返回原版第五关</a></header>
     <p class="forge-hint" id="forge-hint"></p>
-    <div class="forge-drive"><button id="forge-left" aria-label="向左">◀</button><button id="forge-right" aria-label="向右">▶</button></div>
-    <button class="forge-jump" id="forge-jump">跳跃</button>
+    <button class="forge-drive" id="forge-stick" aria-label="水平摇杆"><span>◀</span><i></i><span>▶</span></button>
+    <button class="forge-action" id="forge-fire" disabled>未充能</button>
+    <button class="forge-action" id="forge-jump">跳跃</button>
     <div class="forge-result" id="forge-result" hidden role="status"><div id="forge-score"></div><button id="forge-retry">再跑一次</button></div>`;
   gameControls.append(ui);
   const label=ui.querySelector('#forge-status'),hint=ui.querySelector('#forge-hint');
   const result=ui.querySelector('#forge-result'),score=ui.querySelector('#forge-score');
-  const input=new Map(),directions={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1,Space:'jump',ArrowUp:'jump'};
+  const input=new Map(),directions={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1,KeyF:'fire',Space:'jump',ArrowUp:'jump'};
   const state={x:3,y:0,vy:0,on:platforms[0],facing:1,large:false,shield:0,elapsed:0,checkpoint:0,
-    jumpBuffer:0,grace:0,land:0,stomps:0,falls:0,done:false};
+    powered:false,cooldown:0,jumpBuffer:0,grace:0,land:0,stomps:0,falls:0,done:false};
   let jumpHeld=false;
   function syncJump(){
     const next=[...input.values()].includes('jump');
@@ -974,28 +1003,51 @@ function runForgePrototype(){
     if(!next&&jumpHeld&&state.vy>3.2)state.vy=3.2;
     jumpHeld=next;
   }
+  const stick=ui.querySelector('#forge-stick'),knob=stick.querySelector('i'),fire=ui.querySelector('#forge-fire');
+  let owner=null;
+  function steer(id,x){
+    if(owner!==id)return;
+    const r=stick.getBoundingClientRect(),limit=r.width/2-29;
+    const dx=THREE.MathUtils.clamp(x-r.left-r.width/2,-limit,limit);
+    knob.style.transform='translateX('+dx+'px)';
+    input.set(id,Math.abs(dx)<8?0:Math.sign(dx));
+  }
+  function release(id){
+    if(owner===id){owner=null;knob.style.transform='';}
+    input.delete(id);syncJump();
+  }
+  function press(id,x,value){
+    if(value==='stick'){
+      if(owner!==null)return;
+      owner=id;steer(id,x);
+    }else input.set(id,value);
+    syncJump();
+  }
+  stick.addEventListener('touchmove',event=>{
+    event.preventDefault();
+    for(const t of event.changedTouches)steer('t'+t.identifier,t.clientX);
+  },{passive:false});
+  stick.addEventListener('pointermove',e=>steer('p'+e.pointerId,e.clientX));
   function controls(button,value){
     button.addEventListener('touchstart',event=>{
       event.preventDefault();
-      for(const touch of event.changedTouches)input.set('t'+touch.identifier,value);
-      syncJump();enableAudio();
+      for(const touch of event.changedTouches)press('t'+touch.identifier,touch.clientX,value);
+      enableAudio();
     },{passive:false});
     for(const name of ['touchend','touchcancel'])button.addEventListener(name,event=>{
-      for(const touch of event.changedTouches)input.delete('t'+touch.identifier);
-      syncJump();
+      for(const touch of event.changedTouches)release('t'+touch.identifier);
     });
     button.addEventListener('pointerdown',event=>{
       if(event.pointerType==='touch'||event.button!==0)return;
       button.setPointerCapture(event.pointerId);
-      input.set('p'+event.pointerId,value);
-      syncJump();
+      press('p'+event.pointerId,event.clientX,value);enableAudio();
     });
     for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,event=>{
-      input.delete('p'+event.pointerId);syncJump();
+      release('p'+event.pointerId);
     });
   }
-  controls(ui.querySelector('#forge-left'),-1);
-  controls(ui.querySelector('#forge-right'),1);
+  controls(stick,'stick');
+  controls(fire,'fire');
   controls(ui.querySelector('#forge-jump'),'jump');
   for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
     const value=directions[event.code];
@@ -1006,12 +1058,18 @@ function runForgePrototype(){
     else input.delete(event.code);
     syncJump();
   },true);
-  function clearForgeInput(){input.clear();syncJump();state.jumpBuffer=0;}
+  function clearForgeInput(){release(owner);input.clear();syncJump();state.jumpBuffer=0;}
   addEventListener('blur',clearForgeInput);
   document.addEventListener('visibilitychange',clearForgeInput);
 
   function placeCheckpoint(){
     clearForgeInput();
+    state.powered=false;state.cooldown=0;state.facing=1;
+    for(const shot of shots){shot.life=0;shot.group.visible=false;}
+    for(const cache of caches){
+      if(cache.x<checkpoints[state.checkpoint])continue;
+      cache.age=-1;cache.rune.visible=true;cache.drop.visible=false;
+    }
     state.x=checkpoints[state.checkpoint];state.y=0;state.vy=0;state.large=false;
     state.on=platforms.find(item=>item.y===0&&Math.abs(state.x-item.x)<item.w/2);
     state.shield=1.35;state.land=0;state.grace=0;
@@ -1033,8 +1091,10 @@ function runForgePrototype(){
   }
   function hurt(){
     if(state.shield>0)return;
-    if(!state.large){fall();return;}
-    state.large=false;state.shield=1.5;
+    if(state.powered)state.powered=false;
+    else if(!state.large){fall();return;}
+    else state.large=false;
+    state.shield=1.5;
     heroHurtAt=performance.now();
     cue('impact');
   }
@@ -1042,6 +1102,54 @@ function runForgePrototype(){
     block.visible=false;
     cue('plate');
   }
+  function updateSparks(dt,firing,direction){
+    for(const cache of caches){
+      const {x,drop}=cache;
+      if(cache.age<0){
+        if(state.vy<=0||state.y<.56||Math.abs(state.x-x)>.98)continue;
+        cache.age=0;cache.rune.visible=false;drop.visible=true;
+        cache.dir=direction;
+        cue('plate');
+      }
+      if(!drop.visible)continue;
+      cache.age+=dt;
+      const t=cache.age;
+      drop.position.set(x+cache.dir*Math.min(3.6,t*pace),Math.max(.63,4.7+3*t-10*t*t),.8);
+      drop.rotation.z=t*4;
+      if(t>.32&&Math.abs(drop.position.x-state.x)<1.05&&Math.abs(drop.position.y-state.y-1.2)<1.75){
+        drop.visible=false;state.powered=true;cue('crystal');
+      }
+    }
+    state.cooldown=Math.max(0,state.cooldown-dt);
+    if(state.powered&&firing&&!state.cooldown){
+      const shot=shots.find(s=>!s.life);
+      if(shot){
+        shot.life=1.28;shot.dir=state.facing;shot.vy=-2;
+        shot.group.position.set(state.x+.45*shot.dir,state.y+1.15,.65);
+        shot.group.visible=true;shot.group.rotation.y=shot.dir>0?0:Math.PI;
+        state.cooldown=.36;cue('depth-gear');
+      }
+    }
+    for(const shot of shots){
+      if(!shot.life)continue;
+      const p=shot.group.position,oldY=p.y;
+      p.x+=shot.dir*11*dt;shot.vy-=21*dt;p.y+=shot.vy*dt;
+      shot.life=Math.max(0,shot.life-dt);
+      for(const floor of platforms){
+        if(Math.abs(floor.x-p.x)<=floor.w/2&&oldY>=floor.y+.26&&p.y<=floor.y+.26){
+          p.y=floor.y+.26;shot.vy=4;
+        }
+      }
+      if((floorBarrier.visible&&Math.abs(p.x-109)<.64&&p.y<1.45)||
+         (barrier.visible&&Math.abs(p.x-56)<.65&&Math.abs(p.y-2.83)<1))shot.life=0;
+      for(const foe of foes){
+        if(!shot.life||foe.state==='gone'||Math.abs(foe.x-p.x)>.85||p.y<0||p.y>1.45)continue;
+        foe.state='gone';shot.life=0;cue('impact');
+      }
+      shot.group.visible=shot.life>0;
+    }
+  }
+  function viewWidth(){return 2*Math.max(11,Math.min(17,innerWidth/innerHeight*9.2));}
   function tick(dt){
     if(state.done)return;
     state.elapsed+=dt;
@@ -1087,6 +1195,8 @@ function runForgePrototype(){
       state.y+=state.vy*dt-8.25*dt*dt;state.vy-=16.5*dt;
     }
 
+    updateSparks(dt,step.includes('fire'),direction);
+    const pixel=viewWidth()/innerWidth;
     for(const foe of foes){
       if(foe.state==='gone')continue;
       if(foe.state==='patrol'){
@@ -1102,14 +1212,14 @@ function runForgePrototype(){
           if(other!==foe&&other.state!=='gone'&&Math.abs(other.x-foe.x)<.92)other.state='gone';
         }
       }
-      const reaches=Math.abs(state.x-foe.x)<(state.large?.94:.74);
+      const distance=Math.abs(state.x-foe.x),reach=state.large?.94:.74;
       const top=foe.state==='patrol'?1.19:.60;
-      if(reaches&&state.vy<0&&beforeY>=top&&state.y<=top){
+      if(distance<reach+pixel&&state.vy<0&&beforeY>=top-pixel&&state.y<=top){
         state.y=top;state.vy=jumpHeld?5.75:4.7;
         state.stomps++;
         foe.state=foe.kind==='rivet'?'gone':'shell';
         cue('impact');
-      }else if(reaches&&state.y<top-.07&&state.y>-1.3){
+      }else if(distance<reach&&state.y<top-.07&&state.y>-1.3){
         if(foe.state==='shell'){
           foe.state='rolling';foe.dir=state.x<foe.x?1:-1;
           foe.x+=foe.dir*.36;state.shield=Math.max(.22,state.shield);
@@ -1172,7 +1282,7 @@ function runForgePrototype(){
     for(const gear of gears)gear.rotation.z+=dt*.24;
     const target=state.x+2.45;
     cameraX=Math.abs(target-cameraX)>18?target:THREE.MathUtils.lerp(cameraX,target,1-Math.exp(-dt*5.5));
-    const halfWidth=Math.max(11,Math.min(17,innerWidth/innerHeight*9.2));
+    const halfWidth=viewWidth()/2;
     const halfHeight=halfWidth*innerHeight/innerWidth;
     sideCamera.left=-halfWidth;sideCamera.right=halfWidth;
     sideCamera.top=halfHeight;sideCamera.bottom=-halfHeight;sideCamera.updateProjectionMatrix();
@@ -1180,12 +1290,17 @@ function runForgePrototype(){
     sideCamera.lookAt(cameraX,3.1,0);
     const display=`${Math.floor(state.elapsed)} 秒 · 站台 ${state.checkpoint+1}/4 · ${state.large?'巨型':'普通'}`;
     if(label.textContent!==display)label.textContent=display;
-    const message=state.x<26?'方向键或 A/D 移动 · 空格跳跃 · 从上方踩机械兽':
+    if(fire.disabled===state.powered){
+      fire.disabled=!state.powered;fire.textContent=state.powered?'火球':'未充能';
+    }
+    const message=state.powered?'按住火球或 F 连发 · 受击会失去火球能力':
+      caches.some(c=>c.age<0&&Math.abs(state.x-c.x)<5)?'跳起顶亮菱形箱 · 接住落下的星火，解锁火球':
+      state.x<26?'左右拖动摇杆 · 长按跳跃或空格，从上方踩机械兽':
       state.x<77?'长按跳得更高 · 巨型能撞碎高架裂纹门，也能沿地面前进':
       '踩停甲轮兽，靠近踢出齿轮可破门 · 蒸汽冒起前看黄色预警';
     if(hint.textContent!==message)hint.textContent=message;
     renderer.render(world,sideCamera);
   }
   frame();
-  return {state,platforms,foes,mushrooms,floorBarrier,input,syncJump,tick,retry};
+  return {state,platforms,foes,mushrooms,caches,shots,floorBarrier,input,syncJump,tick,retry};
 }
