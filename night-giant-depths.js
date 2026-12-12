@@ -819,3 +819,373 @@ function updateNestRoom(dt,now){
     }
   }
 }
+
+// Optional horizontal prototype for level five. The campaign still enters the ferry room.
+function runForgePrototype(){
+  document.title="机械深渊 · 横版试玩 | 夜巨人";
+  const world=new THREE.Scene();
+  world.background=new THREE.Color(0x13192c);
+  world.fog=new THREE.FogExp2(0x192139,.031);
+  const sideCamera=new THREE.OrthographicCamera(-12,12,7,-7,.1,90);
+  const key=new THREE.DirectionalLight(0xffd8a2,2);
+  key.position.set(-3,8,6);
+  world.add(key,new THREE.HemisphereLight(0xc9e7ff,0x62404f,1.65),hero);
+  const iron=mat(0x384b64,.52),dark=mat(0x1c293d,.45),copper=mat(0xa76947,.57);
+  const brass=mat(0xd59451,.43),teal=mat(0x268b87,.38),cap=mat(0xaf6532,.26);
+  const lamp=new THREE.MeshBasicMaterial({color:0xffbf72});
+  const green=new THREE.MeshBasicMaterial({color:0x93ffd6});
+  const hazard=new THREE.MeshBasicMaterial({color:0xffa252,transparent:true,opacity:.62});
+  const hpMaterial=new THREE.MeshBasicMaterial({color:0xff615a});
+  const ink=mat(0x24304b,.25);
+  const geometry={
+    ball:new THREE.IcosahedronGeometry(1,1),gear:new THREE.TorusGeometry(.66,.19,6,15),
+    rod:new THREE.CylinderGeometry(.18,.24,.48,8)
+  };
+  const finish=306,pace=4.5,platforms=[],foes=[],mushrooms=[],vents=[],gears=[];
+  const checkpoints=[3,79,157,235];
+  function platform(x,w,y,lift=0){
+    const group=new THREE.Group();
+    group.position.set(x,y,0);
+    world.add(group);
+    depthBox(group,w,.7,3.4,0,-.35,0,iron);
+    depthBox(group,w,.10,.13,0,-.05,1.7,brass);
+    for(let offset=-w/2+.65;offset<w/2;offset+=1.45){
+      depthBox(group,.38,.40,.19,offset,-.42,1.78,copper);
+    }
+    mergeByMaterial(group,true,false);
+    const item={x,w,y,base:y,lift,group};
+    platforms.push(item);
+    return item;
+  }
+  function orb(parent,material,x,y,z,sx,sy,sz){
+    const item=new THREE.Mesh(geometry.ball,material);
+    item.position.set(x,y,z);
+    item.scale.set(sx,sy,sz);
+    parent.add(item);
+    return item;
+  }
+  function crawler(x,lo,hi,kind){
+    const group=new THREE.Group(),feet=new THREE.Group();
+    world.add(group);group.add(feet);
+    const shell=new THREE.Mesh(geometry.gear,kind==='wheel'?teal:copper);
+    shell.position.y=.68;
+    group.add(shell);
+    orb(group,kind==='wheel'?iron:copper,0,.65,0,.59,.43,.45);
+    for(const n of [-1,1]){
+      orb(group,lamp,n*.26,.72,.40,.075,.075,.075);
+      depthBox(feet,.29,.28,.48,n*.38,.14,0,dark);
+    }
+    depthBox(group,.24,.33,.25,0,1.02,0,brass);
+    foes.push({x,start:x,lo,hi,kind,dir:1,group,shell,feet,state:'patrol'});
+  }
+  function mushroom(x,y){
+    const group=new THREE.Group(),stem=new THREE.Mesh(geometry.rod,brass);
+    stem.position.y=.28;
+    group.add(stem);
+    orb(group,cap,0,.58,0,.50,.29,.45);
+    for(const n of [-1,1])orb(group,lamp,n*.22,.75,.19,.10,.07,.09);
+    group.position.set(x,y,0);
+    world.add(group);
+    mushrooms.push({x,y,group,used:false});
+  }
+
+  for(let section=0;section<8;section++){
+    const start=section*39;
+    platform(start+18,36,0);
+    const backdrop=new THREE.Group();
+    for(const x of [5,18,30]){
+      depthBox(backdrop,1.25,14,1.8,start+x,3,-6,ink);
+      depthBox(backdrop,3.8,.31,.55,start+x,7.25,-4.95,copper);
+      depthBox(backdrop,.24,2.55,.24,start+x,3.75,-4.95,lamp);
+    }
+    depthBox(backdrop,40,.7,1,start+18,5.8,-7.3,ink);
+    mergeByMaterial(backdrop,true,false);
+    world.add(backdrop);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.75,.36,6,30),copper);
+    ring.position.set(start+29,3.9,-5.7);
+    world.add(ring);gears.push(ring);
+    if(section) crawler(start+19,start+16,start+24,section%2||section===2?'wheel':'rivet');
+    if(section>=2){
+      const x=start+28,plume=depthBox(world,1.28,1.22,1.8,x,.61,0,hazard);
+      vents.push({x,plume,offset:section*.63,active:false});
+    }
+    if(section<7&&section%2===1)platform(start+37.5,1.55,-.3,1.08);
+  }
+  crawler(12,10,15,'rivet');
+  crawler(101,100.1,101.9,'rivet');
+  for(const x of [21,131,209,267])mushroom(x,0);
+  platform(46,3.2,.68);
+  platform(50,3.4,1.38);
+  platform(58,12,2.05);
+  mushroom(61,2.05);
+  const barrier=depthBox(world,.84,1.55,2.5,56,2.83,0,copper);
+  depthBox(barrier,.12,.66,.04,0,0,1.26,hpMaterial).rotation.z=.54;
+  const floorBarrier=depthBox(world,.83,1.23,2.5,109,.61,0,copper);
+  depthBox(floorBarrier,.12,.66,.04,0,0,1.26,hpMaterial).rotation.z=.54;
+  platform(135,4.4,.58,.52);
+  platform(140,3.8,1.4);
+  mushroom(140,1.4);
+  const beacons=checkpoints.slice(1).map(x=>{
+    depthBox(world,.20,2.35,.36,x,1.14,-1.45,brass);
+    return depthBox(world,.88,.36,.20,x+.37,2.21,-1.43,lamp);
+  });
+  for(const z of [-1.4,1.4])depthBox(world,.7,3.65,.61,finish,1.82,z,copper);
+  depthBox(world,.78,.27,3.45,finish,3.7,0,green);
+  depthBox(world,330,.45,12,154,-5.5,-2,ink);
+
+  document.body.classList.add('forge-prototype');
+  const style=document.createElement('style');
+  style.textContent=`
+    .forge-prototype #game-controls>:not(.forge-ui),.forge-prototype #hud,.forge-prototype #inspect-hero{display:none}
+    .forge-prototype #foot{display:none}
+    .forge-ui{position:absolute;inset:0;pointer-events:none!important;color:#fff0dd}
+    .forge-ui button,.forge-ui a{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+    .forge-summary{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;gap:12px}
+    .forge-summary strong{display:block;font-size:17px;color:#ffd298}
+    .forge-summary span{font-size:13px}
+    .forge-return,.forge-ui button{border:1px solid #c9a476;background:#25263ae8;color:#fff4e5;border-radius:12px;font:inherit}
+    .forge-return{padding:8px;text-decoration:none;align-self:start;white-space:nowrap;font-size:13px}
+    .forge-hint{position:absolute;top:65px;left:14px;right:14px;color:#e6d8c0;font-size:13px;text-shadow:0 1px 4px #000}
+    .forge-drive{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:16px;display:flex;gap:10px}
+    .forge-drive button,.forge-jump{min-width:63px;height:60px;font-size:21px!important;font-weight:700!important}
+    .forge-jump{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:16px;padding:0 16px}
+    .forge-result{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(88%,330px);padding:22px;background:#21253a;color:#fff0ce;border:1px solid #e5bd84;border-radius:13px;text-align:center}
+    .forge-result button{padding:9px 16px;margin-top:14px}
+  `;
+  document.head.append(style);
+  const ui=document.createElement('section');
+  ui.className='forge-ui';
+  ui.innerHTML=`
+    <header class="forge-summary"><div><strong>机械深渊 · 横版试玩</strong><span id="forge-status"></span></div><a class="forge-return" href="?level=5">返回原版第五关</a></header>
+    <p class="forge-hint" id="forge-hint"></p>
+    <div class="forge-drive"><button id="forge-left" aria-label="向左">◀</button><button id="forge-right" aria-label="向右">▶</button></div>
+    <button class="forge-jump" id="forge-jump">跳跃</button>
+    <div class="forge-result" id="forge-result" hidden role="status"><div id="forge-score"></div><button id="forge-retry">再跑一次</button></div>`;
+  gameControls.append(ui);
+  const label=ui.querySelector('#forge-status'),hint=ui.querySelector('#forge-hint');
+  const result=ui.querySelector('#forge-result'),score=ui.querySelector('#forge-score');
+  const input=new Map(),directions={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1,Space:'jump',ArrowUp:'jump'};
+  const state={x:3,y:0,vy:0,on:platforms[0],facing:1,large:false,shield:0,elapsed:0,checkpoint:0,
+    jumpBuffer:0,grace:0,land:0,stomps:0,falls:0,done:false};
+  let jumpHeld=false;
+  function syncJump(){
+    const next=[...input.values()].includes('jump');
+    if(next&&!jumpHeld)state.jumpBuffer=.15;
+    if(!next&&jumpHeld&&state.vy>3.2)state.vy=3.2;
+    jumpHeld=next;
+  }
+  function controls(button,value){
+    button.addEventListener('touchstart',event=>{
+      event.preventDefault();
+      for(const touch of event.changedTouches)input.set('t'+touch.identifier,value);
+      syncJump();enableAudio();
+    },{passive:false});
+    for(const name of ['touchend','touchcancel'])button.addEventListener(name,event=>{
+      for(const touch of event.changedTouches)input.delete('t'+touch.identifier);
+      syncJump();
+    });
+    button.addEventListener('pointerdown',event=>{
+      if(event.pointerType==='touch'||event.button!==0)return;
+      button.setPointerCapture(event.pointerId);
+      input.set('p'+event.pointerId,value);
+      syncJump();
+    });
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,event=>{
+      input.delete('p'+event.pointerId);syncJump();
+    });
+  }
+  controls(ui.querySelector('#forge-left'),-1);
+  controls(ui.querySelector('#forge-right'),1);
+  controls(ui.querySelector('#forge-jump'),'jump');
+  for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
+    const value=directions[event.code];
+    if(!value||event.target.closest?.('a')||(state.done&&event.target.closest?.('#forge-retry')))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(type==='keydown'){input.set(event.code,value);enableAudio();}
+    else input.delete(event.code);
+    syncJump();
+  },true);
+  function clearForgeInput(){input.clear();syncJump();state.jumpBuffer=0;}
+  addEventListener('blur',clearForgeInput);
+  document.addEventListener('visibilitychange',clearForgeInput);
+
+  function placeCheckpoint(){
+    clearForgeInput();
+    state.x=checkpoints[state.checkpoint];state.y=0;state.vy=0;state.large=false;
+    state.on=platforms.find(item=>item.y===0&&Math.abs(state.x-item.x)<item.w/2);
+    state.shield=1.35;state.land=0;state.grace=0;
+  }
+  function retry(){
+    Object.assign(state,{checkpoint:0,elapsed:0,falls:0,stomps:0,done:false});
+    for(const foe of foes){foe.x=foe.start;foe.dir=1;foe.state='patrol';foe.group.visible=true;}
+    for(const item of mushrooms){item.used=false;item.group.visible=true;}
+    for(const beacon of beacons)beacon.material=lamp;
+    barrier.visible=floorBarrier.visible=true;result.hidden=true;
+    placeCheckpoint();state.shield=0;
+  }
+  ui.querySelector('#forge-retry').addEventListener('click',retry);
+
+  function fall(){
+    state.falls++;
+    cue('depth-fall');
+    placeCheckpoint();
+  }
+  function hurt(){
+    if(state.shield>0)return;
+    if(!state.large){fall();return;}
+    state.large=false;state.shield=1.5;
+    heroHurtAt=performance.now();
+    cue('impact');
+  }
+  function breakBarrier(block){
+    block.visible=false;
+    cue('plate');
+  }
+  function tick(dt){
+    if(state.done)return;
+    state.elapsed+=dt;
+    state.shield=Math.max(0,state.shield-dt);
+    state.land=Math.max(0,state.land-dt);
+    for(const item of platforms){
+      if(!item.lift)continue;
+      item.y=item.base+item.lift*(.5+.5*Math.sin(state.elapsed*1.65+item.x));
+      item.group.position.y=item.y;
+    }
+    for(const vent of vents){
+      const phase=(state.elapsed+vent.offset)%3.8;
+      vent.active=phase>3;
+      vent.plume.visible=phase>2.28;
+      vent.plume.scale.y=vent.active?1:.14;
+    }
+    const step=[...input.values()];
+    const direction=Number(step.includes(1))-Number(step.includes(-1));
+    if(direction)state.facing=direction;
+    const beforeX=state.x;
+    state.x=THREE.MathUtils.clamp(state.x+direction*pace*dt,1,finish+1);
+    if(barrier.visible&&state.y>1.66&&state.y<3.64&&Math.abs(state.x-56)<.69&&Math.abs(state.x-56)<Math.abs(beforeX-56)){
+      if(state.large)breakBarrier(barrier);
+      else state.x=beforeX;
+    }
+    if(floorBarrier.visible&&state.y<1.25&&Math.abs(state.x-floorBarrier.position.x)<.70&&
+       Math.abs(state.x-floorBarrier.position.x)<Math.abs(beforeX-floorBarrier.position.x)){
+      if(state.large)breakBarrier(floorBarrier);
+      else state.x=beforeX;
+    }
+    if(state.on&&Math.abs(state.x-state.on.x)>state.on.w/2+.19){
+      state.on=null;state.grace=.12;
+    }
+    if(state.jumpBuffer>0&&(state.on||state.grace>0)){
+      state.vy=jumpHeld?6.8:4.5;state.on=null;state.grace=0;state.jumpBuffer=0;state.land=0;
+      cue('depth-gear');
+    }
+    state.grace=Math.max(0,state.grace-dt);
+    state.jumpBuffer=Math.max(0,state.jumpBuffer-dt);
+    const beforeY=state.y;
+    if(state.on)state.y=state.on.y;
+    else{
+      state.y+=state.vy*dt-8.25*dt*dt;state.vy-=16.5*dt;
+    }
+
+    for(const foe of foes){
+      if(foe.state==='gone')continue;
+      if(foe.state==='patrol'){
+        foe.x+=foe.dir*.74*dt;
+        if(foe.x<foe.lo||foe.x>foe.hi){foe.x=THREE.MathUtils.clamp(foe.x,foe.lo,foe.hi);foe.dir*=-1;}
+      }
+      if(foe.state==='rolling'){
+        foe.x+=foe.dir*9*dt;
+        if(floorBarrier.visible&&Math.abs(foe.x-floorBarrier.position.x)<.86)breakBarrier(floorBarrier);
+        const floor=platforms.some(item=>item.base===0&&!item.lift&&Math.abs(foe.x-item.x)<=item.w/2);
+        if(!floor){foe.state='gone';continue;}
+        for(const other of foes){
+          if(other!==foe&&other.state!=='gone'&&Math.abs(other.x-foe.x)<.92)other.state='gone';
+        }
+      }
+      const reaches=Math.abs(state.x-foe.x)<(state.large?.94:.74);
+      const top=foe.state==='patrol'?1.19:.60;
+      if(reaches&&state.vy<0&&beforeY>=top&&state.y<=top){
+        state.y=top;state.vy=jumpHeld?5.75:4.7;
+        state.stomps++;
+        foe.state=foe.kind==='rivet'?'gone':'shell';
+        cue('impact');
+      }else if(reaches&&state.y<top-.07&&state.y>-1.3){
+        if(foe.state==='shell'){
+          foe.state='rolling';foe.dir=state.x<foe.x?1:-1;
+          foe.x+=foe.dir*.36;state.shield=Math.max(.22,state.shield);
+          cue('depth-gear');
+        }else if(state.shield===0){hurt();return;}
+      }
+    }
+    if(!state.on&&state.vy<=0){
+      const landing=platforms.filter(item=>Math.abs(state.x-item.x)<=item.w/2+.19&&
+        beforeY>=item.y-.045&&state.y<=item.y).sort((a,b)=>b.y-a.y)[0];
+      if(landing){state.y=landing.y;state.on=landing;state.vy=0;state.land=.24;}
+    }
+    for(const item of mushrooms){
+      if(!item.used&&Math.abs(state.x-item.x)<.92&&Math.abs(state.y-item.y)<.80){
+        item.used=true;item.group.visible=false;state.large=true;
+        cue('crystal');
+      }
+    }
+    if(vents.some(vent=>vent.active&&Math.abs(state.x-vent.x)<.72&&state.y<1.16)&&!state.shield){hurt();return;}
+    if(state.y< -4.7){fall();return;}
+    const next=checkpoints[state.checkpoint+1];
+    if(next!==undefined&&state.x>=next&&state.on){
+      beacons[state.checkpoint].material=green;
+      state.checkpoint++;
+      cue('depth-chime');
+    }
+    if(state.x>=finish&&state.on){
+      state.done=true;
+      clearForgeInput();
+      score.textContent=`成功穿过机械深渊 · ${Math.floor(state.elapsed)} 秒 · 踩踏 ${state.stomps} 次 · 重试 ${state.falls} 次`;
+      result.hidden=false;
+      cue('door');
+    }
+    return direction;
+  }
+  const time=new THREE.Clock();
+  let cameraX=state.x;
+  const targetScale=new THREE.Vector3();
+  function frame(){
+    requestAnimationFrame(frame);
+    const dt=Math.min(time.getDelta(),.035);
+    let direction=0;
+    // Small substeps keep fast shells and platform landings from tunneling.
+    for(let i=0;i<3;i++)direction=tick(dt/3)||direction;
+    const pose=state.on?(state.land>0?'JumpLand':direction?'Walk':'Idle'):state.vy>0?'JumpRise':'JumpFall';
+    playMotion(pose);
+    mixer?.update(dt);
+    hero.position.set(state.x,state.y,0);
+    hero.rotation.y=-state.facing*Math.PI/2;
+    const size=state.large?1.42:1;
+    hero.scale.lerp(targetScale.setScalar(size),1-Math.exp(-dt*14));
+    updateHeroHurt(performance.now());
+    for(const item of mushrooms)if(!item.used)item.group.rotation.y=state.elapsed*1.7;
+    for(const foe of foes){
+      foe.group.visible=foe.state!=='gone';
+      foe.group.position.set(foe.x,foe.state==='patrol'?0:-.22,0);
+      foe.feet.visible=foe.state==='patrol';
+      foe.shell.rotation.z+=dt*(foe.state==='rolling'?-foe.dir*14:.52);
+    }
+    for(const gear of gears)gear.rotation.z+=dt*.24;
+    const target=state.x+2.45;
+    cameraX=Math.abs(target-cameraX)>18?target:THREE.MathUtils.lerp(cameraX,target,1-Math.exp(-dt*5.5));
+    const halfWidth=Math.max(11,Math.min(17,innerWidth/innerHeight*9.2));
+    const halfHeight=halfWidth*innerHeight/innerWidth;
+    sideCamera.left=-halfWidth;sideCamera.right=halfWidth;
+    sideCamera.top=halfHeight;sideCamera.bottom=-halfHeight;sideCamera.updateProjectionMatrix();
+    sideCamera.position.set(cameraX,7.2,21);
+    sideCamera.lookAt(cameraX,3.1,0);
+    const display=`${Math.floor(state.elapsed)} 秒 · 站台 ${state.checkpoint+1}/4 · ${state.large?'巨型':'普通'}`;
+    if(label.textContent!==display)label.textContent=display;
+    const message=state.x<26?'方向键或 A/D 移动 · 空格跳跃 · 从上方踩机械兽':
+      state.x<77?'长按跳得更高 · 巨型能撞碎高架裂纹门，也能沿地面前进':
+      '踩停甲轮兽，靠近踢出齿轮可破门 · 蒸汽冒起前看黄色预警';
+    if(hint.textContent!==message)hint.textContent=message;
+    renderer.render(world,sideCamera);
+  }
+  frame();
+  return {state,platforms,foes,mushrooms,floorBarrier,input,syncJump,tick,retry};
+}

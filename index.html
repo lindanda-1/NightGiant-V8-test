@@ -3029,8 +3029,13 @@ const level=levels[stage];
 if(!finished||(afterStory&&level.updateDuringStory)) level.update(dt,now);
 updateCamera();
 renderer.render(scene,camera)}
+let forgePrototype;
 function startGame(){
   const url=new URL(location.href);
+  if(url.searchParams.get('prototype')==='forge'){
+    forgePrototype=runForgePrototype();
+    return;
+  }
   const value=url.searchParams.get('level');
   if(value!==null&&!Object.hasOwn(levels,value)){
     url.searchParams.delete('level');
