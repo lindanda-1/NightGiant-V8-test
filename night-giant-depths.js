@@ -822,10 +822,85 @@ function updateNestRoom(dt,now){
 
 // Optional horizontal prototype for level five. The campaign still enters the ferry room.
 function runForgePrototype(){
-  document.title="机械深渊 · 横版试玩 | 夜巨人";
+  document.title="机械深渊 · 云桥遗迹 | 夜巨人";
   const world=new THREE.Scene();
-  world.background=new THREE.Color(0x13192c);
-  world.fog=new THREE.FogExp2(0x192139,.031);
+  // Paint once at low resolution. The camera samples a moving window of the valley.
+  function pixelMap(w,h,paint){
+    const canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext('2d');
+    paint((color,x,y,width,height)=>{
+      ctx.fillStyle=color;
+      ctx.fillRect(Math.round(x),Math.round(y),width,height);
+    });
+    const map=new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.magFilter=map.minFilter=THREE.NearestFilter;
+    map.generateMipmaps=false;
+    return map;
+  }
+  const valley=pixelMap(1024,320,rect=>{
+    let seed=721;
+    const random=n=>{seed=seed*16807%2147483647;return seed%n;};
+    const sky=['#235295','#2868b5','#3382ce','#439be0','#60b4eb','#80ccef','#a1def5','#c1ebf2','#ffedca','#ffcf99'];
+    sky.forEach((color,i)=>rect(color,0,i*16,1024,16));
+    for(let i=0;i<90;i++)rect('#baeaff',random(1024),random(76),1,1);
+    for(let x=104;x<1024;x+=342){
+      for(let y=-18;y<=18;y++){
+        const r=Math.round(Math.sqrt(324-y*y));
+        rect(y<5?'#fffbd3':'#ffe486',x-r,90+y,r*2,1);
+      }
+    }
+    for(let i=0;i<38;i++){
+      const x=random(1024),y=59+random(64);
+      for(const dx of [-1024,0,1024]){
+        const a=x+dx;
+        rect('#b1ddff',a-18,y,39,4);
+        rect('#fff5e0',a-12,y-5,25,6);
+        rect('#fff5e0',a-5,y-9,12,6);
+        rect('#ffffff',a-4,y-9,9,2);
+        rect('#fff5e0',a-23,y-1,45,2);
+      }
+    }
+    // Periodic ridges meet at the wrap seam. Warm window lights mark the aqueduct.
+    for(let x=0;x<1024;x+=2){
+      const a=x*Math.PI/512;
+      const y=134+Math.floor(14*Math.sin(a*7)+6*Math.cos(a*19)+random(3));
+      rect('#7399cb',x,y,2,90);
+      rect('#c2d9eb',x,y,2,Math.max(1,127-y));
+      const ledge=153+Math.round(8*Math.sin(a*12)+4*Math.sin(a*31));
+      rect('#466798',x,ledge,2,90);
+      rect('#66b6b5',x,ledge,2,3);
+    }
+    for(let x=18;x<1024;x+=128){
+      const top=107+random(25);
+      rect('#485680',x,top,11,60);
+      rect('#6976a1',x,top,4,52);
+      rect('#324670',x-2,top,15,3);
+      rect('#ffde84',x+2,top+5,2,6);
+      rect('#ffde84',x+7,top+5,2,6);
+      for(let j=0;j<6;j++)rect('#ba5964',x+5-j,top-12+j*2,2+j*2,2);
+      rect('#423e69',x+5,top-20,1,10);
+      rect('#ff7954',x+6,top-20,9,4);
+    }
+    rect('#394775',0,160,1024,6);
+    rect('#c88479',0,160,1024,2);
+    for(let x=0;x<1024;x+=32){
+      rect('#394775',x,166,7,60);
+      for(let j=0;j<5;j++)rect('#394775',x-9+j*2,166+j*2,25-j*4,2);
+    }
+    for(let x=0;x<1024;x+=2){
+      const a=x*Math.PI/512;
+      const y=203+Math.round(13*Math.cos(a*9)+6*Math.sin(a*22)+random(5));
+      rect('#253660',x,y,2,170);
+      rect('#33708a',x,y,2,3);
+      const base=245+Math.floor(11*Math.sin(a*13)+random(8));
+      rect('#172345',x,base,2,100);
+    }
+    for(let i=0;i<220;i++)rect('#ffbf72',random(1024),220+random(100),1,2);
+  });
+  valley.wrapS=THREE.RepeatWrapping;
+  world.background=valley;
   const sideCamera=new THREE.OrthographicCamera(-12,12,7,-7,.1,90);
   const key=new THREE.DirectionalLight(0xffd8a2,2);
   key.position.set(-3,8,6);
@@ -836,21 +911,27 @@ function runForgePrototype(){
   const green=new THREE.MeshBasicMaterial({color:0x93ffd6});
   const hazard=new THREE.MeshBasicMaterial({color:0xffa252,transparent:true,opacity:.62});
   const hpMaterial=new THREE.MeshBasicMaterial({color:0xff615a});
-  const ink=mat(0x24304b,.25);
+  const brick=mat(0xd56547,.58),trim=mat(0xffcc68,.45);
+  const moss=mat(0x48be91,.44);
   const geometry={
     ball:new THREE.IcosahedronGeometry(1,1),gear:new THREE.TorusGeometry(.66,.19,6,15),
     rod:new THREE.CylinderGeometry(.18,.24,.48,8)
   };
-  const finish=306,pace=4.5,platforms=[],foes=[],mushrooms=[],vents=[],gears=[];
+  const finish=306,pace=4.5,platforms=[],foes=[],mushrooms=[],vents=[];
   const checkpoints=[3,79,157,235];
   function platform(x,w,y,lift=0){
     const group=new THREE.Group();
     group.position.set(x,y,0);
     world.add(group);
-    depthBox(group,w,.7,3.4,0,-.35,0,iron);
-    depthBox(group,w,.10,.13,0,-.05,1.7,brass);
-    for(let offset=-w/2+.65;offset<w/2;offset+=1.45){
-      depthBox(group,.38,.40,.19,offset,-.42,1.78,copper);
+    const height=w>20?2.4:.84;
+    depthBox(group,w,height,3.4,0,-height/2,0,iron);
+    depthBox(group,w,.19,3.54,0,-.095,0,lift?green:moss);
+    depthBox(group,w,.09,.14,0,-.23,1.76,trim);
+    for(let row=0;row<(w>20?4:1);row++){
+      for(let left=-w/2-row%2*.62;left<w/2;left+=1.24){
+        const min=Math.max(left,-w/2),max=Math.min(left+1.24,w/2);
+        if(max-min>.08)depthBox(group,max-min-.06,.46,.11,(min+max)/2,-.54-row*.52,1.74,row<2?brick:copper);
+      }
     }
     mergeByMaterial(group,true,false);
     const item={x,w,y,base:y,lift,group};
@@ -864,18 +945,33 @@ function runForgePrototype(){
     parent.add(item);
     return item;
   }
+  function pixelBeast(rows,colors){
+    const palette={X:'#221b40',W:'#fff7cf',Y:'#ffc452',...colors};
+    const map=pixelMap(16,14,rect=>rows.forEach((row,y)=>{
+      [...row].forEach((c,x)=>{if(palette[c])rect(palette[c],x,y,1,1);});
+    }));
+    return new THREE.MeshBasicMaterial({map,alphaTest:.5,side:THREE.DoubleSide});
+  }
+  const rivetCoat=pixelBeast([
+    '..XX........XX..','..XRX......XRX..','..XYRXXXXXXRYX..','..XRYRRRRRRYRX..',
+    '.XRRROOOOOORRRX.','XRRROXXXXXXORRRX','XROXXWWXXWWXXORX','XROXXWYXXYWXXORX',
+    '.XOOXXXXXXXXOOX.','..XOOWWYYWWOOX..','...XOOOYYOOOX...','....XXOOOOXX....',
+    '......XXXX......','................'
+  ],{R:'#ff7336',O:'#bd3545'});
+  const wheelCoat=pixelBeast([
+    '......XXXX......','..XX..XYYX..XX..','.XTTXXBBBBXXTTX.','.XTBTTTTTTTTBTX.',
+    '..XBTXXXXXXTBX..','XXBTXWWYYWWXTBXX','XYBTXWXXXXWXTBYX',
+    'XYBTXWXXXXWXTBYX','XXBTXWWYYWWXTBXX','..XBTXXXXXXTBX..','.XTBTTTTTTTTBTX.',
+    '.XTTXXBBBBXXTTX.','..XX..XYYX..XX..','......XXXX......'
+  ],{T:'#29ebd1',B:'#197fa7'});
+  const coatPlane=new THREE.PlaneGeometry(1.86,1.62);
   function crawler(x,lo,hi,kind){
     const group=new THREE.Group(),feet=new THREE.Group();
     world.add(group);group.add(feet);
-    const shell=new THREE.Mesh(geometry.gear,kind==='wheel'?teal:copper);
-    shell.position.y=.68;
+    const shell=new THREE.Mesh(coatPlane,kind==='wheel'?wheelCoat:rivetCoat);
+    shell.position.y=.89;
     group.add(shell);
-    orb(group,kind==='wheel'?iron:copper,0,.65,0,.59,.43,.45);
-    for(const n of [-1,1]){
-      orb(group,lamp,n*.26,.72,.40,.075,.075,.075);
-      depthBox(feet,.29,.28,.48,n*.38,.14,0,dark);
-    }
-    depthBox(group,.24,.33,.25,0,1.02,0,brass);
+    for(const n of [-1,1])depthBox(feet,.4,.29,.39,n*.38,.15,.05,dark);
     foes.push({x,start:x,lo,hi,kind,dir:1,group,shell,feet,state:'patrol'});
   }
   function mushroom(x,y){
@@ -917,18 +1013,6 @@ function runForgePrototype(){
   for(let section=0;section<8;section++){
     const start=section*39;
     platform(start+18,36,0);
-    const backdrop=new THREE.Group();
-    for(const x of [5,18,30]){
-      depthBox(backdrop,1.25,14,1.8,start+x,3,-6,ink);
-      depthBox(backdrop,3.8,.31,.55,start+x,7.25,-4.95,copper);
-      depthBox(backdrop,.24,2.55,.24,start+x,3.75,-4.95,lamp);
-    }
-    depthBox(backdrop,40,.7,1,start+18,5.8,-7.3,ink);
-    mergeByMaterial(backdrop,true,false);
-    world.add(backdrop);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.75,.36,6,30),copper);
-    ring.position.set(start+29,3.9,-5.7);
-    world.add(ring);gears.push(ring);
     if(section) crawler(start+19,start+16,start+24,section%2||section===2?'wheel':'rivet');
     if(section>=2){
       const x=start+28,plume=depthBox(world,1.28,1.22,1.8,x,.61,0,hazard);
@@ -941,7 +1025,7 @@ function runForgePrototype(){
   for(const x of [21,131,209,267])mushroom(x,0);
   platform(46,3.2,.68);
   platform(50,3.4,1.38);
-  platform(58,12,2.05);
+  const bridge=platform(58,12,2.05);
   mushroom(61,2.05);
   const barrier=depthBox(world,.84,1.55,2.5,56,2.83,0,copper);
   depthBox(barrier,.12,.66,.04,0,0,1.26,hpMaterial).rotation.z=.54;
@@ -950,13 +1034,25 @@ function runForgePrototype(){
   platform(135,4.4,.58,.52);
   platform(140,3.8,1.4);
   mushroom(140,1.4);
+  // Only fade the raised route. Ground bricks and other props share its materials.
+  const overhead=[];
+  for(const deck of platforms.filter(p=>p.base>0)){
+    function fadeable(mesh){
+      if(!mesh.isMesh)return;
+      const solid=mesh.material,ghost=solid.clone();
+      ghost.transparent=true;ghost.opacity=.23;ghost.depthWrite=false;
+      overhead.push({deck,mesh,solid,ghost});
+    }
+    deck.group.traverse(fadeable);
+    if(deck===bridge)barrier.traverse(fadeable);
+  }
   const beacons=checkpoints.slice(1).map(x=>{
     depthBox(world,.20,2.35,.36,x,1.14,-1.45,brass);
     return depthBox(world,.88,.36,.20,x+.37,2.21,-1.43,lamp);
   });
   for(const z of [-1.4,1.4])depthBox(world,.7,3.65,.61,finish,1.82,z,copper);
   depthBox(world,.78,.27,3.45,finish,3.7,0,green);
-  depthBox(world,330,.45,12,154,-5.5,-2,ink);
+
 
   document.body.classList.add('forge-prototype');
   const style=document.createElement('style');
@@ -965,12 +1061,12 @@ function runForgePrototype(){
     .forge-prototype #foot{display:none}
     .forge-ui{position:absolute;inset:0;pointer-events:none!important;color:#fff0dd}
     .forge-ui button,.forge-ui a{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
-    .forge-summary{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;gap:12px}
+    .forge-summary{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;gap:12px;text-shadow:0 2px 3px #152552}
     .forge-summary strong{display:block;font-size:17px;color:#ffd298}
     .forge-summary span{font-size:13px}
     .forge-return,.forge-ui button{border:1px solid #c9a476;background:#25263ae8;color:#fff4e5;border-radius:12px;font:inherit}
     .forge-return{padding:8px;text-decoration:none;align-self:start;white-space:nowrap;font-size:13px}
-    .forge-hint{position:absolute;top:65px;left:14px;right:14px;color:#e6d8c0;font-size:13px;text-shadow:0 1px 4px #000}
+    .forge-hint{position:absolute;top:65px;left:14px;right:14px;color:white;font-size:13px;text-shadow:0 1px 3px #102043;background:#14234dbd;padding:7px 10px;border-radius:6px}
     .forge-ui .forge-drive{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:12px;width:min(39vw,156px);height:62px;border-radius:34px;padding:0;display:flex;align-items:center;justify-content:space-between;color:#ffce90;box-shadow:inset 0 3px 12px #07091d}
     .forge-drive span{padding:0 9px}
     .forge-drive i{position:absolute;left:calc(50% - 26px);width:52px;height:52px;background:radial-gradient(circle at 40% 32%,#ffe5a9,#b76d3c 74%);border-radius:50%;box-shadow:0 3px 7px #080a18;pointer-events:none}
@@ -984,7 +1080,7 @@ function runForgePrototype(){
   const ui=document.createElement('section');
   ui.className='forge-ui';
   ui.innerHTML=`
-    <header class="forge-summary"><div><strong>机械深渊 · 横版试玩</strong><span id="forge-status"></span></div><a class="forge-return" href="?level=5">返回原版第五关</a></header>
+    <header class="forge-summary"><div><strong>机械深渊 · 云桥遗迹</strong><span id="forge-status"></span></div><a class="forge-return" href="?level=5">返回原版第五关</a></header>
     <p class="forge-hint" id="forge-hint"></p>
     <button class="forge-drive" id="forge-stick" aria-label="水平摇杆"><span>◀</span><i></i><span>▶</span></button>
     <button class="forge-action" id="forge-fire" disabled>未充能</button>
@@ -1272,18 +1368,27 @@ function runForgePrototype(){
     const size=state.large?1.42:1;
     hero.scale.lerp(targetScale.setScalar(size),1-Math.exp(-dt*14));
     updateHeroHurt(performance.now());
+    for(const {deck,mesh,solid,ghost} of overhead){
+      const below=state.y<deck.y-.12&&Math.abs(deck.x-state.x)<deck.w/2+2;
+      mesh.material=below?ghost:solid;
+    }
     for(const item of mushrooms)if(!item.used)item.group.rotation.y=state.elapsed*1.7;
     for(const foe of foes){
       foe.group.visible=foe.state!=='gone';
-      foe.group.position.set(foe.x,foe.state==='patrol'?0:-.22,0);
-      foe.feet.visible=foe.state==='patrol';
-      foe.shell.rotation.z+=dt*(foe.state==='rolling'?-foe.dir*14:.52);
+      const walking=foe.state==='patrol';
+      foe.group.position.set(foe.x,0,0);
+      foe.feet.visible=walking;
+      foe.shell.position.y=walking ? .89+.055*Math.sin(foe.x*8):.43;
+      foe.shell.scale.setScalar(walking?1:.62);
+      foe.shell.rotation.z=walking ? .09*Math.sin(foe.x*5):foe.state==='rolling'?-foe.dir*foe.x*2:0;
+      foe.feet.rotation.z=.18*Math.sin(foe.x*8);
     }
-    for(const gear of gears)gear.rotation.z+=dt*.24;
     const target=state.x+2.45;
     cameraX=Math.abs(target-cameraX)>18?target:THREE.MathUtils.lerp(cameraX,target,1-Math.exp(-dt*5.5));
     const halfWidth=viewWidth()/2;
     const halfHeight=halfWidth*innerHeight/innerWidth;
+    valley.repeat.x=innerWidth/innerHeight*320/1024;
+    valley.offset.x=(32+cameraX*2.4)/1024;
     sideCamera.left=-halfWidth;sideCamera.right=halfWidth;
     sideCamera.top=halfHeight;sideCamera.bottom=-halfHeight;sideCamera.updateProjectionMatrix();
     sideCamera.position.set(cameraX,7.2,21);
