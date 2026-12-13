@@ -56,6 +56,7 @@ function releaseDepthRoom(){
   if(!deepRoom) return;
   depthAction.hidden=true;
   scene.fog=deepRoom.fog;
+  deepRoom.maps?.forEach(map=>map.dispose());
   if(deepRoom.slice)exitCrystalback(deepRoom);
   scene.remove(deepRoom.group);
   deepRoom.group.traverse(object=>object.geometry?.dispose());
@@ -64,12 +65,12 @@ function releaseDepthRoom(){
   hero.position.y=0;
 }
 
-function depthGate(room,z){
+function depthGate(room,z,x=0){
   const base=room.gateBase??0;
   const {decor,stone,trim,group}=room;
-  depthBox(decor,4.4,.38,.8,0,base+3.65,z,trim);
-  for(const x of [-1.95,1.95]) depthBox(decor,.65,3.5,.75,x,base+1.75,z,stone);
-  return depthBox(group,3.15,3.2,.35,0,base+1.6,z,stone);
+  depthBox(decor,4.4,.38,.8,x,base+3.65,z,trim);
+  for(const offset of [-1.95,1.95]) depthBox(decor,.65,3.5,.75,x+offset,base+1.75,z,stone);
+  return depthBox(group,3.15,3.2,.35,x,base+1.6,z,stone);
 }
 function liftDepthGate(room,dt){
   const base=room.gateBase??0;
@@ -285,94 +286,378 @@ function updateMechanicalRoom(dt){
 
 const crystalPlatforms=[
   [0,13,5,5,0],[-3,9.2,4,3.2,.65],[-6,5.5,3.8,3.3,1.3],
-  [-4,1.7,3.5,3.6,2],[-7,-2,4.2,3.8,2.65],
-  [0,.5,3.4,3.6,2.55],[4,-1,3.5,3.6,3.15],[7,-4.9,4.4,3.8,3.8],
-  [5,-8.8,4,3.4,4.45],[1.1,-11.4,4,3.5,5.1],[0,-16.2,5.1,4.5,5.1]
+  [-5.4,1.7,3.7,3.6,2],[-8.3,-2,4.2,3.8,2.65],
+  [1.8,1.7,3.6,3.6,2.7],[5.2,-1.3,3.5,3.6,3.15],[8,-5,4.4,3.8,3.8],
+  [7,-9,4.5,3.6,4.45],[-.8,-9,4,3.8,5.1],[-.8,-17,5.1,4.5,5.1],
+  [3.9,10,3.2,3.2,.7],[7.5,8,3,3,1.36],[10.8,11.2,3.5,3.5,2.02]
 ];
-const crystalGateZ=-17.38;
+const crystalGateZ=-18.18;
+
+// Bake the mineral grain, fissures and engraved border once per visit.
+function cavernMaps(room,random){
+  room.maps=[];
+  const texture=(size,paint)=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=size;
+    paint(canvas.getContext('2d'),size);
+    const map=new THREE.CanvasTexture(canvas);
+    map.colorSpace=THREE.SRGBColorSpace;
+    room.maps.push(map);
+    return map;
+  };
+  const slate=texture(512,(ctx,n)=>{
+    const pixels=ctx.createImageData(n,n);
+    const fields=[];
+    for(let s=4;s<=128;s*=2){
+      const grid=Float32Array.from({length:s*s},()=>random()-.5);
+      fields.push((x,y)=>{
+        const u=x*s/n,v=y*s/n,i=Math.floor(u),j=Math.floor(v);
+        const row=r=>grid[(r%s)*s+i]*(1-u+i)+grid[(r%s)*s+(i+1)%s]*(u-i);
+        return row(j)*(1-v+j)+row(j+1)*(v-j);
+      });
+    }
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const warp=fields[0](x,y)*35+fields[1](x,y)*13;
+      const strata=Math.sin((y+.38*x+warp)*.31);
+      const f=fields[2](x,y)*36+fields[3](x,y)*26+fields[4](x,y)*17+fields[5](x,y)*11;
+      const value=85+warp+f+strata*6+random()*21;
+      const i=(y*n+x)*4;
+      pixels.data[i]=value*.72;pixels.data[i+1]=value*.85;pixels.data[i+2]=value*1.15;pixels.data[i+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    for(let i=0;i<58;i++){
+      let x=random()*n,y=random()*n;
+      ctx.beginPath();ctx.moveTo(x,y);
+      const dx=random()*16-8;
+      for(let j=0;j<14;j++)ctx.lineTo(x+=dx+random()*12-6,y+=random()*10);
+      ctx.lineWidth=random()*2.5+.4;
+      ctx.strokeStyle=i%4?'#0b122d77':'#afedff66';ctx.stroke();
+    }
+  });
+  const tile=texture(512,(ctx,n)=>{
+    ctx.drawImage(slate.image,0,0);
+    const frame=(inset,color,line)=>{
+      ctx.strokeStyle=color;ctx.lineWidth=line;
+      ctx.strokeRect(inset,inset,n-2*inset,n-2*inset);
+    };
+    frame(7,'#162446',14);frame(18,'#ceac73',6);frame(36,'#142345',7);frame(42,'#d7c19c',2);
+    ctx.translate(256,256);
+    for(let i=0;i<4;i++){
+      ctx.rotate(Math.PI/2);
+      ctx.fillStyle='#172342';ctx.fillRect(-205,-2,410,5);
+      ctx.save();ctx.translate(182,182);ctx.rotate(Math.PI/4);
+      ctx.fillStyle='#cba367';ctx.fillRect(-23,-23,46,46);
+      ctx.fillStyle='#14334c';ctx.fillRect(-16,-16,32,32);
+      ctx.fillStyle='#a9fff8';ctx.fillRect(-8,-8,16,16);
+      ctx.restore();
+    }
+    for(const r of [95,106,140]){
+      ctx.strokeStyle=r===106?'#263047':'#b39b76';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
+    }
+    for(let i=0;i<48;i++){
+      ctx.rotate(Math.PI/24);ctx.fillStyle='#d5c191';ctx.fillRect(-2,113,4,i%3?8:20);
+    }
+  });
+  const glow=texture(128,ctx=>{
+    const g=ctx.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'#fff');g.addColorStop(.18,'#ffffff88');g.addColorStop(.48,'#ffffff32');g.addColorStop(1,'#ffffff00');
+    ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+  });
+  return {slate,tile,glow};
+}
+
 function enterCrystalRoom(){
   const room=deepRoom=buildDepthRoom(6);
-  const {group,decor,stone,trim,light,dark}=room;
-  room.surfaces=[];
-  room.crystals=[];
-  room.checkpoint={x:0,z:13,y:0};
-  const facets=depthMaterial(room,new THREE.MeshStandardMaterial({color:0x48628a,roughness:.28,metalness:.27}));
-  const veins=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x997de4,toneMapped:false}));
-  for(const [x,z,w,d,y] of crystalPlatforms){
-    addDepthSurface(room,x,z,w,d,y);
-    depthBox(decor,w*.78,.018,.065,x,y+.02,z,veins);
-    depthBox(decor,.065,.018,d*.74,x,y+.02,z,veins);
-    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),dark);
-    rock.position.set(x,y-1.57,z);
-    rock.scale.set(w*.43,2.05,d*.42);
-    decor.add(rock);
-  }
-  for(let i=0;i<48;i++){
-    const angle=i*2.39996,radius=9+(i%7)*1.04;
-    const shard=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),i%4?facets:veins);
-    shard.position.set(Math.cos(angle)*radius,-1.45+(i%5)*.29,Math.sin(angle)*radius*1.3-1);
-    shard.scale.set(.3+(i%3)*.23,1.2+(i%6)*.35,.42);
-    shard.rotation.z=Math.sin(i)*.41;
-    decor.add(shard);
-  }
-  const guideInk=depthMaterial(room,new THREE.MeshBasicMaterial({color:0x86ffc6,toneMapped:false,depthWrite:false}));
-  room.paths=[[1,2,3,4],[3,5,6,7],[8,9]].map(route=>{
-    const group=new THREE.Group();
-    room.group.add(group);
-    for(const id of route){
-      const [x,z,w,d,y]=crystalPlatforms[id];
-      const marker=depthBox(group,w*.42,.018,d*.34,x,y+.037,z,guideInk);
-      marker.rotation.y=Math.PI/4;
+  const {group,decor,light}=room;
+  let seed=637;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  const {slate,tile,glow}=cavernMaps(room,random);
+  const own=material=>depthMaterial(room,material);
+  const standard=params=>own(new THREE.MeshStandardMaterial(params));
+  const ink=color=>own(new THREE.MeshBasicMaterial({color,toneMapped:false}));
+  const basalt=standard({map:slate,color:0x687497,flatShading:true,roughness:.92});
+  const bedrock=standard({map:slate,color:0x9aa1c0,flatShading:true,roughness:.8});
+  const paving=standard({map:tile,roughness:.54,metalness:.14,bumpMap:slate,bumpScale:.034});
+  const gold=standard({color:0xe1ae60,metalness:.42,roughness:.36,emissive:0x381900});
+  const jade=ink(0x74ffde),lilac=ink(0xdba7ff),amber=ink(0xffcd70),white=ink(0xedffff);
+  const aura=own(new THREE.MeshBasicMaterial({map:glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0x27ceff,opacity:.5}));
+  const mist=own(aura.clone());mist.color.setHex(0x7943ff);mist.opacity=.63;
+  scene.fog=new THREE.Fog(0x153055,16,50);
+  const put=(parent,geometry,material,x,y,z)=>{
+    const obj=new THREE.Mesh(geometry,material);
+    obj.position.set(x,y,z);parent.add(obj);return obj;
+  };
+  const halo=(parent,x,y,z,size,material=aura)=>{
+    const plane=put(parent,new THREE.PlaneGeometry(size,size),material,x,y,z);
+    plane.rotation.x=-Math.PI/2;return plane;
+  };
+  const ring=(parent,x,y,z,r,t,material)=>{
+    const loop=put(parent,new THREE.TorusGeometry(r,t,5,36),material,x,y,z);
+    loop.rotation.x=Math.PI/2;return loop;
+  };
+  // Facets have independent normals and baked colour gradients. A grazing highlight
+  // follows the camera without an environment map or another render pass.
+  const quartz=own(new THREE.MeshBasicMaterial({vertexColors:true}));
+  quartz.onBeforeCompile=shader=>{
+    shader.vertexShader='varying float vLustre;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      vec3 eye = normalize(-mvPosition.xyz);
+      vec3 facet = normalize(normalMatrix * normal);
+      vLustre = pow(max(0.,1.0-abs(dot(facet,eye))),3.0)*0.18+
+        pow(max(0.0,dot(reflect(-eye,facet),normalize(vec3(-.4,.68,.6)))),20.0);
+    `);
+    shader.fragmentShader='varying float vLustre;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight+=vec3(0.65,0.95,1.0)*vLustre;
+      #include <opaque_fragment>
+    `);
+  };
+  function shard(parent,x,y,z,r,h,purple,tilt=0){
+    const geo=new THREE.CylinderGeometry(1,1,1,6,2,true).toNonIndexed();
+    const pos=geo.attributes.position,colors=[];
+    const base=new THREE.Color(purple?0x412880:0x085284),tip=new THREE.Color(purple?0xeeaaff:0x8affff);
+    for(let i=0;i<pos.count;i++){
+      const row=pos.getY(i),face=Math.floor(i/12);
+      const edge=row===0;
+      const radius=row>0 ? .003:edge ? .64:1;
+      const fraction=row>0?1:edge ? .71:0;
+      pos.setXYZ(i,pos.getX(i)*radius,fraction,pos.getZ(i)*radius);
+      const value=[.8,.19,.61,.11,.42,.92][face];
+      const color=base.clone().lerp(tip,row>0?1:edge ? .58:.025);
+      colors.push(...color.multiplyScalar(row>0?1.5:value).toArray());
     }
-    mergeByMaterial(group,true,false);
-    return group;
+    geo.computeVertexNormals();
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    const obj=put(parent,geo,quartz,x,y,z);
+    obj.scale.set(r,h,r);obj.rotation.z=tilt;obj.rotation.y=random()*1.2;
+    return obj;
+  }
+  function cluster(x,y,z,h,purple){
+    for(let j=-2;j<=2;j++){
+      const v=j===0?h:h*(.26+random()*.5);
+      shard(decor,x+j*h*.095,y,z+random()*.45,h*(.075+random()*.066),v,purple,-j*.24);
+    }
+    halo(decor,x,y+.24,z,h*1.9,purple?mist:aura);
+  }
+  // Keep the upper cliff faces on the far side of the active camera.
+  const cliffs=[];
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,x=Math.sin(a+.16)*20,z=Math.cos(a+.16)*24-2;
+    const cliff=new THREE.Group();group.add(cliff);
+    for(let j=0;j<7;j++){
+      const b=a+j*.055,dx=Math.sin(b),dz=Math.cos(b);
+      const h=11+random()*17;
+      const rock=put(cliff,new THREE.CylinderGeometry(1.6,2.9,h,6),j%2?basalt:bedrock,dx*20,h/2-9,dz*24-2);
+      rock.rotation.z=random()*.17-.085;
+      const height=dx>.65&&dz<0?3+random():6+random()*7;
+      shard(cliff,dx*18,-4,dz*22-2,.95,height,i%3===0,dx*.18);
+    }
+    mergeByMaterial(cliff,false,false);
+    cliffs.push({cliff,x,z});
+  }
+  room.cliffs=cliffs;
+  const pool=own(new THREE.ShaderMaterial({
+    uniforms:{t:{value:0}},vertexShader:`
+      varying vec2 p;
+      void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,fragmentShader:`
+      varying vec2 p; uniform float t;
+      void main(){
+        vec2 q=p*.65;
+        float a=sin(q.x*1.3+sin(q.y+t*.3))+cos(q.y*1.6+sin(q.x-t*.2));
+        float b=sin(q.x*4.+a*2.+t*.45)*cos(q.y*3.-a*1.8);
+        float line=pow(max(0.,1.-abs(a+.26*b)),7.);
+        vec3 col=mix(vec3(.006,.012,.055),vec3(.008,.063,.16),.5+.45*sin(q.x*.64+q.y*.44));
+        gl_FragColor=vec4(col+vec3(.004,.049,.10)*line,1.);
+        #include <colorspace_fragment>
+      }`}));
+  room.pool=pool;
+  put(group,new THREE.PlaneGeometry(80,90),pool,0,-5.7,0).rotation.x=-Math.PI/2;
+  for(let i=0;i<62;i++){
+    const a=i*2.4,r=6+random()*12,x=Math.cos(a)*r,z=Math.sin(a)*r*1.26-2;
+    const height=1.5+random()*(r>14?6:3.3);
+    cluster(x,-5.6,z,height,i%3===0);
+  }
+  const particles=new THREE.BufferGeometry(),motes=[];
+  for(let i=0;i<560;i++)motes.push(random()*32-16,random()*12-4,random()*38-20);
+  particles.setAttribute('position',new THREE.Float32BufferAttribute(motes,3));
+  room.dust=new THREE.Points(particles,own(new THREE.PointsMaterial({map:glow,size:.18,color:0xa5faff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
+  group.add(room.dust);
+  room.surfaces=[];room.crystals=[];room.links=[];room.elapsed=0;
+  room.checkpoint={x:0,z:13,y:0};
+  function island(x,z,w,d,y,accent){
+    const rock=put(decor,new THREE.CylinderGeometry(1,.32,1,8),basalt,x,y-2.95,z);
+    rock.scale.set(w*.47,4.65,d*.47);
+    for(let j=0;j<10;j++){
+      const a=j*Math.PI/5;
+      const ledge=put(decor,new THREE.DodecahedronGeometry(1),bedrock,x+Math.cos(a)*w*.38,y-1.48,z+Math.sin(a)*d*.38);
+      ledge.scale.set(.42+random()*.38,.83+random()*.51,.55);
+    }
+    depthBox(decor,w,.55,d,x,y-.32,z,bedrock);
+    depthBox(decor,w+.04,.075,d+.04,x,y-.44,z,gold);
+    put(decor,new THREE.PlaneGeometry(w,d),paving,x,y,z).rotation.x=-Math.PI/2;
+    for(const sign of [-1,1]){
+      depthBox(decor,w,.044,.046,x,y-.04,z+sign*d*.5,accent);
+      depthBox(decor,.046,.044,d,x+sign*w*.5,y-.04,z,accent);
+      for(const side of [-1,1]){
+        depthBox(decor,.32,.21,.32,x+side*(w/2-.16),y-.08,z+sign*(d/2-.16),gold);
+      }
+    }
+  }
+  for(const [i,[x,z,w,d,y]] of crystalPlatforms.entries()){
+    room.surfaces.push({x,z,w,d,y});
+    island(x,z,w,d,y,i>10?amber:light);
+    cluster(x+w*.43,y-2.15,z+d*.39,1.74,i%2===1);
+  }
+  for(const [x,z,h] of [[-5,13,3.9],[5.3,14,4.5],[.1,6.2,4.8],[-9,7.4,5.1],[11,1,6],[.4,-4.1,6.1],[-4,-10,7],[12,-14,8]]){
+    cluster(x,-2.8,z,h,x<0);
+  }
+  const waypoint=standard({color:0x743eb5,emissive:0x7632a1,flatShading:true,roughness:.12});
+  for(const [x,z,,,y] of crystalPlatforms.slice(11)){
+    for(const side of [-1,1]){
+      const inlay=depthBox(decor,.09,.05,.56,x+side*.19,y+.04,z,amber);
+      inlay.rotation.y=side*.8;
+    }
+  }
+  room.paths=[[1,2,3,4],[3,5,6,7],[8,9]].map(route=>{
+    const path=new THREE.Group();group.add(path);
+    for(const id of route){
+      if(id===8)continue;
+      const [x,z,,,y]=crystalPlatforms[id];
+      ring(path,x,y+.035,z,.65,.044,jade);
+      halo(path,x,y+.04,z,3);
+      depthBox(path,.47,.025,.47,x,y+.042,z,jade).rotation.y=.785;
+    }
+    mergeByMaterial(path,false,false);
+    return path;
   });
+  function link(x,z,w,d,y){
+    const surface={x,z,w,d,y,enabled:false};
+    const mesh=new THREE.Group();
+    group.add(mesh);
+    const alongX=w>d;
+    for(let j=-2;j<=2;j++){
+      const u=x+(alongX?j*w/5:0),v=z+(alongX?0:j*d/5);
+      const ww=alongX?w/5-.05:w,dd=alongX?d:d/5-.05;
+      depthBox(mesh,ww,.24,dd,u,y-.13,v,room.trim);
+      for(const sign of [-1,1])depthBox(mesh,alongX?ww:.08,.05,alongX ? .08:dd,
+        u+(alongX?0:sign*(w/2-.06)),y-.035,v+(alongX?sign*(d/2-.06):0),jade);
+      depthBox(mesh,.23,.02,.23,u,y,v,white).rotation.y=.785;
+    }
+    mergeByMaterial(mesh,false,false);mesh.visible=false;
+    room.surfaces.push(surface);
+    room.links.push({mesh,surface,progress:0});
+  }
+  link(-1.8,1.7,3.65,2.15,2);
+  link(3.25,-9,3.15,2,4.45);
+  link(-.8,-12.9,2.45,4.1,5.1);
+  // Crystal sentinels stand at the back edge so the hero can occupy a seal.
   for(const [index,pad] of [4,7,9].entries()){
     const [x,z,,,y]=crystalPlatforms[pad];
-    const pedestal=depthBox(group,1.1,.35,1.1,x,y+.18,z,trim);
-    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.65,0),facets);
-    gem.position.set(x,y+1.08,z);
-    gem.scale.y=1.48;
-    group.add(gem);
-    for(let i=0;i<=index;i++)depthBox(decor,.11,.025,.40,x+(i-index/2)*.21,y+.024,z+.83,light);
-    const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.06,.38,2.35,8),guideInk);
-    beacon.position.set(x,y+2.55,z);
-    group.add(beacon);
+    const pedestal=put(group,new THREE.CylinderGeometry(.53,.72,.41,8),gold,x,y+.22,z-1.03);
+    const gem=put(group,new THREE.OctahedronGeometry(.64),waypoint,x,y+1.55,z-1.03);
+    gem.scale.y=1.62;
+    ring(decor,x,y+.43,z-1.03,.55,.05,light);
+    for(const sign of [-1,1]){
+      shard(decor,x+sign*.52,y+.25,z-1.03,.18,1,true,-sign*.35);
+    }
+    const beacon=new THREE.Group();group.add(beacon);
+    ring(beacon,x,y+1.58,z-1.08,1.18,.038,amber).rotation.x=0;
+    halo(beacon,x,y+1.58,z-1.26,4.2).rotation.x=0;
+    for(let i=0;i<=index;i++)depthBox(decor,.1,.025,.45,x+(i-index/2)*.29,y+.024,z+.99,amber);
     const state={gem,beacon,lit:false};
     room.crystals.push(state);
     room.controls.push({x,z,y,label:'点亮 '+(index+1)+' 道刻纹的晶塔',used:()=>state.lit,activate:()=>{
-      if(room.crystals.slice(0,index).some(crystal=>!crystal.lit)){
-        toast('沿发光的边缘返回，先点亮前一座晶塔。');return;
+      if(room.crystals.slice(0,index).some(c=>!c.lit)||(index===2&&!room.paired)){
+        toast('循青色印记返回，先解开前面的封印。');return;
       }
-      state.lit=true;
-      gem.material=pedestal.material=light;
+      state.lit=true;gem.material=pedestal.material=light;
       room.checkpoint={x,z,y};
       cue('depth-chime');
-      toast(index===2?'晶桥已显现，跳到北边出口。':'已保存落脚点，寻找下一座更高的晶塔。');
+      toast(['第一道桥正在升起，原路跳回岔口。','镜像苏醒了！跳上前方的双印台。','出口晶桥正在升起。'][index]);
     }});
   }
-  room.bridge={x:.5,z:-13.55,w:2.9,d:.8,y:5.1,enabled:false};
-  room.surfaces.push(room.bridge);
-  room.bridgeMesh=new THREE.Group();
-  platformSurface(room.bridgeMesh,room.bridge.w,room.bridge.d,room.bridge.x,room.bridge.z,room.bridge.y,trim,light);
-  room.bridgeMesh.visible=false;
-  group.add(room.bridgeMesh);
+  room.sealColors={jade,white,amber,lilac};
+  room.paired=false;room.hold=0;room.focus=0;
+  room.seal={x:5.78,z:-8.34,y:4.45};
+  const axis=9.45;
+  room.axis=axis;
+  // The reflection stands on light rather than a solid landing platform.
+  const reflection=own(new THREE.MeshBasicMaterial({color:0x402375,opacity:.86,transparent:true,depthWrite:false}));
+  depthBox(decor,4.5,.08,3.6,2*axis-7,4.4,-9,reflection);
+  ring(decor,2*axis-7,4.46,-9,1.63,.034,lilac);
+  const twin=new THREE.Group();room.twin=twin;group.add(twin);
+  // Keep the reflected silhouette legible against purple quartz at any yaw.
+  const spirit=own(new THREE.ShaderMaterial({
+    vertexShader:`
+      varying vec3 n,eye;
+      void main(){
+        vec4 mv=modelViewMatrix*vec4(position,1.);
+        n=normalMatrix*normal; eye=-mv.xyz;
+        gl_Position=projectionMatrix*mv;
+      }`,fragmentShader:`
+      varying vec3 n,eye;
+      void main(){
+        vec3 facet=normalize(n);
+        float rim=pow(1.-clamp(dot(facet,normalize(eye)),0.,1.),2.);
+        float key=max(0.,dot(facet,normalize(vec3(-.5,.8,.35))));
+        vec3 glow=mix(vec3(.085,.012,.23),vec3(.68,.26,.98),key);
+        gl_FragColor=vec4(mix(glow,vec3(.62,.96,1.),rim),1.);
+        #include <colorspace_fragment>
+      }`}));
+
+  for(const [x,y,w,h] of [[0,1.66,.74,.86],[0,2.72,.49,.5],[-1,1.46,.41,.93],[1,1.46,.41,.93],[-.42,.6,.36,.67],[.42,.6,.36,.67]]){
+    const part=put(twin,new THREE.IcosahedronGeometry(1,1),spirit,x,y,0);
+    part.scale.set(w,h,w);
+  }
+  for(const sign of [-1,1]){
+    put(twin,new THREE.ConeGeometry(.18,.74,6),spirit,sign*.47,3,0).rotation.z=-sign*.47;
+    depthBox(twin,.16,.09,.14,sign*.21,2.76,-.42,white);
+  }
+  depthBox(twin,.33,.33,1.55,0,1.75,0,white).rotation.z=Math.PI/4;
+  for(const sign of [-1,1]){
+    ring(twin,sign,1.08,0,.39,.042,lilac);
+    ring(twin,sign,1.22,0,.42,.026,white);
+    put(twin,new THREE.OctahedronGeometry(.55),spirit,sign,2.18,0).scale.y=.78;
+  }
+  mergeByMaterial(twin,false,false);
+  room.seals=[room.seal.x,axis*2-room.seal.x].map((x,i)=>{
+    const seal=ring(group,x,4.52,room.seal.z,.82,.102,i?lilac:amber);
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3;
+      depthBox(decor,.14,.07,.14,x+Math.cos(a),4.52,room.seal.z+Math.sin(a),i?lilac:amber).rotation.y=.785;
+    }
+    halo(decor,x,4.51,room.seal.z,3,i?mist:aura);
+    return seal;
+  });
+  room.secret=false;
+  const [sx,sz,,,sy]=crystalPlatforms[13];
+  const relic=put(group,new THREE.OctahedronGeometry(.64),amber,sx,sy+1.35,sz);
+  room.relic=relic;
+  ring(decor,sx,sy+1.35,sz,1,.045,gold).rotation.x=0;
+  room.controls.push({x:sx,z:sz,y:sy,label:'拾取星核 · 返回入口',used:()=>room.secret,activate:()=>{
+    room.secret=true;relic.visible=false;resetInput();
+    hero.position.set(0,0,room.z+13);
+    cue('crystal');toast('发现隐藏星核！星光会陪你走到出口。');
+  }});
+  room.crown=ring(group,0,0,0,.55,.04,amber);
   room.gateBase=5.1;
-  room.gate=depthGate(room,crystalGateZ);
-  room.gate.position.y+=room.gateBase;
-  mergeByMaterial(decor,true,false);
+  room.gate=depthGate(room,crystalGateZ,-.8);
+  for(const r of [2.63,3.04])ring(decor,-.8,7.3,crystalGateZ-.3,r,.07,gold).rotation.x=0;
+  for(const sign of [-1,1])cluster(-.8+sign*3.3,3,crystalGateZ,6,false);
+  mergeByMaterial(decor,false,false);
   hero.position.set(0,0,room.z+13);
-  tip.textContent='沿青光边缘跳到更高的岩台。依次点亮三座晶塔，最后一座会显现通往出口的晶桥。';
   toast('第六关 · 幻影晶窟');
   updateCrystalRoom(0);
 }
+
 function moveCrystal(dx,dz){
   const room=deepRoom,p=hero.position;
   if(room.fall)return 0;
   const step=(x,z)=>{
     const local=z-room.z;
-    if(Math.abs(x)>15||local>16.8||local<-18.1)return 0;
-    if(local<crystalGateZ+1&&(!room.open||room.gate.position.y-room.gateBase<=4.2||Math.abs(x)>1.15))return 0;
+    if(Math.abs(x)>15||local>16.8||local<-19)return 0;
+    if(local<crystalGateZ+1&&(!room.open||room.gate.position.y-room.gateBase<=4.2||Math.abs(x+.8)>1.15))return 0;
     const top=depthSupport(room,x,local);
     if(top!==null&&top>p.y+.025)return 0;
     if(x===p.x&&z===p.z)return 0;
@@ -382,23 +667,61 @@ function moveCrystal(dx,dz){
   return step(p.x+dx,p.z+dz)||step(p.x+dx,p.z)||step(p.x,p.z+dz);
 }
 function updateCrystalRoom(dt){
-  if(updateDepthFall(dt))return;
-  const room=deepRoom;
-  for(const item of room.crystals)item.gem.rotation.y+=dt*(item.lit?1.12:.52);
+  const room=deepRoom,p=hero.position;
+  room.elapsed+=dt;
+  const t=room.elapsed;
+  room.pool.uniforms.t.value=t;
+  room.dust.position.y=.47*Math.sin(t*.7);
+  room.dust.position.x=.6*Math.sin(t*.32);
+  room.relic.rotation.y=t*1.4;
+  room.crown.visible=room.secret;room.crown.position.set(p.x,p.y+3.85+.08*Math.sin(t*3),p.z-room.z);
+  for(const item of room.crystals){
+    item.gem.rotation.y+=dt*(item.lit?1.12:.52);
+    item.beacon.position.y=.08*Math.sin(t*2.5);
+  }
   const lit=room.crystals.filter(item=>item.lit).length;
-  if(room.shownProgress!==lit){
-    room.shownProgress=lit;
+  const falling=updateDepthFall(dt);
+  const mirror=lit===2&&!room.paired;
+  const nearby=Math.hypot(p.x-7,p.z-room.z+9)<6;
+  room.focus+=((mirror&&nearby?1:0)-room.focus)*(1-Math.exp(-dt*5));
+  room.twin.visible=mirror&&nearby&&!falling;
+  room.twin.position.set(2*room.axis-p.x,p.y,p.z-room.z);
+  room.twin.rotation.y=-hero.rotation.y;
+  if(!room.paired)room.seals.forEach(seal=>{seal.visible=mirror;});
+  if(mirror){
+    const {jade,white,amber,lilac}=room.sealColors;
+    const s=room.seal;
+    const aligned=!falling&&grounded&&Math.abs(p.y-s.y)<.06&&Math.hypot(p.x-s.x,p.z-room.z-s.z)<.87;
+    room.hold=aligned?room.hold+dt:0;
+    if(room.hold>=.52){
+      room.paired=true;room.checkpoint={x:7,y:s.y,z:-9};
+      cue('depth-chime');toast('双印共鸣 · 左侧晶桥正在升起');
+    }
+    for(const seal of room.seals){
+      seal.material=room.paired?jade:aligned?white:seal===room.seals[0]?amber:lilac;
+      seal.scale.setScalar(1-Math.min(.45,room.hold*.8));
+    }
+  }
+  const unlocked=lit===3?3:room.paired?2:lit?1:0;
+  for(let i=0;i<unlocked;i++){
+    const link=room.links[i];
+    link.mesh.visible=true;
+    link.progress=Math.min(1,link.progress+dt*1.35);
+    link.mesh.position.y=-3*(1-link.progress)**3;
+    link.surface.enabled=link.progress===1;
+  }
+  const statusKey=lit+':'+room.paired+':'+room.secret;
+  if(room.shownProgress!==statusKey){
+    room.shownProgress=statusKey;
     room.paths.forEach((path,index)=>{path.visible=index===lit;});
     room.crystals.forEach((item,index)=>{item.beacon.visible=index===lit;});
-    tip.textContent=lit===3?'晶桥已显现 · 沿青绿桥面去出口':`沿绿色落脚标记寻找第 ${lit+1} 座晶塔 · 落地后点亮`;
-    progress.textContent='第 6 / 10 关 · 晶塔 '+lit+' / 3';
+    tip.textContent=['沿青色光环跳跃，靠近晶塔点亮。金边小径藏有星核。','回到岔口，穿过升起的晶桥，跳向第二塔。',
+      room.paired?'跨过晶桥，跳上第三座晶塔。':'跳到双印台，在金环内站稳，让分身踩中紫环。','沿最后一道晶桥走进金环石门。'][lit];
+    progress.textContent='第 6 / 10 关 · 晶塔 '+lit+' / 3'+(room.secret?' · 星核 ✦':'');
   }
-  if(lit===3&&!room.open){
-    room.open=room.bridge.enabled=room.bridgeMesh.visible=true;
-    cue('door');
-  }
-  if(room.open&&liftDepthGate(room,dt)&&hero.position.z-room.z<crystalGateZ)completeLevel(6);
-  refreshDepthAction();
+  if(lit===3&&room.links[2].surface.enabled&&!room.open){room.open=true;cue('door');}
+  if(!falling&&room.open&&liftDepthGate(room,dt)&&p.z-room.z<crystalGateZ&&grounded)completeLevel(6);
+  if(!falling)refreshDepthAction();
 }
 
 function nestEnemy(room,kind){
