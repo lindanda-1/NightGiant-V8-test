@@ -1,6 +1,6 @@
-// The three deeper rooms share an on-demand scene. Its geometry and materials
+// The deeper rooms share an on-demand scene. Its geometry and materials
 // are owned by the room and released whenever the lifecycle leaves it.
-const deepCenters={5:-130,6:-164,7:-198,8:-232};
+const deepCenters={5:-130,6:-164,7:-198,8:-232,9:-290};
 let deepRoom=null;
 const nestCombat={damage:1,slamRange:3.75,slamStun:1800,flameStun:530,flameRange:7.15};
 
@@ -36,7 +36,7 @@ function buildDepthRoom(level){
   // The earlier rooms keep their original fog. Restore it on exit.
   scene.fog=new THREE.Fog(fog.color,22,52);
   const room={group,decor,z:group.position.z,controls:[],materials:[],fall:null,fog};
-  const palette=level===5?[0x313951,0xc48242,0xffcc71]:
+  const palette=level===9?[0x354469,0xc7823a,0xffdb87]:level===5?[0x313951,0xc48242,0xffcc71]:
     level===6?[0x232a52,0x7552b9,0x81fff3]:[0x3d354e,0x85556d,0xff9764];
   room.stone=depthMaterial(room,new THREE.MeshStandardMaterial({color:palette[0],roughness:.86}));
   room.trim=depthMaterial(room,new THREE.MeshStandardMaterial({color:palette[1],roughness:.44,metalness:.32}));
@@ -2305,4 +2305,178 @@ function runForgePrototype(){
     for(const asset of resources)asset.dispose();
   }
   return {state,platforms,foes,mushrooms,caches,spinners,shots,floorBarrier,input,syncJump,tick,retry,frame,dispose,clearForgeInput};
+}
+
+// Star clock hall. All distances are local to the room, including the sweep.
+const clockTrials=[
+  {z:0,limit:4,pads:[[-4.6,1.6],[4.6,-1.6]],hint:'踩青环启动星钟，再赶到金环。'},
+  {z:-17,limit:3.5,pads:[[4.6,1],[-4.6,-1]],hint:'踩青环后，跳过断口去金环。'},
+  {z:-34,limit:5,pads:[[-4.6,2],[0,-3],[4.6,2]],hint:'青 → 紫 → 金，跳过红色扫光！'}
+];
+const clockExit=-46;
+function enterClockHall(){
+  const r=deepRoom=buildDepthRoom(9);
+  const {decor,group,light,trim}=r;
+  r.surfaces=[];r.clocks=[];r.done=0;r.time=0;r.elapsed=0;r.step=0;
+  r.checkpoint={x:0,y:0,z:4};
+  hero.position.set(0,0,r.z+4);
+  let seed=91;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  const {slate,tile,glow}=cavernMaps(r,random);
+  const ink=color=>depthMaterial(r,new THREE.MeshBasicMaterial({color}));
+  const brass=depthMaterial(r,new THREE.MeshStandardMaterial({color:0xffcc75,metalness:.34,roughness:.38,emissive:0x43240a}));
+  const blue=ink(0x54fff8),purple=ink(0xe290ff),red=ink(0xff335a),mint=ink(0x80ffb4);
+  const stone=depthMaterial(r,new THREE.MeshStandardMaterial({map:slate,color:0x859ed6,roughness:.71}));
+  const face=depthMaterial(r,new THREE.MeshStandardMaterial({map:tile,color:0xb1c9ff}));
+  const mesh=(parent,geometry,mat,x,y,z)=>{
+    const m=new THREE.Mesh(geometry,mat);parent.add(m);m.position.set(x,y,z);return m;
+  };
+  const ring=(parent,x,y,z,rad,mat,width=.045)=>{
+    const m=mesh(parent,new THREE.TorusGeometry(rad,width,5,56),mat,x,y,z);
+    m.rotation.x=Math.PI/2;return m;
+  };
+  const ornament=mesh.bind(null,decor);
+  const dust=[];
+  for(let i=0;i<1100;i++)dust.push(random()*48-24,random()*17-12,9-random()*63);
+  group.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(dust,3)),
+    depthMaterial(r,new THREE.PointsMaterial({color:0xa4dfff,size:.056}))));
+  group.add(new THREE.HemisphereLight(0xdbeaff,0x9965bd,.89));
+  for(let i=0;i<clockTrials.length;i++){
+    const {z,pads}=clockTrials[i];
+    const stageLight=new THREE.PointLight(0x7cdfff,35,14,2);
+    stageLight.position.set(0,5,z);group.add(stageLight);
+    const clock={pads:[],gears:[]};r.clocks.push(clock);
+    if(i===1){
+      for(const side of [-1,1])addDepthSurface(r,side*4.15,z,5.7,11,0,stone);
+    }else addDepthSurface(r,0,z,14,11,0,stone);
+    // Inlaid dial and suspended toothed wheels.
+    for(const side of [-1,1]){
+      const x=side*9.6;
+      const wheel=new THREE.Group();group.add(wheel);clock.gears.push(wheel);
+      wheel.position.set(x,-1.1,z);wheel.rotation.z=side*.34;
+      ring(wheel,0,0,0,2.6,brass,.19);ring(wheel,0,0,0,1.95,blue);
+      for(let j=0;j<24;j++){
+        const a=j*Math.PI/12;
+        depthBox(wheel,.36,.38,.58,Math.sin(a)*2.85,0,Math.cos(a)*2.85,trim).rotation.y=a;
+        if(j%4===0)depthBox(wheel,.19,.22,2.6,Math.sin(a)*1.3,0,Math.cos(a)*1.3,brass).rotation.y=a;
+      }
+      mergeByMaterial(wheel,false,false);
+      for(const dz of [-5,5]){
+        const x=side*7.7;
+        ornament(new THREE.CylinderGeometry(.48,.82,12,8),stone,x,-4,z+dz);
+        for(const y of [1.9,1.5,-.6])ornament(new THREE.CylinderGeometry(.66,.66,.16,8),brass,x,y,z+dz);
+        ornament(new THREE.OctahedronGeometry(.56),blue,x,2.76,z+dz).scale.y=1.6;
+      }
+    }
+    if(i!==1){
+      for(const radius of [4.6,4.9])ring(decor,0,.015,z,radius,brass,.03);
+      for(let j=0;j<60;j++){
+        const a=j*Math.PI/30;
+        depthBox(decor,.068,.032,j%5?.23:.68,4.35*Math.sin(a),.02,z+4.35*Math.cos(a),j%5?trim:light).rotation.y=a;
+      }
+    }
+    for(const [n,[x,dz]] of pads.entries()){
+      const mat=n===0?blue:n===pads.length-1?light:purple;
+      const padZ=z+dz;
+      depthBox(decor,2.5,.055,2.5,x,.028,padZ,face).rotation.y=Math.PI/4;
+      const circle=ring(group,x,.12,padZ,1.16,mat,.083);
+      const gem=mesh(group,new THREE.OctahedronGeometry(.35),mat,x,1,padZ);
+      const halo=new THREE.Sprite(depthMaterial(r,new THREE.SpriteMaterial({map:glow,color:mat.color,depthWrite:false,blending:THREE.AdditiveBlending})));
+      halo.scale.setScalar(2.6);gem.add(halo);
+      clock.pads.push({x,z:padZ,circle,gem,mat});
+    }
+    const x=i===0?4.6:i===1?-4.6:0;
+    const deck=new THREE.Group();group.add(deck);
+    const d=i===2?8:6,mid=z-5.5-d/2;
+    platformSurface(deck,3.8,d,x,mid,0,stone,light);
+    for(let j=0;j<3;j++)for(const side of [-1,1])
+      depthBox(deck,.68,.025,.12,x+side*.25,.03,mid+2-j*2,light).rotation.y=-side*.62;
+    mergeByMaterial(deck,false,false);deck.visible=false;
+    const surface={x,z:mid,w:3.8,d,y:0,enabled:false};
+    r.surfaces.push(surface);
+    Object.assign(clock,{deck,surface,rise:0});
+  }
+  r.hand=new THREE.Group();
+  group.add(r.hand);
+  depthBox(r.hand,.13,.05,3.8,0,.09,-1.9,light);
+  mesh(r.hand,new THREE.OctahedronGeometry(.23),light,0,.13,-3.8);
+  r.mint=mint;
+  r.beam=depthBox(group,.33,.27,11,0,.28,-34,red);
+  r.beam.visible=false;
+  depthBox(r.beam,.08,.065,11,0,.15,0,light);
+  r.gate=depthGate(r,clockExit);
+  for(const rad of [2.65,3.1])ring(decor,0,2.1,clockExit-.35,rad,light).rotation.x=0;
+  mergeByMaterial(decor,false,false);
+  toast('第九关 · 星钟回廊');
+  updateClockHall(0);
+}
+function moveClockHall(dx,dz){
+  const r=deepRoom,p=hero.position;
+  if(r.fall)return 0;
+  if(p.z+dz-r.z<clockExit+.85&&(!r.open||Math.abs(p.x+dx)>1.18))return 0;
+  p.x+=dx;p.z+=dz;return 1;
+}
+function updateClockHall(dt){
+  const r=deepRoom,p=hero.position;
+  r.elapsed+=dt;
+  const falling=updateDepthFall(dt);
+  const z=p.z-r.z;
+  const trial=clockTrials[r.done],clock=r.clocks[r.done];
+  if(trial){
+    if(!falling&&grounded&&Math.abs(z-trial.z)<5.45&&r.checkpoint.z>trial.z+5)
+      r.checkpoint={x:trial.pads[0][0],y:0,z:trial.z+4};
+    const target=clock.pads[r.step];
+    const contact=!falling&&grounded&&Math.hypot(p.x-target.x,z-target.z)<1.16;
+    if(r.step)r.time-=dt;
+    const sweep=r.done===2&&r.step>0;
+    const x=7-(trial.limit-r.time)*5;
+    const caught=sweep&&Math.abs(p.x-x)<.46&&Math.abs(z-trial.z)<=5.5&&p.y<shockwaveHeight;
+    if(r.step&&(falling||caught||r.time<=0)){
+      r.step=r.time=0;
+      if(!falling){cue('depth-fall');toast(caught?'扫光打断了共鸣，回青环再试':'钟声消散，回青环重试');}
+    }else if(contact){
+      if(!r.step)r.time=trial.limit;
+      r.step++;
+      cue('depth-chime');
+      if(r.step===clock.pads.length){
+        r.done++;r.step=r.time=0;
+        clock.deck.visible=true;
+        r.checkpoint={x:target.x,y:0,z:target.z};
+        toast(r.done===3?'三钟齐鸣 · 穿过星门':'星桥升起 · 沿箭头前进');
+        if(r.done===3)cue('door');
+      }
+    }
+    r.beam.visible=Boolean(sweep&&r.step&&x>=-7);
+    r.beam.position.x=x;
+  }
+  for(const [i,c] of r.clocks.entries()){
+    for(const [j,wheel] of c.gears.entries())wheel.rotation.y+=(j?1:-1)*dt*(i===r.done&&r.step ? .62 : .12);
+    for(const [j,pad] of c.pads.entries()){
+      pad.circle.material=i<r.done||i===r.done&&j<r.step?r.mint:pad.mat;
+      pad.gem.visible=i===r.done&&j===r.step;
+      if(pad.gem.visible){
+        pad.gem.rotation.y=r.elapsed*2;
+        pad.gem.position.y=1.25+.22*Math.sin(r.elapsed*4);
+      }
+    }
+    if(i<r.done&&!c.surface.enabled){
+      c.rise=Math.min(1,c.rise+dt*1.65);
+      c.deck.position.y=-4*(1-c.rise)**3;
+      c.surface.enabled=c.rise===1;
+    }
+  }
+  r.hand.visible=r.step>0&&r.done!==1;
+  if(r.hand.visible){
+    r.hand.position.z=trial.z;
+    r.hand.rotation.y=-2*Math.PI*(1-r.time/trial.limit);
+  }
+  const status='第 9 / 10 关 · 星钟 '+r.done+' / 3'+(r.step?' · '+r.time.toFixed(1)+' 秒':'');
+  if(progress.textContent!==status)progress.textContent=status;
+  const hint=r.done===3?'沿金色箭头穿过星门。':r.checkpoint.z>trial.z+5?'沿星桥前进，寻找下一座青环。':
+    !r.step?trial.hint:r.done===2&&r.step===1?'先去紫环，起跳越过红光！':'赶到金环，让星钟鸣响！';
+  if(tip.textContent!==hint)tip.textContent=hint;
+  if(r.done===3){
+    r.open=liftDepthGate(r,dt);
+    if(!falling&&grounded&&r.open&&z<clockExit)completeLevel(9);
+  }
 }
