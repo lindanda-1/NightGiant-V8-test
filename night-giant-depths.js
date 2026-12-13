@@ -820,9 +820,11 @@ function updateNestRoom(dt,now){
   }
 }
 
-// Optional horizontal prototype for level five. The campaign still enters the ferry room.
+// Side-scrolling level five shares the campaign renderer, clock and hero.
 function runForgePrototype(){
-  document.title="机械深渊 · 云桥遗迹 | 夜巨人";
+  const previousTitle=document.title;
+  document.title="第五关 · 云桥遗迹 | 夜巨人";
+  const listeners=new AbortController();
   const world=new THREE.Scene();
   // Paint once at low resolution. The camera samples a moving window of the valley.
   function pixelMap(w,h,paint){
@@ -1139,16 +1141,19 @@ function runForgePrototype(){
   document.body.classList.add('forge-prototype');
   const style=document.createElement('style');
   style.textContent=`
-    .forge-prototype #game-controls>:not(.forge-ui),.forge-prototype #hud,.forge-prototype #inspect-hero{display:none}
+    .forge-prototype #game-controls>:not(.forge-ui):not(#restart):not(#choose-level):not(#audio-tools),.forge-prototype #hud,.forge-prototype #inspect-hero{display:none}
     .forge-prototype #foot{display:none}
+    .forge-prototype #audio-tools{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 76px)}
+    @media(max-height:480px){.forge-prototype #audio-tools{bottom:22px;right:50%;transform:translateX(50%)}}
+    .forge-prototype #restart,.forge-prototype #choose-level{top:max(12px,env(safe-area-inset-top))}
+    @media(max-width:365px){.forge-summary strong{font-size:14px!important}.forge-summary span{font-size:11px!important}}
     .forge-ui{position:absolute;inset:0;pointer-events:none!important;color:#fff0dd}
-    .forge-ui button,.forge-ui a{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+    .forge-ui button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
     .forge-summary{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;gap:12px;text-shadow:0 2px 3px #152552}
     .forge-summary strong{display:block;font-size:17px;color:#ffd298}
     .forge-summary span{font-size:13px}
-    .forge-return,.forge-ui button{border:1px solid #c9a476;background:#25263ae8;color:#fff4e5;border-radius:12px;font:inherit}
-    .forge-return{padding:8px;text-decoration:none;align-self:start;white-space:nowrap;font-size:13px}
-    .forge-hint{position:absolute;top:65px;left:14px;right:14px;color:white;font-size:13px;text-shadow:0 1px 3px #102043;background:#14234dbd;padding:7px 10px;border-radius:6px}
+    .forge-ui button{border:1px solid #c9a476;background:#25263ae8;color:#fff4e5;border-radius:12px;font:inherit}
+    .forge-hint{position:absolute;top:max(65px,calc(env(safe-area-inset-top) + 53px));left:14px;right:14px;color:white;font-size:13px;text-shadow:0 1px 3px #102043;background:#14234dbd;padding:7px 10px;border-radius:6px}
     .forge-ui .forge-drive{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:12px;width:min(39vw,156px);height:62px;border-radius:34px;padding:0;display:flex;align-items:center;justify-content:space-between;color:#ffce90;box-shadow:inset 0 3px 12px #07091d}
     .forge-drive span{padding:0 9px}
     .forge-drive i{position:absolute;left:calc(50% - 26px);width:52px;height:52px;background:radial-gradient(circle at 40% 32%,#ffe5a9,#b76d3c 74%);border-radius:50%;box-shadow:0 3px 7px #080a18;pointer-events:none}
@@ -1156,18 +1161,21 @@ function runForgePrototype(){
     .forge-ui #forge-fire{right:calc(22px + min(20vw,78px));color:#9affdf;border-color:#72e9be;background:#143c44}
     #forge-fire:disabled{opacity:.52}
     .forge-result{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(88%,330px);padding:22px;background:#21253a;color:#fff0ce;border:1px solid #e5bd84;border-radius:13px;text-align:center}
-    .forge-result button{padding:9px 16px;margin-top:14px}
+    .forge-result strong{display:block;font-size:20px;margin-bottom:8px}
+    #forge-score{font-size:13px}
+    .forge-result button{padding:10px 12px;margin-top:14px}
+    #forge-next{background:#ffd291;color:#26213a;margin-left:6px}
   `;
   document.head.append(style);
   const ui=document.createElement('section');
   ui.className='forge-ui';
   ui.innerHTML=`
-    <header class="forge-summary"><div><strong>机械深渊 · 云桥遗迹</strong><span id="forge-status"></span></div><a class="forge-return" href="?level=5">返回原版第五关</a></header>
+    <header class="forge-summary"><div><strong>第五关 · 云桥遗迹</strong><span id="forge-status"></span></div></header>
     <p class="forge-hint" id="forge-hint"></p>
     <button class="forge-drive" id="forge-stick" aria-label="水平摇杆"><span>◀</span><i></i><span>▶</span></button>
     <button class="forge-action" id="forge-fire" disabled>未充能</button>
     <button class="forge-action" id="forge-jump">跳跃</button>
-    <div class="forge-result" id="forge-result" hidden role="status"><div id="forge-score"></div><button id="forge-retry">再跑一次</button></div>`;
+    <div class="forge-result" id="forge-result" hidden role="status"><strong>第五关通过</strong><div id="forge-score"></div><button id="forge-retry">再跑一次</button><button id="forge-next">前往晶窟</button></div>`;
   gameControls.append(ui);
   const label=ui.querySelector('#forge-status'),hint=ui.querySelector('#forge-hint');
   const result=ui.querySelector('#forge-result'),score=ui.querySelector('#forge-score');
@@ -1230,16 +1238,16 @@ function runForgePrototype(){
   controls(ui.querySelector('#forge-jump'),'jump');
   for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
     const value=directions[event.code];
-    if(!value||event.target.closest?.('a')||(state.done&&event.target.closest?.('#forge-retry')))return;
+    if(!value||levelMenu.open||afterStory||state.done)return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if(type==='keydown'){input.set(event.code,value);enableAudio();}
     else input.delete(event.code);
     syncJump();
-  },true);
+  },{capture:true,signal:listeners.signal});
   function clearForgeInput(){release(owner);input.clear();syncJump();state.jumpBuffer=0;}
-  addEventListener('blur',clearForgeInput);
-  document.addEventListener('visibilitychange',clearForgeInput);
+  addEventListener('blur',clearForgeInput,{signal:listeners.signal});
+  document.addEventListener('visibilitychange',clearForgeInput,{signal:listeners.signal});
 
   function resetEffects(){
     Object.assign(state,{weapon:'flame',swing:0,card:0,wings:0,feast:0,noticeTime:0});
@@ -1267,7 +1275,10 @@ function runForgePrototype(){
     barrier.visible=floorBarrier.visible=true;result.hidden=true;
     placeCheckpoint();state.shield=0;
   }
-  ui.querySelector('#forge-retry').addEventListener('click',retry);
+  ui.querySelector('#forge-retry').addEventListener('click',restartCurrentLevel);
+  ui.querySelector('#forge-next').addEventListener('click',()=>{
+    if(state.done&&!afterStory)completeLevel(5);
+  });
 
   function fall(){
     state.falls++;
@@ -1479,18 +1490,15 @@ function runForgePrototype(){
     if(state.x>=finish&&state.on){
       state.done=true;
       clearForgeInput();
-      score.textContent=`成功穿过机械深渊 · ${Math.floor(state.elapsed)} 秒 · 踩踏 ${state.stomps} 次 · 重试 ${state.falls} 次`;
+      score.textContent=`${Math.floor(state.elapsed)} 秒 · 踩踏 ${state.stomps} 次 · 重试 ${state.falls} 次`;
       result.hidden=false;
       cue('door');
     }
     return direction;
   }
-  const time=new THREE.Clock();
   let cameraX=state.x;
   const targetScale=new THREE.Vector3();
-  function frame(){
-    requestAnimationFrame(frame);
-    const dt=Math.min(time.getDelta(),.035);
+  function frame(dt){
     let direction=0;
     // Small substeps keep fast shells and platform landings from tunneling.
     for(let i=0;i<3;i++)direction=tick(dt/3)||direction;
@@ -1554,9 +1562,28 @@ function runForgePrototype(){
       state.x<26?'左右拖动摇杆 · 长按跳跃或空格，从上方踩机械兽':
       state.x<77?'长按跳得更高 · 巨型能撞碎高架裂纹门，也能沿地面前进':
       '踩停甲轮兽，靠近踢出齿轮可破门 · 蒸汽冒起前看黄色预警';
+    if(hint.hidden!==state.done)hint.hidden=state.done;
     if(hint.textContent!==message)hint.textContent=message;
     renderer.render(world,sideCamera);
   }
-  frame();
-  return {state,platforms,foes,mushrooms,caches,spinners,shots,floorBarrier,input,syncJump,tick,retry};
+  function dispose(){
+    clearForgeInput();
+    listeners.abort();
+    ui.remove();
+    style.remove();
+    document.body.classList.remove('forge-prototype');
+    document.title=previousTitle;
+    // Reparent the shared character before disposing the level's assets.
+    scene.add(hero);
+    hero.visible=true;
+    hero.scale.setScalar(1);
+    const resources=new Set([valley,...Object.values(icons)]);
+    world.traverse(object=>{
+      if(object.isMesh)resources.add(object.geometry);
+      if(object.material)resources.add(object.material);
+    });
+    for(const asset of resources)if(asset.map)resources.add(asset.map);
+    for(const asset of resources)asset.dispose();
+  }
+  return {state,platforms,foes,mushrooms,caches,spinners,shots,floorBarrier,input,syncJump,tick,retry,frame,dispose,clearForgeInput};
 }
