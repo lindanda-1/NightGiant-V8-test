@@ -11,16 +11,21 @@ function buildTempleShow(room){
     color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide
   }));
   const fx=room.show={start:0,crystals:new Set(),pivot:new THREE.Vector3(),pose:new THREE.Object3D()};
+  fx.gateTarget=new THREE.Vector3(0,2.1,room.z-13.3);fx.gateEye=new THREE.Vector3();
   const title=fx.title=document.createElement('div');
   title.id='temple-title';title.hidden=true;
   title.innerHTML='<span>深 渊 神 殿　·　守 门 者</span><strong>晶 背 兽</strong><small>轻触跳过</small>';
   document.body.append(title);
   fx.skip=()=>{
-    fx.interacted=true;fx.pan=false;
+    fx.interacted=true;
     if(!fx.intro)return;
     fx.intro=false;title.hidden=true;
     if(room.enemy.mode==='idle')room.enemy.until=performance.now()+1000;
   };
+  const skip=fx.endButton=document.createElement('button');
+  skip.id='temple-skip';skip.hidden=true;skip.textContent='跳过击败演出';
+  skip.onclick=()=>{if(fx.finale)fx.elapsed=4600;};
+  document.body.append(skip);
   window.addEventListener('pointerdown',fx.skip,true);
   window.addEventListener('keydown',fx.skip,true);
   const body=room.enemy.body;
@@ -77,7 +82,15 @@ function buildTempleShow(room){
 function templeCue(room,kind,now){
   const fx=room.show;
   fx.event=kind;fx.start=now;
-  if(kind==='death')fx.pan=!reduceHeroEffects.matches&&joyId===null&&!orbitPointers.size&&!Object.values(keys).some(Boolean);
+  if(kind==='death'){
+    resetInput();
+    fx.elapsed=0;fx.lastFrame=now;fx.finale=true;
+    fx.pan=!reduceHeroEffects.matches;
+    fx.endButton.hidden=true;
+    fx.title.innerHTML='<span>深 渊 神 殿</span><strong>晶背兽已败</strong>';
+    fx.title.hidden=false;
+    aimMarker.visible=false;
+  }
   fx.burst.material.color.setHex(kind==='death'?0xffd997:kind==='phase'?0xff488e:0xffb329);
   fx.burst.material.emissive.copy(fx.burst.material.color);
   cue('temple-'+kind);
@@ -86,8 +99,18 @@ function updateTempleShow(room,now){
   const fx=room.show,e=room.enemy,p=e.body.position;
   const reduced=reduceHeroEffects.matches;
   const t=Math.max(0,(now-fx.start)*.001);
-  if(fx.pan){
-    if(reduced||t>=3.7)fx.pan=false;
+  if(fx.finale){
+    fx.endButton.hidden=t<.65;
+    if(t>=4.6){
+      // Rejoin the gameplay clock without rewinding a skipped death or gate.
+      fx.start=fx.lastFrame-4600;
+      e.until=fx.lastFrame-1950;
+      room.gate.position.y=5.25;
+      fx.finale=false;fx.pan=false;
+      fx.title.hidden=fx.endButton.hidden=true;
+      resetInput();
+    }
+    if(reduced)fx.pan=false;
     fx.panTime=t;
   }
   const phase=e.mode==='phase',dead=e.mode==='death',weak=e.mode==='weak';
@@ -99,7 +122,7 @@ function updateTempleShow(room,now){
   fx.exit.visible=room.open;
   if(!room.model||e.mode==='loading')return;
   const dying=dead?1-THREE.MathUtils.smoothstep(t,1,1.82):1;
-  e.body.visible=!room.open;
+  e.body.visible=!dead||t<2.15;
   fx.crest.visible=rise>0&&dying>0;
   if(fx.crest.visible){
     fx.spine.getWorldPosition(fx.pivot);
@@ -122,7 +145,7 @@ function updateTempleShow(room,now){
   }
   // One reusable batch. Shell fragments arc out; the dying core travels
   // through the air to the north gate, where the exit markings light up.
-  const duration=dead?1.85:phase?2:.78;
+  const duration=dead?2.65:phase?2:.78;
   fx.burst.visible=Boolean(fx.event&&!reduced&&t<duration);
   if(!fx.burst.visible)return;
   const obj=fx.pose;
@@ -131,7 +154,7 @@ function updateTempleShow(room,now){
     const u=THREE.MathUtils.clamp((t/duration-delay)/(1-delay),0,1);
     const arc=Math.sin(Math.PI*u),r=(1.3+i%6*.29);
     if(dead){
-      const v=THREE.MathUtils.smoothstep(u,.12,1);
+      const v=THREE.MathUtils.smoothstep(u,.38,1);
       obj.position.set(p.x*(1-v)+Math.cos(a)*arc*r,1.4+v*1.9+arc*(1+i%5*.43),
         THREE.MathUtils.lerp(p.z,-13.31,v)+Math.sin(a)*arc*r);
     }else if(phase){
@@ -151,11 +174,20 @@ function frameTemple(room,eye,target){
   const fx=room.show;
   if(fx.pan){
     const t=fx.panTime??0;
-    const mix=THREE.MathUtils.smoothstep(t,.6,1.86)*(1-THREE.MathUtils.smoothstep(t,2.95,3.7));
-    // Keep the camera inside the temple even on narrow displays.
+    const p=room.enemy.body.position;
+    const focus=THREE.MathUtils.smoothstep(t,0,.42)*(1-THREE.MathUtils.smoothstep(t,3.85,4.6));
+    const gate=THREE.MathUtils.smoothstep(t,1.55,2.76);
     const v=fx.pivot;
-    target.lerp(v.set(0,2.1,room.z-13.3),mix);
-    eye.lerp(v.set(0,3.65,room.z-13.3+Math.min(15,Math.max(7,4.6/camera.aspect))),mix);
+    target.lerp(v.set(p.x,1.22,room.z+p.z).lerp(fx.gateTarget,gate),focus);
+    const a=room.enemy.body.rotation.y+.78;
+    const d=Math.max(6.7,4.1/camera.aspect);
+    v.set(p.x+Math.sin(a)*d,4.7,room.z+p.z+Math.cos(a)*d);
+    // Use an elevated view near a wall instead of looking through masonry.
+    if(Math.abs(v.x)>sliceHalfWidth-.5||Math.abs(v.z-room.z)>13){
+      v.set(p.x*.52,Math.max(8,d),room.z+p.z*.55);
+    }
+    v.lerp(fx.gateEye.set(0,3.65,room.z-13.3+Math.min(15,Math.max(7,4.6/camera.aspect))),gate);
+    eye.lerp(v,focus);
     return;
   }
   if(!fx.intro)return;
@@ -199,7 +231,7 @@ function exitCrystalback(room){
   const fx=room.show;
   window.removeEventListener('pointerdown',fx.skip,true);
   window.removeEventListener('keydown',fx.skip,true);
-  fx.title.remove();
+  fx.title.remove();fx.endButton.remove();
   fx.burst.dispose();
   progress.style.removeProperty('--boss-hp');
   progress.style.removeProperty('--boss-color');
@@ -208,6 +240,9 @@ function exitCrystalback(room){
 }
 function setBeastState(room,mode,until,clip){
   if(room.show.intro&&mode!=='idle')room.show.skip();
+  if(room.spell&&mode!=='erupt'){
+    room.spell.group.visible=false;room.spell=null;
+  }
   const enemy=room.enemy;enemy.mode=mode;enemy.until=until;
   if(mode!=='attack')room.pendingEcho=false;
   const action=room.actions?.[clip];
@@ -267,7 +302,7 @@ function enterCrystalback(restarting){
   room.dust=new THREE.Points(dust,depthMaterial(room,new THREE.PointsMaterial({color:0x9dbfff,size:.051,transparent:true,opacity:.75,depthWrite:false})));
   room.group.add(room.dust,new THREE.HemisphereLight(0xc2d7ff,0x54446c,1.1));
   const key=new THREE.DirectionalLight(0xb3dbff,1.35);key.position.set(-5,9,4);room.group.add(key,key.target);
-  buildTempleShow(room);
+  buildTempleShow(room);buildTempleSpells(room);
   function load(name,attach){
     new window.NightGiantLoader.GLTFLoader().load('stage-a/assets/'+name+'.glb',g=>{
       if(deepRoom!==room||!room.acceptAssets){freeSliceTrees([g.scene]);return;}
@@ -307,15 +342,115 @@ function enterCrystalback(restarting){
     });
   });
 }
+// The same local coordinates drive the floor telegraph and the damage check.
+const templePatterns=[['charge','cross','charge','prison'],['pulse','cross','prison','charge']];
+const templeReach={pulse:3.65,charge:5.45,cross:9,prison:7.4};
+const templeSpellSize={crossWidth:1.35,crossReach:9,inner:3.15,outer:9.4};
+function buildTempleSpells(room){
+  const {crossWidth:w,crossReach:r,inner,outer}=templeSpellSize;
+  const spells=room.spells={};
+  for(const kind of ['cross','prison']){
+    const cross=kind==='cross',color=cross?0xf550f5:0x36cfff;
+    const group=new THREE.Group(),spikes=new THREE.Group();
+    room.group.add(group);group.add(spikes);
+    group.visible=false;
+    const fill=depthMaterial(room,new THREE.MeshBasicMaterial({
+      color,transparent:true,opacity:.33,depthWrite:false,side:THREE.DoubleSide
+    }));
+    const glow=depthMaterial(room,new THREE.MeshBasicMaterial({color:cross?0xffc0fa:0xc1ffff}));
+    const stone=depthMaterial(room,new THREE.MeshStandardMaterial({
+      color,emissive:color,emissiveIntensity:.42,flatShading:true,roughness:.25,metalness:.33
+    }));
+    const disk=(a,b,material)=>{
+      const circle=new THREE.Mesh(new THREE.RingGeometry(a,b,72),material);
+      circle.rotation.x=-Math.PI/2;circle.position.y=.025;group.add(circle);
+    };
+    const spike=(x,z,h)=>{
+      const shape=new THREE.Mesh(new THREE.OctahedronGeometry(1),stone);
+      shape.scale.set(.42,h,.42);shape.position.set(x,0,z);spikes.add(shape);
+      const tip=new THREE.Mesh(new THREE.OctahedronGeometry(.14),glow);
+      tip.position.set(x,h*.91,z);tip.scale.y=2.3;spikes.add(tip);
+    };
+    if(cross){
+      for(const sign of [-1,1]){
+        depthBox(group,w*2,.016,r-w,0,0,sign*(r+w)/2,fill);
+        depthBox(group,2*r,.03,.07,0,.028,sign*w,glow);
+        depthBox(group,.07,.03,2*r,sign*w,.028,0,glow);
+      }
+      depthBox(group,2*r,.016,w*2,0,0,0,fill);
+      for(let i=-8;i<=8;i++){
+        spike(i,0,i%2?2.4:3.5);
+        if(i)spike(0,i,i%2?2.4:3.5);
+      }
+    }else{
+      disk(inner,outer,fill);disk(inner,inner+.11,glow);disk(outer-.09,outer,glow);
+      for(let i=0;i<48;i++){
+        const a=i*Math.PI/24;
+        for(const radius of [inner+.47,outer-.5])
+          spike(Math.cos(a)*radius,Math.sin(a)*radius,i%2?1.8:2.9);
+      }
+    }
+    mergeByMaterial(spikes,false,false);mergeByMaterial(group,false,false);
+    const timer=new THREE.Mesh(new THREE.RingGeometry(.97,1,48),glow);
+    timer.position.y=.065;timer.rotation.x=-Math.PI/2;group.add(timer);
+    spells[kind]={group,spikes,fill,timer};
+  }
+}
+function castTempleSpell(room,kind,now){
+  const e=room.enemy,p=e.body.position,s=room.spells[kind],cross=kind==='cross';
+  const duration=(cross?1360:1560)-(room.phase===2?180:0);
+  setBeastState(room,'cast',now+duration,'Windup');
+  room.spell=s;s.kind=kind;s.duration=duration;
+  s.group.position.set(cross?hero.position.x:p.x,.095,cross?hero.position.z-room.z:p.z);
+  s.group.rotation.y=cross&&room.phase===2?Math.PI/4:0;
+  s.group.visible=s.timer.visible=true;s.spikes.visible=false;
+  s.fill.opacity=.28;
+  s.timer.scale.setScalar(cross?2.5:templeSpellSize.outer);
+  tip.textContent=cross?'裂晶十字 · 避开两道紫色光带！':'冰棘囚笼 · 冲进内圈，或撤出蓝色环带！';
+  cue('warn-'+kind);
+}
+function updateTempleSpell(room,now){
+  const e=room.enemy,s=room.spell;
+  const {crossWidth:w,crossReach:r,inner,outer}=templeSpellSize;
+  const cross=s.kind==='cross';
+  if(e.mode==='cast'){
+    const left=THREE.MathUtils.clamp((e.until-now)/s.duration,0,1);
+    s.timer.scale.setScalar(cross?2.5*left:inner+(outer-inner)*left);
+    s.fill.opacity=.28+.22*(1-left);
+    if(left>0)return;
+    setBeastState(room,'erupt',now+540,'Attack');
+    s.timer.visible=false;s.spikes.visible=true;
+    const dx=hero.position.x-s.group.position.x,dz=hero.position.z-room.z-s.group.position.z;
+    const a=s.group.rotation.y;
+    const x=Math.abs(dx*Math.cos(a)-dz*Math.sin(a)),z=Math.abs(dx*Math.sin(a)+dz*Math.cos(a));
+    const d=Math.hypot(dx,dz);
+    const hit=cross?Math.min(x,z)<=w&&Math.max(x,z)<=r:d>=inner&&d<=outer;
+    if(hit)nestAttack(now,false);
+    cue(cross?'crystal':'impact');
+  }
+  const u=THREE.MathUtils.clamp(1-(e.until-now)/540,0,1);
+  s.spikes.scale.y=reduceHeroEffects.matches ? .7 : Math.max(.12,Math.sin(Math.PI*Math.sqrt(u)));
+  s.fill.opacity=.46*(1-u);
+}
+
 function strikeCrystalback(damage,now,stun,shove,feedback){
   const room=deepRoom,e=room.enemy;
   if(!e.hp||e.mode==='loading'||e.mode==='phase')return;
-  const exposed=e.mode==='weak'&&!shove;
+  if(shove||feedback==='slam'){
+    // The third skill is control-only in the temple, including on a weak core.
+    if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
+    if(e.mode!=='weak'){
+      setBeastState(room,'stagger',now+1000,'Stagger');
+      tip.textContent='震地打断 · 等待金色晶核暴露，再用暗焰！';
+    }
+    return;
+  }
+  const exposed=e.mode==='weak';
   if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
   e.hp=Math.max(0,e.hp-damage*(exposed?3:1));
   if(!e.hp){
     templeCue(room,'death',now);
-    setBeastState(room,'death',now+1850,'Death');
+    setBeastState(room,'death',now+2650,'Death');
     tip.textContent='晶核熄灭 · 星光正在解开北门封印。';
   }
   else if(e.hp<=5&&room.phase===1){
@@ -325,8 +460,7 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     tip.textContent='绯晶觉醒 · 震波会再次扩散，留意粉色余响。';
   }
   else if(exposed)templeCue(room,'break',now);
-  else if(shove)setBeastState(room,'stagger',now+1000,'Stagger');
-  else if(!['weak','warn','echo','attack'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
+  else if(!['weak','warn','echo','attack','cast','erupt'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
   crystalStatus(room);
 }
 function atSliceAltar(x,z,r){return Math.abs(Math.abs(x)-4.9*templeWidthFactor)<1.25*templeWidthFactor+r&&Math.abs(z+12.69)<.825+r;}
@@ -336,6 +470,13 @@ function crystalAttackEffect(room,now,radius=4.05){
 }
 function updateCrystalback(dt,now){
   const room=deepRoom;
+  const fx=room.show;
+  if(fx.finale){
+    // A suspended tab or a missed frame must not swallow the whole finale.
+    fx.elapsed+=Math.min(100,Math.max(0,now-fx.lastFrame));
+    fx.lastFrame=now;
+    now=fx.start+fx.elapsed;
+  }
   advanceCrystalback(dt,now);
   if(deepRoom===room)updateTempleShow(room,now);
 }
@@ -348,7 +489,7 @@ function advanceCrystalback(dt,now){
   }
   room.mixer?.update(dt);
   if(room.model){
-    const winding=e.mode==='warn'||e.mode==='echo';
+    const winding=e.mode==='warn'||e.mode==='echo'||e.mode==='cast';
     const tilt=winding?(room.pulse?-.13:.16):0;
     const roll=e.mode==='echo'?.13:0;
     const blend=1-Math.exp(-dt*9);
@@ -378,6 +519,10 @@ function advanceCrystalback(dt,now){
   }
   switch(e.mode){
     case 'loading':return;
+    case 'cast':case 'erupt':
+      updateTempleSpell(room,now);
+      if(e.mode==='erupt'&&now>=e.until)expose();
+      return;
     case 'death':if(now>=e.until){room.open=true;cue('door');tip.textContent='沿金色路标穿过北门。';crystalStatus(room);}return;
     case 'warn':
       paintDepthWarning(room,room.pulse?'pulse':'charge',now);
@@ -420,10 +565,12 @@ function advanceCrystalback(dt,now){
       setBeastState(room,'move',now+580,'Move');break;
   }
   if(d>.001)e.body.rotation.y=Math.atan2(x,z);
-  room.pulse=room.phase===2&&room.turn%2===0;
-  if(d>(room.pulse?3.65:5.45)){walk(x/d*1.78*dt,z/d*1.78*dt);return;}
+  const move=templePatterns[room.phase-1][room.turn%4];
+  room.pulse=move==='pulse';
+  if(d>templeReach[move]){walk(x/d*1.78*dt,z/d*1.78*dt);return;}
   if(now<e.until)return;
   room.turn++;e.contact=false;e.vx=x/(d||1);e.vz=z/(d||1);
+  if(move==='cross'||move==='prison'){castTempleSpell(room,move,now);return;}
   room.line.rotation.y=e.body.rotation.y;room.line.position.set(p.x+3.5*e.vx,.074,p.z+3.5*e.vz);
   room.ring.position.set(p.x,.074,p.z);
   tip.textContent=room.pulse?'震波蓄力 · 跳过贴地震波、退出橙环或震地打断':'冲撞蓄力 · 横移后反击，或用石甲挡停冲撞';
