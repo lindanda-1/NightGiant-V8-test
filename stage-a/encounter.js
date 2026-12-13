@@ -70,7 +70,7 @@ function enterCrystalback(){
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.position.z=-3.8;room.group.add(actor);
   room.enemy={body:actor,hp:10,mode:'loading'};room.grace=performance.now()+1400;
-  heroHp=5;refreshHealth();hero.position.set(0,0,room.z+5.7);
+  heroHp=hpMax;refreshHealth();hero.position.set(0,0,room.z+5.7);
   skills.style.display='';aimMarker.visible=true;tip.textContent='正在载入深渊神殿与晶背兽…';crystalStatus(room);
   const warning=depthMaterial(room,new THREE.MeshBasicMaterial({color:0xffae52,side:THREE.DoubleSide,transparent:true,opacity:.65,depthWrite:false}));
   room.warningMaterial=warning;

@@ -2,7 +2,7 @@
 // are owned by the room and released whenever the lifecycle leaves it.
 const deepCenters={5:-130,6:-164,7:-198,8:-232};
 let deepRoom=null;
-const nestCombat={hp:5,damage:1,slamRange:3.75,slamStun:1800,flameStun:530,flameRange:7.15};
+const nestCombat={damage:1,slamRange:3.75,slamStun:1800,flameStun:530,flameRange:7.15};
 
 function onDepthAction(){
   if(!deepRoom||finished||afterStory||deepRoom.fall||!grounded) return;
@@ -988,7 +988,7 @@ function buildNestTerrain(room){
   }
 }
 
-const attackColors={charge:0xffa05c,sweep:0xff705c,pulse:0xffd65f,shards:0xc9a7ff,echo:0xffa4de};
+const attackColors={magma:0xff402b,charge:0xffa05c,sweep:0xff705c,pulse:0xffd65f,shards:0xc9a7ff,echo:0xffa4de};
 function paintDepthWarning(room,attack,now){
   const material=room.warningMaterial;
   material.color.setHex(attackColors[attack]);
@@ -1012,6 +1012,105 @@ function showCounterWindow(room,active){
     marker.position.set(p.x,.085,p.z);
   }
 }
+const nestRadius={pillar:.82,pulse:8.1,shards:4.98,magma:10};
+function nearNestPillar(room,x,z,r){
+  return room.pillars.some(p=>Math.hypot(x-p.x,z-p.z)<nestRadius.pillar+r);
+}
+function buildNestHazards(room){
+  const {group,trim}=room;
+  const own=m=>depthMaterial(room,m);
+  const crystal=own(new THREE.MeshStandardMaterial({
+    color:0x5de2ff,emissive:0x09588c,metalness:.34,roughness:.19,flatShading:true
+  }));
+  const shine=own(new THREE.MeshBasicMaterial({color:0xc2ffff}));
+  // One per sector, leaving both the spawn and the centre-to-gate path clear.
+  const offset=Math.random()<.5?0:Math.PI;
+  room.pillars=[];
+  for(let i=0;i<3;i++){
+    const a=offset+i*Math.PI*2/3+(Math.random()-.5)*.44,r=4.8+Math.random()*1.6;
+    const x=r*Math.cos(a),z=r*Math.sin(a);
+    room.pillars.push({x,z});
+    const place=(geometry,material,y)=>{
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.position.set(x,y,z);room.decor.add(mesh);return mesh;
+    };
+    place(new THREE.CylinderGeometry(.81,.89,.36,8),trim,.18);
+    place(new THREE.CylinderGeometry(.57,.74,2.65,7),crystal,1.67);
+    place(new THREE.ConeGeometry(.57,.94,7),crystal,3.46);
+    for(const y of [.38,2.85,3]){
+      place(new THREE.TorusGeometry(y<1?.78:.6,.045,5,28),shine,y).rotation.x=Math.PI/2;
+    }
+    for(let j=0;j<6;j++){
+      const angle=j*Math.PI/3;
+      const shard=place(new THREE.OctahedronGeometry(.22),j%2?crystal:shine,.77);
+      shard.position.x+=.64*Math.cos(angle);shard.position.z+=.64*Math.sin(angle);
+      shard.scale.y=2.7;shard.rotation.z=.21*Math.cos(angle);
+    }
+  }
+  // Draw the dizzy face once, independent of system emoji fonts.
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffce40';ctx.strokeStyle='#452141';ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(96,106,68,0,Math.PI*2);ctx.fill();ctx.stroke();
+  for(const x of [68,124]){
+    ctx.beginPath();
+    for(let i=0;i<=64;i++){
+      const a=i*.19;ctx.lineTo(x+Math.cos(a)*i*.32,93+Math.sin(a)*i*.32);
+    }
+    ctx.lineWidth=5;ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(70,140);ctx.bezierCurveTo(83,110,103,161,123,132);ctx.stroke();
+  for(const [x,y] of [[30,49],[95,22],[161,49]]){
+    ctx.beginPath();
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5-Math.PI/2,r=i%2?9:21;
+      ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
+    }
+    ctx.closePath();ctx.fillStyle='#fff29b';ctx.fill();ctx.stroke();
+  }
+  const face=new THREE.CanvasTexture(canvas);face.colorSpace=THREE.SRGBColorSpace;
+  room.maps.push(face);
+  const dizzy=room.dizzy=new THREE.Sprite(own(new THREE.SpriteMaterial({
+    map:face,depthTest:false,depthWrite:false,transparent:true
+  })));
+  // Sprite normally shares its quad with markers in the other rooms.
+  dizzy.geometry=dizzy.geometry.clone();
+  dizzy.scale.set(2.1,2.1,1);dizzy.renderOrder=8;dizzy.visible=false;group.add(dizzy);
+
+  const pool=room.lava=new THREE.Mesh(new THREE.CircleGeometry(nestRadius.magma,80),own(new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{time:{value:0},erupted:{value:0}},
+    vertexShader:`varying vec2 p;
+      void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 p;uniform float time,erupted;
+      void main(){
+        float r=length(p)/${nestRadius.magma.toFixed(1)};
+        float f=sin(2.4*p.x+sin(p.y*2.+time))+cos(2.8*p.y+sin(p.x-time));
+        float veins=pow(max(0.,1.-abs(f)),3.);
+        float rim=smoothstep(.972,.99,r);
+        float heat=max(veins*erupted,rim);
+        vec3 color=mix(vec3(.67,.008,.008),vec3(1.,.45,.035),heat);
+        gl_FragColor=vec4(color,max(rim,.26+.5*erupted));
+        #include <colorspace_fragment>
+      }`
+  })));
+  pool.rotation.x=-Math.PI/2;pool.visible=false;group.add(pool);
+  room.lavaTick=0;
+}
+
+function updateNestLava(room,now){
+  if(!room.lavaTick)return;
+  // Ticks fall at 1, 2, 3, 4 and 5 seconds, independent of rendering speed.
+  while(room.lavaTick<=5&&now>=room.lavaStart+room.lavaTick*1000&&!finished){
+    const p=room.lava.position;
+    room.lavaTick++;
+    if(Math.hypot(hero.position.x-p.x,hero.position.z-room.z-p.z)<nestRadius.magma)
+      nestAttack(now,false,true);
+  }
+  if(room.lavaTick>5||finished){
+    room.lava.visible=false;room.lavaTick=0;
+  }
+}
+
 function buildNestSignals(room){
   const own=m=>depthMaterial(room,m);
   const shade=own(new THREE.MeshBasicMaterial({color:0x0a0615,transparent:true,opacity:.45,depthWrite:false}));
@@ -1069,19 +1168,25 @@ function updateNestSignals(room,dt,now){
   heroShade.scale.setScalar(1-.14*hero.position.y);
   beastShade.visible=enemy.hp>0;
   beastShade.position.set(p.x,.02,p.z);
+  room.dizzy.visible=enemy.hp>0&&enemy.kind==='ram'&&enemy.mode==='stun'&&now<enemy.until;
+  if(room.dizzy.visible){
+    room.dizzy.position.set(p.x,4.35,p.z);
+    room.dizzy.material.rotation=reduceHeroEffects.matches?0:.18*Math.sin(now*.012);
+  }
+  if(room.lava.visible&&!reduceHeroEffects.matches)room.lava.material.uniforms.time.value+=dt*1.8;
   const warning=enemy.hp>0&&enemy.mode==='warn';
   room.arrows.visible=warning&&enemy.attack==='charge';
-  room.attackClock.visible=warning&&(enemy.attack==='pulse'||enemy.attack==='shards');
+  room.attackClock.visible=warning&&['pulse','shards','magma'].includes(enemy.attack);
   if(!warning)return;
-  const remaining=THREE.MathUtils.clamp((enemy.until-now)/(enemy.kind==='ram'?800:1070),0,1);
+  const remaining=THREE.MathUtils.clamp((enemy.until-now)/enemy.windup,0,1);
   if(room.arrows.visible){
     room.arrows.position.copy(p);room.arrows.rotation.y=enemy.body.rotation.y;
     room.arrows.scale.z=.55+.45*(1-remaining);
   }
   if(room.attackClock.visible){
-    const area=enemy.attack==='pulse'?room.ring:room.zone;
+    const area=enemy.attack==='pulse'?room.ring:enemy.attack==='magma'?room.lava:room.zone;
     room.attackClock.position.set(area.position.x,.108,area.position.z);
-    room.attackClock.scale.setScalar((enemy.attack==='pulse'?4.05:2.49)*remaining);
+    room.attackClock.scale.setScalar(nestRadius[enemy.attack]*remaining);
   }
 }
 function enterNestRoom(){
@@ -1090,20 +1195,21 @@ function enterNestRoom(){
   room.bounds={halfWidth:16.3,gate:-19.05,near:17.8};
   buildNestTerrain(room);
   buildNestSignals(room);
+  buildNestHazards(room);
   scene.fog=new THREE.Fog(0x281b38,20,50);
   room.gate=depthGate(room,room.bounds.gate);
   const warningMaterial=depthMaterial(room,new THREE.MeshBasicMaterial({
     color:0xff794e,transparent:true,opacity:.48,depthWrite:false,toneMapped:false
   }));
   room.line=depthBox(group,2.76,.025,6.5,0,.066,0,warningMaterial);
-  room.ring=new THREE.Mesh(new THREE.RingGeometry(3.90,4.07,44),warningMaterial);
+  room.ring=new THREE.Mesh(new THREE.RingGeometry(nestRadius.pulse-.21,nestRadius.pulse,64),warningMaterial);
   room.ring.rotation.x=-Math.PI/2;
   room.ring.position.y=.045;
   group.add(room.ring);
   room.line.visible=room.ring.visible=false;
   room.warningMaterial=warningMaterial;
   addCounterMarker(room);
-  room.zone=new THREE.Mesh(new THREE.RingGeometry(2.26,2.49,36),warningMaterial);
+  room.zone=new THREE.Mesh(new THREE.RingGeometry(nestRadius.shards-.22,nestRadius.shards,56),warningMaterial);
   room.zone.rotation.x=-Math.PI/2;
   room.zone.visible=false;
   group.add(room.zone);
@@ -1118,7 +1224,7 @@ function enterNestRoom(){
     {kind:'pulse',body:nestEnemy(room,'pulse'),hp:4}];
   room.enemies[1].body.visible=false;
   room.grace=performance.now()+1300;
-  heroHp=nestCombat.hp;
+  heroHp=hpMax;
   refreshHealth();
   hero.position.set(0,0,room.z+9.8);
   skills.style.display='';
@@ -1138,16 +1244,16 @@ function beginNestPhase(phase,now){
   else beast.body.position.set(phase?1.8:0,0,phase?-6:-2);
   room.spawn.visible=false;
   beast.body.visible=true;
-  beast.mode='pursue';beast.until=now+1100;beast.slide=0;beast.turn=0;
-  tip.textContent=phase?'棱晶猎兽会释放贴地震波，并在你的脚下标记落晶。跳过震波，离开落晶标记。':
-    '横移躲冲撞，引它撞壁后反击。角扫时绕后或用石甲。';
+  beast.windup=phase?1070:800;beast.mode='pursue';beast.until=now+1100;beast.slide=0;beast.turn=0;
+  tip.textContent=phase?'跳黄环、逃紫圈。红色岩浆蓄力时靠近猎兽用震地打断。':
+    '岩角兽免疫攻击！引它撞蓝晶柱，出现晕脸时用暗焰。';
   showNestStatus();
 }
 function showNestStatus(){
   if(deepRoom.slice)return crystalStatus(deepRoom);
   const room=deepRoom;
   progress.textContent=room.open?'第 7 / 10 关 · 两重守卫已击退 · 穿过石门':
-    '第 7 / 10 关 · 守关 '+(room.phase+1)+' / 2 · 守卫 '+room.enemy.hp+' · 生命 '+heroHp+' / 5';
+    '第 7 / 10 关 · 守关 '+(room.phase+1)+' / 2 · 守卫 '+room.enemy.hp+' · 生命 '+heroHp+' / '+hpMax;
 }
 function moveNest(dx,dz){
   const room=deepRoom,p=hero.position,enemy=room.enemy;
@@ -1155,7 +1261,7 @@ function moveNest(dx,dz){
   const x=THREE.MathUtils.clamp(p.x+dx,-halfWidth,halfWidth);
   const z=THREE.MathUtils.clamp(p.z-room.z+dz,gate-.25,near);
   if(z<gate+1.45&&(!room.open||room.gate.position.y<=4.2||Math.abs(x)>1.16)) return 0;
-  const allowed=(a,b)=>(room.slice?!atSliceAltar(a,b,.4):nestInside(a,b,.43))&&(!enemy.hp||
+  const allowed=(a,b)=>(room.slice?!atSliceAltar(a,b,.4):nestInside(a,b,.43)&&!nearNestPillar(room,a,b,.43))&&(!enemy.hp||
     Math.hypot(a-enemy.body.position.x,b-enemy.body.position.z)>=
     Math.min(1.36,Math.hypot(p.x-enemy.body.position.x,p.z-room.z-enemy.body.position.z))-1e-6);
   const beforeX=p.x,beforeZ=p.z;
@@ -1171,20 +1277,39 @@ function moveNestEnemy(enemy,dx,dz){
   const {halfWidth,gate,near}=deepRoom.bounds;
   const x=THREE.MathUtils.clamp(p.x+dx,-halfWidth+.63,halfWidth-.63);
   const z=THREE.MathUtils.clamp(p.z+dz,gate+1.8,near-1.35);
-  if(deepRoom.slice||nestInside(x,z,.88))p.set(x,0,z);
-  else if(nestInside(x,p.z,.88))p.x=x;
-  else if(nestInside(p.x,z,.88))p.z=z;
+  const clear=(a,b)=>nestInside(a,b,.88)&&!nearNestPillar(deepRoom,a,b,.88);
+  if(deepRoom.slice||clear(x,z))p.set(x,0,z);
+  else if(clear(x,p.z))p.x=x;
+  else if(clear(p.x,z))p.z=z;
+  else if(enemy.mode==='pursue'){
+    // Slide tangentially when pursuit points directly into a pillar.
+    if(clear(p.x-dz,p.z+dx))p.set(p.x-dz,0,p.z+dx);
+    else if(clear(p.x+dz,p.z-dx))p.set(p.x+dz,0,p.z-dx);
+  }
 }
 function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame'){
   if(deepRoom.slice)return strikeCrystalback(damage,now,stun,shove,feedback);
   const room=deepRoom,enemy=room.enemy;
   if(!enemy.hp) return;
+  const ram=enemy.kind==='ram';
+  if(ram&&(feedback!=='flame'||enemy.mode!=='stun'||now>=enemy.until)){
+    if(feedback)toast('引它撞蓝晶柱，晕脸出现时用暗焰！');
+    return;
+  }
   if(feedback)combatContact(feedback,enemy.body.position.x,room.z+enemy.body.position.z,now);
   enemy.hp=Math.max(0,enemy.hp-damage);
-  enemy.mode='stun';enemy.until=now+stun;
+  // A flame hit never shortens or renews the pillar's two-second window.
+  const casting=enemy.mode==='warn'&&enemy.attack==='magma';
+  if(casting&&enemy.hp&&!shove){showNestStatus();return;}
+  if(casting){
+    room.lava.visible=false;
+    if(enemy.hp)toast('地核岩浆已打断！');
+  }
+  if(!ram){enemy.mode='stun';enemy.until=now+stun;}
   room.arrows.visible=room.attackClock.visible=false;
   room.line.visible=room.ring.visible=room.zone.visible=room.sweep.visible=false;
   if(!enemy.hp){
+    room.dizzy.visible=room.lava.visible=false;room.lavaTick=0;
     enemy.body.visible=room.beastShade.visible=false;
     showCounterWindow(room,false);
     enemy.slide=0;
@@ -1192,9 +1317,15 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
     if(room.phase===0){
       room.nextPhase=now+1250;
       // Aim back through the centre, keeping the arrival within sight from the rim.
-      const x=hero.position.x,z=hero.position.z-room.z,r=Math.hypot(x,z);
-      if(r<.5)room.spawn.position.set(0,.09,z>0?-8:8);
-      else room.spawn.position.set(x*(1-8.1/r),.09,z*(1-8.1/r));
+      const x=hero.position.x,z=hero.position.z-room.z;
+      const inward=Math.atan2(-z,-x);
+      for(let i=0;i<16;i++){
+        const a=inward+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8;
+        const sx=x+8.1*Math.cos(a),sz=z+8.1*Math.sin(a);
+        if(nestInside(sx,sz,1.6)&&!nearNestPillar(room,sx,sz,1.5)){
+          room.spawn.position.set(sx,.09,sz);break;
+        }
+      }
       room.spawn.visible=true;
       toast('岩角兽已退，棱晶猎兽正在苏醒。');
     }else{
@@ -1226,7 +1357,7 @@ function useNestSkill(type,now){
     hitNestEnemy(nestCombat.damage,now,nestCombat.flameStun);
   }
 }
-function nestAttack(now,contact){
+function nestAttack(now,contact,lava=false){
   const room=deepRoom;
   if(now<shieldUntil&&wardCharges>0){
     if(--wardCharges===0)shieldUntil=0;
@@ -1236,11 +1367,11 @@ function nestAttack(now,contact){
     cue('impact');
     return true;
   }
-  if(now<room.grace) return;
+  if(!lava&&now<room.grace) return;
   damageHero(now);
   showNestStatus();
   cue('impact');
-  room.grace=now+1000;
+  if(!lava)room.grace=now+1000;
   if(!heroHp)failLevel(stage);
 }
 function nestSweepEffect(x,z,yaw,now){
@@ -1259,6 +1390,7 @@ function nestSweepEffect(x,z,yaw,now){
 function nestShardEffect(x,z,now){
   const group=new THREE.Group();
   group.position.set(x,.14,z);
+  group.scale.set(2,1,2);
   const burst=visual(new THREE.RingGeometry(2.06,2.53,32),0xa3efff);
   burst.rotation.x=-Math.PI/2;
   group.add(burst);
@@ -1282,7 +1414,8 @@ function nestShardEffect(x,z,now){
 
 function updateNestRoom(dt,now){
   if(deepRoom.slice)return updateCrystalback(dt,now);
-  advanceNestCombat(dt,now);
+  updateNestLava(deepRoom,now);
+  if(!finished)advanceNestCombat(dt,now);
   if(stage===7)updateNestSignals(deepRoom,dt,now);
 }
 function advanceNestCombat(dt,now){
@@ -1303,17 +1436,17 @@ function advanceNestCombat(dt,now){
     moveNestEnemy(enemy,enemy.kx*travel,enemy.kz*travel);
     enemy.slide=next;
   }
-  const counter=enemy.mode==='recover'||enemy.mode==='stun';
+  const counter=enemy.mode==='stun'||(enemy.kind!=='ram'&&enemy.mode==='recover');
   showCounterWindow(room,counter);
   if(counter&&!room.wasCounter){
-    tip.textContent='青绿圈 · 守卫收招，趁机反击';
+    tip.textContent=enemy.kind==='ram'?'眩晕 2 秒 · 对准岩角兽释放暗焰冲击！':'青绿圈 · 守卫收招，趁机反击';
     cue('counter');
   }
   room.wasCounter=counter;
   const armor=enemy.body.children[0];
   armor.position.y=enemy.mode==='charge'?.11*Math.sin(now*.038):.035*Math.sin(now*.013);
   const warning=enemy.mode==='warn';
-  const tension=warning?THREE.MathUtils.clamp(1-(enemy.until-now)/(enemy.kind==='ram'?800:1070),0,1):0;
+  const tension=warning?THREE.MathUtils.clamp(1-(enemy.until-now)/enemy.windup,0,1):0;
   armor.rotation.x=warning?(.08+.18*tension)*(enemy.attack==='pulse'||enemy.attack==='shards'?-1:1):enemy.mode==='charge'?-.12:0;
   armor.rotation.z=warning&&enemy.attack==='sweep'?-.28*tension:0;
   if(warning&&enemy.attack==='pulse')armor.position.y+=.24*tension;
@@ -1323,17 +1456,22 @@ function advanceNestCombat(dt,now){
       enemy.mode='pursue';enemy.until=now+775;
       showCounterWindow(room,false);
       room.wasCounter=false;
-      tip.textContent='留意守卫蓄力 · 直线横移、扇面绕后、贴地震波起跳';
+      tip.textContent=enemy.kind==='ram'?'引它撞蓝晶柱，晕脸出现时用暗焰！':'跳黄环、逃紫圈，震地打断岩浆。';
     }
   }else if(enemy.mode==='warn'){
     paintDepthWarning(room,enemy.attack??(enemy.kind==='ram'?'charge':'pulse'),now);
     if(now>=enemy.until){
       room.line.visible=room.ring.visible=false;
       room.zone.visible=room.sweep.visible=false;
-      if(enemy.attack==='shards'){
+      if(enemy.attack==='magma'){
+        enemy.mode='recover';enemy.until=now+1120;
+        room.lavaStart=now;room.lavaTick=1;
+        room.lava.material.uniforms.erupted.value=1;
+        cue('impact');toast('地核岩浆 · 快离开红区！');
+      }else if(enemy.attack==='shards'){
         enemy.mode='recover';enemy.until=now+1120;
         nestShardEffect(room.zone.position.x,room.z+room.zone.position.z,now);
-        if(Math.hypot(hero.position.x-room.zone.position.x,hero.position.z-room.z-room.zone.position.z)<2.49)nestAttack(now,false);
+        if(Math.hypot(hero.position.x-room.zone.position.x,hero.position.z-room.z-room.zone.position.z)<nestRadius.shards)nestAttack(now,false);
       }else if(enemy.attack==='sweep'){
         enemy.mode='recover';enemy.until=now+1250;
         nestSweepEffect(p.x,room.z+p.z,enemy.body.rotation.y,now);
@@ -1343,33 +1481,42 @@ function advanceNestCombat(dt,now){
         monsterRelease(false,p.x,room.z+p.z,Math.atan2(enemy.vx,enemy.vz),now);
       }else{
         enemy.mode='recover';enemy.until=now+1150;
-        monsterRelease(true,p.x,room.z+p.z,0,now);
-        if(range<4.05&&hero.position.y<shockwaveHeight)nestAttack(now,false);
+        monsterRelease(true,p.x,room.z+p.z,0,now,nestRadius.pulse);
+        if(range<nestRadius.pulse&&hero.position.y<shockwaveHeight)nestAttack(now,false);
       }
     }
   }else if(enemy.mode==='charge'){
     const dx=enemy.vx*9.8*dt,dz=enemy.vz*9.8*dt;
-    const impact=!nestInside(p.x+dx,p.z+dz,.88);
-    moveNestEnemy(enemy,dx,dz);
+    if(nearNestPillar(room,p.x+dx,p.z+dz,.88)){
+      enemy.mode='stun';enemy.until=now+2000;
+      showCounterWindow(room,true);
+      combatContact('slam',p.x,room.z+p.z,now);cue('impact');
+      toast('撞柱眩晕！快用暗焰！');
+      return;
+    }
+    const wall=!nestInside(p.x+dx,p.z+dz,.88);
+    if(!wall)moveNestEnemy(enemy,dx,dz);
     const reached=Math.hypot(hero.position.x-p.x,hero.position.z-room.z-p.z)<1.38;
-    if(impact&&!reached){
-      enemy.mode='stun';enemy.until=now+2100;
-      combatContact('slam',p.x,room.z+p.z,now);
-      cue('impact');
-      toast('岩角兽撞壁！趁眩晕反击。');
-    }else if(reached||now>=enemy.until){
+    if(wall||reached||now>=enemy.until){
       enemy.mode='recover';enemy.until=now+1200;
       if(reached)nestAttack(now,true);
     }
   }else if(range>.001){
-    const trigger=enemy.kind==='ram'?5.55:enemy.turn%2?6.8:3.9;
+    const spell=['pulse','shards','magma'][enemy.turn%3];
+    const trigger=enemy.kind==='ram'?5.55:spell==='pulse'?7.8:spell==='shards'?6.8:3.6;
     enemy.body.rotation.y=Math.atan2(x,z);
     if(range>trigger)moveNestEnemy(enemy,x/range*1.92*dt,z/range*1.92*dt);
     else if(now>=enemy.until){
       enemy.vx=x/range;enemy.vz=z/range;
-      enemy.attack=enemy.kind==='ram'?(range<2.65&&enemy.turn%2?'sweep':'charge'):(enemy.turn%2?'shards':'pulse');
+      enemy.attack=enemy.kind==='ram'?(range<2.65&&enemy.turn%2?'sweep':'charge'):spell;
       enemy.turn++;
-      enemy.mode='warn';enemy.until=now+(enemy.kind==='ram'?800:1070);
+      enemy.windup=enemy.kind==='ram'?800:spell==='magma'?1500:1070;
+      enemy.mode='warn';enemy.until=now+enemy.windup;
+      if(enemy.attack==='magma'){
+        room.lava.position.set(hero.position.x,.054,hero.position.z-room.z);
+        room.lava.material.uniforms.erupted.value=0;
+        room.lava.visible=true;
+      }
       room.line.rotation.y=enemy.body.rotation.y;
       room.line.position.set(p.x+enemy.vx*3.25,.066,p.z+enemy.vz*3.25);
       room.ring.position.set(p.x,.045,p.z);
@@ -1380,7 +1527,8 @@ function advanceNestCombat(dt,now){
       if(enemy.attack==='shards')room.zone.position.set(hero.position.x,.056,hero.position.z-room.z);
       if(enemy.attack==='sweep'){room.sweep.position.set(p.x,.061,p.z);room.sweep.rotation.y=enemy.body.rotation.y;}
       tip.textContent={
-        charge:'岩角兽 · 沿直线冲撞，横移闪避。',
+        charge:'对准蓝晶柱引它冲撞，横移闪避。',
+        magma:'地核岩浆 · 1.5 秒内靠近猎兽用震地打断！',
         sweep:'岩角兽 · 橙色扇面即将横扫，退开或绕到身后。',
         pulse:'棱晶猎兽 · 贴地震波，起跳或撤离圆环。',
         shards:'棱晶猎兽 · 落晶已锁定，马上离开圆环。'
