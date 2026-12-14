@@ -1,6 +1,6 @@
 // The deeper rooms share an on-demand scene. Its geometry and materials
 // are owned by the room and released whenever the lifecycle leaves it.
-const deepCenters={5:-130,6:-164,7:-198,8:-232,9:-290};
+const deepCenters={5:-130,6:-164,7:-198,8:-232,9:-290,10:-385};
 let deepRoom=null;
 const nestCombat={damage:1,slamRange:3.75,slamStun:1800,flameStun:530,flameRange:7.15};
 
@@ -2479,4 +2479,227 @@ function updateClockHall(dt){
     r.open=liftDepthGate(r,dt);
     if(!falling&&grounded&&r.open&&z<clockExit)completeLevel(9);
   }
+}
+
+// The final chamber reuses the three combat skills and the original rescue chapter.
+const sanctumLamps=[[0,6.5],[-7,-2],[7,-2]];
+const homeRoute=[[-5,5],[6,3],[0,-10.8]];
+function enterSanctum(){
+  const r=deepRoom=buildDepthRoom(10);
+  const {decor,group,light}=r;
+  Object.assign(r,{lit:0,time:0,cycle:0,passed:false,window:0,escort:false,way:0,drop:0});
+  let seed=103;
+  const random=()=>(seed=seed*16807%2147483647)/2147483647;
+  const {tile,slate,glow}=cavernMaps(r,random);
+  const ink=color=>depthMaterial(r,new THREE.MeshBasicMaterial({color}));
+  const solid=(color,map=null)=>depthMaterial(r,new THREE.MeshStandardMaterial({color,map,roughness:.64}));
+  const stone=solid(0x91addc,slate),brass=solid(0xffb860),paving=solid(0x919cca,tile);
+  const violet=ink(0xc68bff),cyan=ink(0x5df8ff),red=ink(0xff4567),amber=ink(0xffdf76);
+  r.amber=amber;
+  function piece(parent,geo,material,x,y,z){
+    const obj=new THREE.Mesh(geo,material);parent.add(obj);obj.position.set(x,y,z);return obj;
+  }
+  function ring(parent,x,y,z,radius,material,width=.05){
+    const obj=piece(parent,new THREE.TorusGeometry(radius,width,6,72),material,x,y,z);
+    obj.rotation.x=Math.PI/2;
+    return obj;
+  }
+  function halo(parent,color,size){
+    const sprite=new THREE.Sprite(depthMaterial(r,new THREE.SpriteMaterial({
+      map:glow,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+    })));
+    sprite.scale.setScalar(size);parent.add(sprite);
+  }
+  group.add(new THREE.HemisphereLight(0xfff4d5,0x9283de,1.15));
+  const sun=new THREE.DirectionalLight(0xffeddb,1.35);
+  sun.position.set(-5,10,6);group.add(sun);
+  piece(decor,new THREE.CylinderGeometry(13,12,1.6,80),stone,0,-.8,0);
+  for(const radius of [2.1,4.3,10.4,12.3,12.85])ring(decor,0,.02,0,radius,brass);
+  for(let i=0;i<32;i++){
+    const a=i*Math.PI/16,s=Math.sin(a),c=Math.cos(a);
+    depthBox(decor,.14,.056,i%4?.7:1.45,s*11.4,.015,c*11.4,i%4?brass:light).rotation.y=a;
+    if(i%2||i===16)continue;
+    const x=s*13.6,z=c*13.6,h=c>0?1.3:4+(i%4?0:2);
+    piece(decor,new THREE.CylinderGeometry(.46,.85,h+4,8),stone,x,(h-4)/2,z);
+    for(const dy of [0,-.36])piece(decor,new THREE.CylinderGeometry(.64,.64,.16,8),brass,x,h+dy,z);
+    piece(decor,new THREE.OctahedronGeometry(.4),light,x,h+.65,z).scale.y=1.6;
+  }
+  for(const size of [2.35,2.7,3.35])ring(decor,0,2.3,-12.5,size,brass,.11).rotation.x=0;
+  r.portal=ring(group,0,2.3,-12.35,2.2,amber,.14);
+  r.portal.rotation.x=0;
+  r.portal.visible=false;
+  r.lamps=sanctumLamps.map(([x,z],i)=>{
+    const mat=[violet,cyan,amber][i];
+    depthBox(decor,2.35,.055,2.35,x,.03,z,paving).rotation.y=Math.PI/4;
+    const band=ring(group,x,.12,z,2,mat,.085);
+    const gem=piece(group,new THREE.OctahedronGeometry(.53),mat,x,1.4,z);
+    gem.scale.y=1.5;halo(gem,mat.color,3);
+    const ray=depthBox(group,.12,.08,Math.hypot(x,z),x/2,.11,z/2,amber);
+    ray.rotation.y=Math.atan2(x,z);ray.visible=false;
+    return {x,z,mat,gem,band,ray};
+  });
+  r.cage=new THREE.Group();group.add(r.cage);
+  for(const y of [.18,2.8])ring(r.cage,0,y,0,1.65,violet,.09);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    depthBox(r.cage,.075,2.6,.075,1.65*Math.sin(a),1.5,1.65*Math.cos(a),violet);
+  }
+  mergeByMaterial(r.cage,false,false);
+  // A small travelling companion, built from room-owned meshes.
+  const kid=r.kid=new THREE.Group();group.add(kid);
+  const skin=solid(0xffbe89),hair=solid(0x241829),coat=solid(0x27619b),scarf=solid(0xf03e29);
+  const ball=(size,mat,x,y,z)=>piece(kid,new THREE.SphereGeometry(size,12,10),mat,x,y,z);
+  ball(.48,skin,0,1.51,0);
+  ball(.52,hair,0,1.68,-.08).scale.y=.83;
+  piece(kid,new THREE.CylinderGeometry(.26,.42,.74,10),coat,0,.74,0);
+  piece(kid,new THREE.CylinderGeometry(.39,.36,.18,12),scarf,0,1.1,0);
+  depthBox(kid,.21,.59,.13,.16,.84,.35,scarf).rotation.z=.24;
+  for(const side of [-1,1]){
+    ball(.056,hair,side*.17,1.48,.445);
+    ball(.125,skin,side*.42,.59,.05);
+    ball(.15,coat,side*.37,.84,0).scale.y=1.7;
+    ball(.17,hair,side*.18,.19,.05).scale.y=1.42;
+  }
+  mergeByMaterial(kid,false,false);
+  r.wave=ring(group,0,.23,0,1,red,.04);
+  r.wave.visible=false;
+  r.warning=ring(group,0,.09,0,2.35,red,.1);
+  r.shard=piece(group,new THREE.OctahedronGeometry(.62),red,0,0,0);
+  r.warning.visible=r.shard.visible=false;
+  r.beacon=ring(group,0,.14,0,1.65,amber,.08);
+  r.guide=new THREE.Group();group.add(r.guide);
+  for(const side of [-1,1])depthBox(r.guide,.21,.09,.85,side*.25,0,0,amber).rotation.y=side*.76;
+  const dust=[];
+  for(let i=0;i<780;i++)dust.push(random()*42-21,random()*15-3,random()*42-21);
+  r.dust=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(dust,3)),
+    depthMaterial(r,new THREE.PointsMaterial({color:0xffebbd,size:.054})));
+  group.add(r.dust);
+  mergeByMaterial(decor,false,false);
+  hero.position.set(0,0,r.z+11);
+  skills.style.display='';aimMarker.visible=true;
+  toast('最终关 · 归途圣殿');
+  updateSanctum(0,performance.now());
+}
+function moveSanctum(dx,dz){
+  const p=hero.position,r=deepRoom;
+  const x=p.x+dx,z=p.z-r.z+dz,d=Math.hypot(x,z);
+  if(!d&&r.lit<3)return 0;
+  const scale=THREE.MathUtils.clamp(d,r.lit<3?2.38:0,12.4)/(d||1);
+  p.x=x*scale;p.z=r.z+z*scale;return 1;
+}
+function lightSanctumLamp(r,now){
+  const lamp=r.lamps[r.lit++];
+  lamp.band.material=lamp.gem.material=r.amber;
+  lamp.ray.visible=true;
+  combatContact(['flame','ward','slam'][r.lit-1],lamp.x,r.z+lamp.z,now);
+  r.wave.visible=false;
+  r.cycle=r.window=0;r.passed=false;
+  cue('depth-chime');
+  if(r.lit===3){r.cage.visible=false;cue('door');toast('封印解开了！去接驿风');}
+}
+function useSanctumSkill(type,now){
+  const r=deepRoom,p=hero.position;
+  if(type==='shield'){wardEffect(now);return;}
+  if(type==='flame'){
+    flameEffect(now);
+    if(r.lit!==0)return;
+    const dx=-p.x,dz=sanctumLamps[0][1]-(p.z-r.z);
+    const x=-Math.sin(hero.rotation.y),z=-Math.cos(hero.rotation.y);
+    if(Math.hypot(dx,dz)<1.4||dx*x+dz*z>0&&Math.hypot(dx,dz)<=nestCombat.flameRange&&Math.abs(dx*z-dz*x)<1.35)
+      lightSanctumLamp(r,now);
+    else toast('对准紫灯再施放暗焰');
+    return;
+  }
+  slamEffect(now);
+  if(r.lit===2){
+    const lamp=r.lamps[2];
+    if(r.window>0&&Math.hypot(p.x-lamp.x,p.z-r.z-lamp.z)<nestCombat.slamRange)lightSanctumLamp(r,now);
+    else toast('到金灯旁，等光波经过再震地');
+  }
+}
+function sanctumImpact(r,now){
+  if(now<shieldUntil&&wardCharges>0){
+    if(--wardCharges===0)shieldUntil=0;
+    combatContact('ward',hero.position.x,hero.position.z,now);
+    return true;
+  }
+  damageHero(now);cue('impact');
+  if(!heroHp)failLevel(10);
+  return false;
+}
+function updateSanctum(dt,now){
+  const r=deepRoom,p=hero.position,x=p.x,z=p.z-r.z,d=Math.hypot(x,z);
+  r.time+=dt;
+  r.dust.rotation.y=r.time*.022;
+  r.cage.rotation.y=r.time*.22;
+  for(const [i,lamp] of r.lamps.entries()){
+    lamp.gem.rotation.y=r.time*1.5;
+    lamp.gem.position.y=1.48+.2*Math.sin(r.time*3+i);
+    lamp.gem.visible=i<=r.lit;
+    if(i===2)lamp.gem.scale.y=r.window>0?2.4:1.5;
+    lamp.band.scale.setScalar(i===r.lit?1+.05*Math.sin(r.time*5):1);
+  }
+  if(r.lit===1||r.lit===2){
+    r.cycle+=dt;r.window=Math.max(0,r.window-dt);
+    const radius=(r.cycle-1.85)*4.3;
+    r.wave.visible=radius>=1.65&&radius<13;
+    r.wave.scale.setScalar(Math.max(.01,radius));
+    if(r.wave.visible&&!r.passed&&radius>=d-.3){
+      r.passed=true;
+      const blocked=p.y<shockwaveHeight&&sanctumImpact(r,now);
+      if(finished)return;
+      const lamp=r.lamps[r.lit],distance=Math.hypot(x-lamp.x,z-lamp.z);
+      if(r.lit===1&&blocked&&distance<=2)lightSanctumLamp(r,now);
+      else if(r.lit===2&&distance<nestCombat.slamRange&&(blocked||p.y>=shockwaveHeight)){
+        r.window=2.45;cue('counter');
+      }
+    }
+    if(r.cycle>=5.8){r.cycle=0;r.passed=false;}
+  }
+  if(r.lit===3&&!r.escort&&d<2.3&&grounded){
+    r.escort=true;cue('crystal');toast('带驿风沿金环回家，避开红圈！');
+  }
+  if(r.escort){
+    const k=r.kid.position,dx=x-k.x,dz=z-k.z,dist=Math.hypot(dx,dz);
+    if(dist>1.25){
+      const step=Math.min(dist-1.25,dt*5.6)/dist;
+      k.x+=dx*step;k.z+=dz*step;k.y=.12*Math.abs(Math.sin(r.time*9));
+      r.kid.rotation.y=Math.atan2(dx,dz);
+    }else k.y=0;
+    if(r.drop<=0){
+      r.warning.position.set(x,.11,z);r.drop=1.7;cue('warn-shards');
+    }
+    r.drop-=dt;
+    r.warning.visible=r.shard.visible=true;
+    r.shard.position.set(r.warning.position.x,.4+7*Math.min(1,r.drop/.65),r.warning.position.z);
+    r.shard.scale.y=2;
+    if(r.drop<=0){
+      r.warning.visible=r.shard.visible=false;
+      if(Math.hypot(x-r.warning.position.x,z-r.warning.position.z)<=2.35)sanctumImpact(r,now);
+      if(finished)return;
+    }
+    const [tx,tz]=homeRoute[r.way];
+    if(grounded&&Math.hypot(x-tx,z-tz)<1.65&&Math.hypot(k.x-tx,k.z-tz)<2.95){
+      r.way++;cue('depth-chime');
+      r.portal.visible=r.way>=2;
+      if(r.way===homeRoute.length){completeLevel(10);return;}
+    }
+  }
+  const [tx,tz]=r.escort?homeRoute[r.way]:sanctumLamps[r.lit]??[0,0];
+  r.beacon.visible=r.lit===3;
+  r.beacon.position.set(tx,.14,tz);
+  const a=Math.atan2(tx-x,tz-z);
+  r.guide.visible=Math.hypot(tx-x,tz-z)>2.4;
+  r.guide.position.set(x+Math.sin(a)*2.35,.2,z+Math.cos(a)*2.35);
+  r.guide.rotation.y=a+Math.PI;
+  const hint=r.escort?'沿金环护送驿风，离开红色落晶圈！':[
+    '面向紫灯，施放暗焰冲击。',
+    '站进青环，开启石甲挡住红波。',
+    r.window?'金灯已松动，靠近震地！':'到金灯旁跳过红波，落地后震地。',
+    '三灯齐明！回到中央接驿风。'
+  ][r.lit];
+  const label='第 10 / 10 关 · '+(r.escort?'归途 '+r.way+' / 3':'星灯 '+r.lit+' / 3')+
+    (r.window?' · '+r.window.toFixed(1)+' 秒':'');
+  if(tip.textContent!==hint)tip.textContent=hint;
+  if(progress.textContent!==label)progress.textContent=label;
 }
