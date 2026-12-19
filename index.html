@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="icon" type="image/jpeg" href="chapter-1.jpg"><link rel="apple-touch-icon" href="chapter-1.jpg"><title>夜巨人 V8.2 · 暗夜觉醒</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="icon" type="image/jpeg" href="chapter-1.jpg"><link rel="apple-touch-icon" href="chapter-1.jpg"><title>夜巨人 V8.3 · 失落的镜之神殿</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
 #temple-skip{position:fixed;right:15px;top:110px;z-index:15;border:1px solid #efcf85;border-radius:8px;padding:10px;background:#191729ed;color:#ffdf98}
 #temple-title{position:fixed;pointer-events:none;z-index:12;top:62%;left:50%;width:min(70vw,350px);transform:translateX(-50%);text-align:center;color:#fff0c2;text-shadow:0 2px 6px #020514,0 0 14px #152445;font-family:serif;background:radial-gradient(ellipse,#08112bbf,transparent 72%);padding:12px 0}
 #temple-title span,#temple-title small{display:block;color:#cdf4ff;font:12px sans-serif}
@@ -43,7 +43,7 @@ body[data-level]:not([data-level="5"]){
   & .story-caption button{background:#edc58e;border:none;color:#201527;font-weight:bold}
 }
 #skills b svg{display:none}
-body:is([data-level="1"],[data-level="4"],[data-level="7"],[data-level="8"],[data-level="10"]) #skills b svg{display:inline-block}
+body:is([data-level="1"],[data-level="2"],[data-level="4"],[data-level="7"],[data-level="8"],[data-level="10"]) #skills b svg{display:inline-block}
 @media(max-width:365px){
   #skills button{width:53px;height:56px;font-size:10px}
   #skills{gap:4px}
@@ -87,7 +87,37 @@ body:is([data-level="1"],[data-level="4"],[data-level="7"],[data-level="8"],[dat
 @media(max-width:360px){
   body:is([data-level="4"],[data-level="7"],[data-level="8"]) #brawl{gap:6px;right:max(78px,calc(env(safe-area-inset-right) + 78px))}
 }
-</style></head><body><div id="hud"><h1>夜巨人 V8.2 · 暗夜觉醒</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-label="选关、存档和画质" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">暗夜觉醒 <small>V8.2</small></h2>
+body[data-level="2"] #punch,body[data-level="2"] #combo,body[data-level="2"] #mirror-help{display:none}
+body[data-level="2"] #hud h1{font-size:clamp(14px,4vw,18px);letter-spacing:.4px}
+body[data-level="2"] #turn-mirror,#mirror-action{
+  position:absolute;z-index:14;bottom:calc(120px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));
+  box-sizing:border-box;width:clamp(172px,57%,285px);padding:5px 13px;color:#fff1cf;font-weight:bold;
+  background:linear-gradient(140deg,#173851f5,#0d1631f5);border:1px solid #94efea;border-radius:14px;
+}
+#mirror-action{min-height:46px;touch-action:none;font-size:15px}
+body[data-level="2"] #skill-status{bottom:calc(206px + env(safe-area-inset-bottom));right:152px;margin:0}
+body[data-level="2"] #skills button{padding:2px;white-space:nowrap}
+body[data-level="2"] #mirror-slider{height:32px;margin:0}
+body[data-level="2"] #brawl:not([hidden]),body[data-level="2"] #jump{bottom:calc(193px + env(safe-area-inset-bottom))}
+@media(max-height:710px) and (orientation:portrait){
+  body[data-level="2"] #jump,body[data-level="2"] #brawl:not([hidden]){bottom:calc(178px + env(safe-area-inset-bottom))}
+  body[data-level="2"] #turn-mirror,#mirror-action{bottom:calc(111px + env(safe-area-inset-bottom))}
+  body[data-level="2"] #skills button{height:55px}
+}
+@media(max-height:560px) and (orientation:landscape){
+  /* Keep both edges inside the control layer while its visual viewport catches up on rotation. */
+  body[data-level="2"] #turn-mirror,#mirror-action{
+    bottom:max(9px,env(safe-area-inset-bottom));width:auto;max-width:285px;margin-inline:auto;
+    left:max(152px,calc(env(safe-area-inset-left) + 138px));
+    right:max(234px,calc(env(safe-area-inset-right) + 222px));
+  }
+  body[data-level="2"] #brawl:not([hidden]),body[data-level="2"] #jump{bottom:calc(124px + env(safe-area-inset-bottom))}
+  body[data-level="2"] #skill-status{bottom:calc(188px + env(safe-area-inset-bottom));right:22px}
+  body[data-level="2"] #hud{padding:6px 10px}
+  body[data-level="2"] #hud #tip{font-size:12px;max-width:32vw}
+  body[data-level="2"] #mirror-slider-name{font-size:12px}
+}
+</style></head><body><div id="hud"><h1>夜巨人 V8.3 · 失落的镜之神殿</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-label="选关、存档和画质" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">镜之神殿 <small>V8.3</small></h2>
 <div id="save-caption"></div>
 <button type="button" id="resume-journey" hidden>继续冒险</button>
 <div id="graphics-heading">画质 <span id="quality-caption"></span></div>
@@ -103,7 +133,7 @@ body:is([data-level="1"],[data-level="4"],[data-level="7"],[data-level="8"],[dat
 <button type="button" id="dodge" aria-keyshortcuts="K" aria-label="闪避">
 <svg viewBox="0 0 32 32"><path d="M1 5L18 16L1 27L9 16ZM13 3L31 16L13 29L21 16Z"/></svg>闪避</button>
 </div>
-<div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 折光水殿</h2><p id="puzzle-desc">旋转两面魔镜，把光束从起点引到水晶。每次旋转90°。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V8.2 · 暗夜觉醒</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script>
+<div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><button type="button" id="mirror-action" aria-keyshortcuts="E" hidden></button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 失落的镜之神殿</h2><p id="puzzle-desc">转动镜面，给冰镜解封，沿轨道推动第三面镜。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V8.3 · 失落的镜之神殿</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script>
 // V8.2. Classic scripts share the scene; initialise only after the level registry exists.
 function createJourney(){
   const key='nightGiant.journey.1';
@@ -252,7 +282,7 @@ function createBrawl(){
   const meter=document.getElementById('combo');
   let roll=null,pending=null,queued=false,chain=0,recover=0,expires=0,ready=0,perfect=false;
   function available(){
-    return (stage===4?!guardOpen:stage===7||stage===8?deepRoom?.enemy.hp>0&&deepRoom.enemy.mode!=='loading':false)
+    return (stage===2?mirrorTemple.hall>1:stage===4?!guardOpen:stage===7||stage===8?deepRoom?.enemy.hp>0&&deepRoom.enemy.mode!=='loading':false)
       &&!finished&&!afterStory&&!levelMenu.open&&!deepRoom?.show?.finale;
   }
   function reset(){
@@ -275,7 +305,7 @@ function createBrawl(){
       battleClock.slow(560,.35);
       cue('perfect');
       combatContact('ward',hero.position.x,hero.position.z,now);
-      toast('精准闪避 · 反击！');
+      toast(stage===2?'穿过光幕！':'精准闪避 · 反击！');
       recover=0;
     }
     return true;
@@ -293,7 +323,7 @@ function createBrawl(){
     slashArc(now,0,0x6bfaff);
   }
   function punch(now){
-    if(!available()||!grounded||roll)return;
+    if(stage===2||!available()||!grounded||roll)return;
     // Buffer one late tap during recovery so a quick child-sized double tap
     // can still chain a hook. Never queue across a dodge or an interrupted punch.
     if(pending||now<recover){
@@ -689,8 +719,10 @@ function clearSight(eye){
     height=Math.max(height,THREE.MathUtils.lerp(eye.y,required,weight));
   }
   if(stage===1)pillar(fallenPillar.x,fallenPillar.z,1.17,2.12);
-  if(stage===2){
+  if(stage===2)mirrorTemple.sight(pillar);
+  if(stage===2&&mirrorTemple.hall===1){
     for(const item of opticalFixtures)pillar(item.point.x,item.point.y,item.radius,3.03);
+    pillar(railMirror.point.x,railMirror.point.y,1.1,3.4);
     for(const k of [-1,0,1])pillar(stoneScreen.x,stoneScreen.z+k*stoneScreen.halfZ*.7,.88,3.5);
   }
   if(stage===3)for(const o of chamberPillars)pillar(o.x,o.z,o.half+.16,4.4);
@@ -702,7 +734,7 @@ function clearSight(eye){
   eye.y=Math.min(height,eye.y+length*.83);
 }
 
-</script><script src="stage-a/encounter.js?v=82-1e7b76c"></script><script src="night-giant-depths.js?v=82-1e7b76c"></script><script>
+</script><script src="stage-a/encounter.js?v=83-9b8ca75"></script><script src="night-giant-depths.js?v=83-9b8ca75"></script><script>
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1428);scene.fog=new THREE.Fog(0x0b1428,22,51);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,115);
 function makeRenderer() {
@@ -1272,7 +1304,7 @@ function pinchSpan(){
 const gameControls=document.createElement('div');
 gameControls.id='game-controls';
 document.body.append(gameControls);
-for(const id of ['joy','jump','brawl','skills','skill-status','orbit-tools','restart','choose-level','turn-mirror','depth-action','audio-tools']){
+for(const id of ['joy','jump','brawl','skills','skill-status','orbit-tools','restart','choose-level','turn-mirror','mirror-action','depth-action','audio-tools']){
   gameControls.append(document.getElementById(id));
 }
 const viewport=window.visualViewport;
@@ -1354,8 +1386,8 @@ viewSurface.addEventListener('wheel',e=>{
 },{passive:false});
 
 const chapters=[
-  {title:'第一关 · 穿过遗迹',body:'石门缓缓升起。夜巨人从门缝里听见熟悉的呼喊：“我在这里！”他握紧拳头，向驿风的方向走去。',image:'chapter-1.jpg',alt:'夜巨人走过月夜遗迹的石门',button:'进入折光水殿'},
-  {title:'第二关 · 光照归途',body:'两面镜子接力，点亮了两颗水晶。金色石门亮了起来。夜巨人知道，主人驿风就在门后。',image:'chapter-2.jpg',alt:'夜巨人用镜子把蓝色光束送入金色水晶',button:'进入星轨祭坛'},
+  {title:'第一关 · 穿过遗迹',body:'石门缓缓升起。夜巨人从门缝里听见熟悉的呼喊：“我在这里！”他握紧拳头，向驿风的方向走去。',image:'chapter-1.jpg',alt:'夜巨人走过月夜遗迹的石门',button:'进入失落的镜之神殿'},
+  {title:'第二关 · 光照归途',body:'三色光合成了一束月光。水退去的地方，留下了一串小小的脚印。夜巨人认得，那是驿风的鞋印。',image:'chapter-2.jpg',alt:'夜巨人用镜子把蓝色光束送入金色水晶',button:'进入星轨祭坛'},
   {title:'第三关 · 星纹石门',body:'星屑拼成的符号依次点亮三盏灯。石门后传来沉重的脚步声，夜巨人知道，守卫正在通往驿风的路上等他。',image:'chapter-2.jpg',alt:'夜巨人望向遗迹深处',button:'前往守卫大厅'},
   {title:'第十关 · 驿风得救',body:'驿风推了推眼镜，朝夜巨人挥手。“我就知道你会来！”夜巨人把手伸给他。两个人一起跨过了最后一道门。',image:'chapter-3.jpg',alt:'戴黑框眼镜、系红领巾的驿风和夜巨人在圣殿门前合影',button:'查看通关结果'},
   {title:'第四关 · 深处的轰鸣',body:'守卫退去，石门后传来沉闷的转轴声。夜巨人循着驿风的回音，踏上横跨机械深渊的云桥。',image:'chapter-4.jpg',alt:'古老齿轮和深渊上方的断桥',button:'进入云桥遗迹'},
@@ -1377,8 +1409,9 @@ function playChapter(index,next){
   const chapter=chapters[index];
   afterStory=next;
   resetInput();
-  storyImage.src=stage===10&&index===3?homecomingPortrait(deepRoom):chapter.image;
-  storyImage.alt=chapter.alt;
+  const memory=stage===2&&index===1&&mirrorTemple.picture;
+  storyImage.src=memory||(stage===10&&index===3?homecomingPortrait(deepRoom):chapter.image);
+  storyImage.alt=memory?'星空下，戴眼镜的驿风向夜巨人伸出手。':chapter.alt;
   storyTitle.textContent=chapter.title;
   storyText.textContent=chapter.body;
   storyNext.textContent=chapter.button;
@@ -1419,7 +1452,7 @@ const coolLight=new THREE.MeshBasicMaterial({color:0x72e8ff,toneMapped:false});
 const paleLight=new THREE.MeshBasicMaterial({color:0xc1fbff,toneMapped:false});
 const warmLight=new THREE.MeshBasicMaterial({color:0xffe8a0,toneMapped:false});
 const emitter=new THREE.Vector2(-6.2,-28.5);
-const receiver=new THREE.Vector2(4.8,-35.5);
+const receiver=new THREE.Vector2(7.65,-32.65);
 const highReceiver=new THREE.Vector2(3.3,-35.5-2*Math.sqrt(3));
 const lightExit=new THREE.Vector2(4.8,-41.6);
 const mirrors=[
@@ -1432,7 +1465,9 @@ const opticalFixtures=[
   {point:receiver,radius:.74,receiver:true},
   {point:highReceiver,radius:.74,receiver:true}
 ];
-const beamTargets=opticalFixtures.slice(1);
+// The third mirror travels along a rail. Its normal sends an eastbound ray southeast.
+const railMirror={point:new THREE.Vector2(4.8,-26.8),degrees:22.5};
+const beamTargets=[...opticalFixtures.slice(1),{point:railMirror.point,mirror:railMirror}];
 // Separates the two sight lines: A→B is to its west, B→crystal to its north.
 const stoneScreen={x:.9,z:-31.78,halfX:.36,halfZ:1.58};
 let lightSolved=false,lightAligned=false,lightCharge=0;
@@ -1654,7 +1689,7 @@ const beamSparks=new THREE.PointsMaterial({
   color:0xbef4ff, map:beamGlow, size:.235, transparent:true, opacity:.95, depthWrite:false,
   blending:THREE.AdditiveBlending, toneMapped:false
 });
-for(let i=0;i<3;i++){
+for(let i=0;i<4;i++){
   const group=new THREE.Group();
   const core=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,1,12),paleBeam);
   const halo=new THREE.Mesh(new THREE.CylinderGeometry(beamRadius,beamRadius,1,12),softBeam);
@@ -1802,6 +1837,7 @@ function updateLightPath(){
       break;
     }
     const mirror=fixture.mirror;
+    if(mirror===mirrors[1]&&mirrorTemple.frozen)break;
     reached.add(mirror);
     const normal=mirrorNormal(mirror);
     direction.addScaledVector(normal,-2*direction.dot(normal));
@@ -1815,7 +1851,9 @@ function updateLightPath(){
   }
   if(blockedByWall&&!lastLightBlocked) cue('impact');
   lastLightBlocked=blockedByWall;
-  const target=reached.size===mirrors.length&&received&&!received.lit?received:null;
+  const route=mirrors.every(m=>reached.has(m))&&
+    (received===prismTargets[1]?!reached.has(railMirror):mirrorTemple.docked&&reached.has(railMirror));
+  const target=route&&received&&!received.lit?received:null;
   if(chargingPrism!==target)lightCharge=0;
   chargingPrism=target;
   lightAligned=Boolean(target);
@@ -1828,23 +1866,21 @@ function updateLightPath(){
     lightSolved=prismTargets.every(prism=>prism.lit);
     if(lightSolved){
       exitThreshold.material=warmLight;
-      toast('双晶共鸣，石门已开！');cue('door');
-    }else toast('第一束光已锁定，微调镜 2，照亮另一颗。');
+      toast('双晶共鸣 · 潮水退去，密道开启');cue('door');
+    }else toast('水晶已锁定 · 寻找另一条光路');
+    mirrorTemple.advance();
   }
-  const count=prismTargets.filter(prism=>prism.lit).length;
-  progress.textContent='水晶 '+count+'/2 · '+(lightSolved?'石门已开':lightAligned?'聚光中':reached.has(mirrors[1])?'双镜连通':'等待接光');
-  tip.textContent=lightSolved?'穿过两颗金色水晶后方的石门。':
-    lightAligned?'保持光束稳定，让水晶充满光。':
-    count?'转动镜 2，让光照到另一颗蓝晶。':
-    reached.has(mirrors[1])?'靠近镜 2，调节滑杆，分别照亮两颗蓝晶。':'靠近镜 1，转动滑杆，把光反射给镜 2。';
-
+  mirrorTemple.aim(reached.has(mirrors[1]));
 }
 
 function findNearbyMirror(){
-  if(stage!==2||lightSolved||afterStory) return null;
+  if(stage!==2||afterStory||finished) return null;
+  if(mirrorTemple.hall!==1)return mirrorTemple.nearCrown();
+  if(lightSolved)return null;
   let closest=null;
   let best=3.12;
   for(const mirror of mirrors){
+    if(mirror===mirrors[1]&&mirrorTemple.frozen)continue;
     const distance=Math.hypot(hero.position.x-mirror.point.x,hero.position.z-mirror.point.y);
     if(distance<best){closest=mirror;best=distance}
   }
@@ -1855,7 +1891,7 @@ function updateMirrorButton(){
   turnMirror.hidden=!mirror;
   if(nearbyMirror===mirror) return;
   nearbyMirror=mirror;
-  if(!mirror) return;
+  if(!mirror){mirrorSlider.blur();return;}
   mirrorSliderName.textContent=`滑动转镜${mirror.label}`;
   mirrorSlider.value=String(mirror.degrees);
   mirrorAngle.textContent=`${mirror.degrees}°`;
@@ -1864,7 +1900,10 @@ mirrorSlider.addEventListener('input',()=>{
   const mirror=findNearbyMirror();
   if(!mirror||mirror!==nearbyMirror) return;
   if(Number(mirrorSlider.value)!==mirror.degrees) cue('mirror');
-  mirror.degrees=Number(mirrorSlider.value);
+  const raw=Number(mirrorSlider.value);
+  const snap=mirror===mirrors[0]?[90]:mirror===mirrors[1]?[90,105]:[mirrorTemple.crownAngle];
+  mirror.degrees=snap.find(a=>Math.abs(a-raw)<=3)??raw;
+  if(mirrorTemple.hall===2){mirrorTemple.turnCrown();return;}
   mirror.panel.rotation.y=mirrorYaw(mirror);
   mirrorAngle.textContent=`${mirror.degrees}°`;
   updateLightPath();
@@ -1872,6 +1911,7 @@ mirrorSlider.addEventListener('input',()=>{
 });
 
 function moveInChamber(dx,dz){
+  if(mirrorTemple.hall!==1)return mirrorTemple.move(dx,dz);
   const pos=hero.position;
   const x=THREE.MathUtils.clamp(pos.x+dx,lightRoom.left+.28,lightRoom.right-.28);
   let z=THREE.MathUtils.clamp(pos.z+dz,lightRoom.far+.37,lightRoom.near-.05);
@@ -1888,10 +1928,12 @@ function moveChamberStep(pos,x,z){
   if(Math.hypot(wallDx,wallDz)<heroRadius) return 0;
   if(opticalFixtures.some(({point,radius})=>Math.hypot(x-point.x,z-point.y)<heroRadius+radius)) return 0;
   if(Math.hypot(pos.x-x,pos.z-z)<1e-6) return 0;
-  pos.set(x,pos.y,z);
-  return 1;
+  const result=mirrorTemple.push(x,z);
+  if(result)pos.set(x,pos.y,z);
+  return result;
 }
 
+const mirrorTemple=createMirrorTemple();
 function resetLightRoom(){
   lightSolved=lightAligned=false;
   lightCharge=0;
@@ -1913,10 +1955,11 @@ function resetLightRoom(){
 
 function enterLightRoom(){
   resetLightRoom();
+  mirrorTemple.begin();
   chamber.visible=true;
   hero.position.set(0,0,-24.8);
   hero.rotation.y=0;
-  toast('第二关 · 折光水殿');
+  toast('一 · 唤醒水殿');
   updateLightPath();
   updateMirrorButton();
 }
@@ -2420,6 +2463,10 @@ function cue(name){
     for(const [i,hz] of [494,740,988].entries())tone(fxGain,at+.028*i,hz,.35,.1,'sine');
     if(name==='shatter')grit(at,.38,.25,2800);
   }
+  if(name==='tide'){
+    grit(at,1.3,.21,840);
+    for(const [i,hz] of [110,165,220,330].entries())tone(fxGain,at+i*.15,hz,.65,.13,'triangle',hz*1.5);
+  }
   if(name==='push') grit(at,.19,.32,560);
   if(name==='mirror'){
     grit(at,.055,.26,1760);
@@ -2602,6 +2649,7 @@ function blocksJumpPad(x,z){
 }
 function jumpSupport(){
   const p=hero.position;
+  if(stage===2&&mirrorTemple.hall!==1)return mirrorTemple.support();
   if(stage===5||stage===6||stage===9)return depthSupport(deepRoom,p.x,p.z-deepRoom.z,footSupportRadius,Math.max(0,p.y+.035));
   return padTop(p.x,p.z);
 }
@@ -2675,7 +2723,8 @@ function refreshJump(){
   }
 }
 addEventListener('keydown',e=>{
-  if(forgePrototype||afterStory||levelMenu.open||e.target===mirrorSlider) return;
+  if(e.target===mirrorSlider&&['Escape','Enter','e','E','a','d','w','s'].includes(e.key))mirrorSlider.blur();
+  if(forgePrototype||afterStory||levelMenu.open||document.activeElement===mirrorSlider) return;
   if(e.code==='Space'&&(e.target===jumpButton||!e.target.closest?.('button,select,input,textarea,[contenteditable]'))){
     e.preventDefault();
     if(!e.repeat)requestJump();
@@ -2683,7 +2732,10 @@ addEventListener('keydown',e=>{
   }
   const key=e.key.toLowerCase();
   keys[key]=true;
-  if(key==='e' && stage===2 && !turnMirror.hidden) mirrorSlider.focus();
+  if(key==='e'&&stage===2&&!e.repeat){
+    if(!turnMirror.hidden)mirrorSlider.focus();
+    else mirrorTemple.interact();
+  }
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',resetInput);
@@ -3548,7 +3600,10 @@ function guardPanel(title,text,button,continueLabel){
   encounter.hidden=false;
   encounterButton.focus();
 }
-encounterButton.addEventListener('click',restartCurrentLevel);
+encounterButton.addEventListener('click',()=>{
+  if(stage===2&&finished&&!encounter.hidden)mirrorTemple.retry();
+  else restartCurrentLevel();
+});
 
 function useGuardSkill(type,now){
   if(type==='shield'){
@@ -3679,12 +3734,13 @@ function updateGuardRoom(dt,now){
 function useSkill(type){
  if(deepRoom?.show?.finale||afterStory||levelMenu.open||brawl.rolling) return;
  if(type==='slam'&&!grounded){toast('落地后可用震地重击');return}
- const now=battleClock.now();if((stage!==1&&stage!==4&&stage!==7&&stage!==8&&stage!==10)||finished){toast('此处无法施放技能');return}
+ const now=battleClock.now();if((stage!==1&&stage!==2&&stage!==4&&stage!==7&&stage!==8&&stage!==10)||finished){toast('此处无法施放技能');return}
  if(now<cd[type]){toast('技能冷却中');return}
  cd[type]=now+((stage===4||stage===7||stage===8||stage===10)?{flame:1850,shield:6800,slam:3300}:{flame:3800,shield:6500,slam:5000})[type];
  brawl.cancelStrike();
  haptic(type==='slam'?[35,35,85]:type==='shield'?30:18);
  playMotion({flame:'Flame', shield:'Shield', slam:'Slam'}[type], true);
+ if(stage===2){mirrorTemple.cast(type,now);return}
  if(stage===10){useSanctumSkill(type,now);return}
  if(stage===4){useGuardSkill(type,now);return}
  if(stage===7||stage===8){useNestSkill(type,now);return}
@@ -3760,6 +3816,8 @@ function updateRuins(dt){
 }
 
 function updateLightRoom(dt,now){
+  mirrorTemple.update(dt,now);
+  if(mirrorTemple.hall!==1)return;
   if(!lightSolved&&lightAligned){
     lightCharge+=dt;
     if(lightCharge>=.65)updateLightPath();
@@ -3772,12 +3830,14 @@ function updateLightRoom(dt,now){
   }
   if(lightSolved) lightDoor.position.y=Math.min(4,lightDoor.position.y+2.6*dt);
   if(!finished&&lightSolved&&lightDoor.position.y>3.3&&hero.position.z<-41.05&&
-     Math.abs(hero.position.x-lightExit.x)<.94) completeLevel(stage);
+     Math.abs(hero.position.x-lightExit.x)<.94) mirrorTemple.cross();
 }
 
 const levels={
   1:{enter:enterRuins,room:firstRoom,exit:resetRuins,updateDuringStory:true,move:moveHero,speed:3.85,update:updateRuins,chapter:0,next:2},
-  2:{enter:enterLightRoom,exit:resetLightRoom,updateDuringStory:true,room:chamber,move:moveInChamber,speed:4.6,update:updateLightRoom,chapter:1,next:3},
+  2:{enter:enterLightRoom,exit(){mirrorTemple.dispose();resetLightRoom();},room:chamber,move:moveInChamber,speed:4.6,
+     update:updateLightRoom,chapter:1,next:3,chapterNote:mirrorTemple.note,
+     failure:['镜光消散','已保留收集的星屑和本殿机关。','从本殿重试']},
   3:{enter:enterThirdRoom,exit:resetThirdRoom,room:gravityRoom,move:moveInGravityRoom,speed:4.6,update:updateGravityRoom,
      chapter:2,next:4,chapterNote:()=>` 这段路上找到 ${fragmentCount} / 3 枚星屑。`},
   4:{enter:enterGuardRoom,exit:()=>clearSentinelCast(0),room:guardRoom,move:moveInGuardRoom,speed:5.15,update:updateGuardRoom,chapter:4,next:5,
@@ -3814,7 +3874,7 @@ const battleClock=createBattleClock();
 const graphics=createQuality();
 const levelMenu=document.getElementById('level-menu');
 const levelOptions=document.getElementById('level-options');
-const levelNames=['熔炉遗迹','折光水殿','星轨祭坛','双卫斗场','云桥遗迹','幻影晶窟','深渊兽巢','深渊神殿','星钟回廊','归途圣殿'];
+const levelNames=['熔炉遗迹','失落的镜之神殿','星轨祭坛','双卫斗场','云桥遗迹','幻影晶窟','深渊兽巢','深渊神殿','星钟回廊','归途圣殿'];
 const journey=createJourney();
 const brawl=createBrawl();
 for(const value of Object.keys(levels)){
@@ -3906,6 +3966,10 @@ function exitLevel(level){
   aimMarker.visible=false;
   skills.style.display='none';
   if(document.activeElement!==document.body) document.activeElement?.blur();
+  clearLevelActions();
+}
+
+function clearLevelActions(){
   updateEffects(Infinity);
   for(const animation of shakeAnimations) animation.cancel();
   shakeAnimations.clear();
@@ -4002,6 +4066,10 @@ function updateCamera(){
     for(const {sector,x,z} of deepRoom.rim){
       sector.visible=(x-player.x)*Math.sin(orbitYaw)+(z+deepRoom.z-player.z)*Math.cos(orbitYaw)<0;
     }
+  }else if(stage===2&&mirrorTemple.hall!==1){
+    const follow=THREE.MathUtils.clamp((view.distance-orbitDistance)/14,.21,.94);
+    orbitLook.copy(view.center).lerp(player,follow);
+    orbitLook.y=1.05+mirrorTemple.waterHeight*.82;
   }else if(view.center){
     const closeup=THREE.MathUtils.clamp((view.distance-.5-orbitDistance)/(view.distance-.5-view.min),0,.88);
     orbitLook.copy(view.center).lerp(player,stage===4?Math.max(closeup,.26):closeup);
@@ -4106,5 +4174,11 @@ function startGame(){
   animate();
 }
 startGame();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(stage!==null) updateCamera()})
+addEventListener('resize',()=>{
+  const view=cameraViews[2];
+  const fit=stage===2&&Math.abs(orbitDistance-Math.max(view.distance,view.portraitFit/camera.aspect))<.01;
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+  if(fit)orbitDistance=Math.max(view.distance,view.portraitFit/camera.aspect);
+  if(stage!==null)updateCamera();
+})
 </script></body></html>

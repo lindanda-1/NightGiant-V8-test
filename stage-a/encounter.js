@@ -279,7 +279,7 @@ function enterCrystalback(restarting){
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V8.2 · 深渊神殿':selector==='title'?'夜巨人 V8.2 · 暗夜觉醒':'08   深渊神殿';return [el,old];
+    el.textContent=selector==='#foot'?'V8.3 · 深渊神殿':selector==='title'?old:'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
