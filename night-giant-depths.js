@@ -270,6 +270,18 @@ function courtMosaic(level,width,depth,center,fire,metal,random){
     }
     c.restore();
   }
+  // Damp joints pick up moss, while the dry forge and arena catch flecks of ash.
+  for(let cluster=0;cluster<310;cluster++){
+    const x=(random()-.5)*width,z=Math.round((random()-.5)*depth/step)*step;
+    if(Math.abs(x)<width*.31&&random()<.7)continue;
+    const damp=level===2||level===3;
+    halo(x,z,.28+random()*.45,damp?'#0622268a':'#170e2180');
+    for(let i=0;i<32;i++){
+      const s=random()*.067+.018;
+      c.fillStyle=damp?(random()>.46?'#5175529d':'#97ae6592'):'#d19c633e';
+      c.fillRect(x+random()*.73-.35,z+(random()-.5)*.31,s,s*.59);
+    }
+  }
   const grain=c.getImageData(0,0,1024,1024),data=grain.data;
   for(let y=0,p=0;y<1024;y++)for(let x=0;x<1024;x++,p+=4){
     const dust=(random()-.5)*18+3*Math.sin(x*.07+Math.sin(y*.09))+2*Math.sin((x+y)*.16);
@@ -385,10 +397,15 @@ function dressCourt(level){
   const group=new THREE.Group(),decor=new THREE.Group();
   scene.add(group);group.add(decor);
   const map=courtMosaic(level,width,depth,center,fire,metal,random);
-  const paving=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),new THREE.MeshBasicMaterial({map}));
+  const relief=weatherStone(new THREE.MeshStandardMaterial({
+    map,roughness:level===2?.42:.75,metalness:.09,emissiveMap:map,emissive:0x51566c
+  }),.072);
+  const paving=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),relief);
+  paving.receiveShadow=true;
   paving.rotation.x=-Math.PI/2;paving.position.set(0,.016,center);group.add(paving);
   const basic=color=>new THREE.MeshBasicMaterial({color});
   const brass=basic(metal),lit=basic(fire),stone=mat(level===2?0x245370:0x343253,.15);
+  weatherStone(stone);
   const black=mat(0x171931),gold=mat(0xd98e47,.31);
   const halo=new THREE.SpriteMaterial({map:beamGlow,color:fire,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   function lamp(x,y,z,size){
@@ -582,6 +599,7 @@ function buildDepthRoom(level){
   const palette=level===9?[0x354469,0xc7823a,0xffdb87]:level===5?[0x313951,0xc48242,0xffcc71]:
     level===6?[0x232a52,0x7552b9,0x81fff3]:[0x3d354e,0x85556d,0xff9764];
   room.stone=depthMaterial(room,new THREE.MeshStandardMaterial({color:palette[0],roughness:.86}));
+  weatherStone(room.stone,.038);
   room.trim=depthMaterial(room,new THREE.MeshStandardMaterial({color:palette[1],roughness:.44,metalness:.32}));
   room.light=depthMaterial(room,new THREE.MeshBasicMaterial({color:palette[2],toneMapped:false}));
   room.dark=depthMaterial(room,new THREE.MeshStandardMaterial({color:0x161d32,roughness:.91}));
@@ -1853,6 +1871,8 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
   room.line.visible=room.ring.visible=room.zone.visible=room.sweep.visible=false;
   if(!enemy.hp){
     room.dizzy.visible=room.lava.visible=false;room.lavaTick=0;
+    shatter(enemy.body.position.x,room.z+enemy.body.position.z,now,0xa0edff);
+    cue('shatter');
     enemy.body.visible=room.beastShade.visible=false;
     showCounterWindow(room,false);
     enemy.slide=0;
@@ -1891,7 +1911,7 @@ function useNestSkill(type,now){
   if(type==='shield'){wardEffect(now);return;}
   if(type==='slam'){
     slamEffect(now);
-    if(Math.hypot(x,z)<nestCombat.slamRange)hitNestEnemy(nestCombat.damage,now,nestCombat.slamStun,true);
+    if(Math.hypot(x,z)<nestCombat.slamRange)hitNestEnemy(0,now,nestCombat.slamStun,true);
     return;
   }
   flameEffect(now);
@@ -1901,6 +1921,7 @@ function useNestSkill(type,now){
   }
 }
 function nestAttack(now,contact,lava=false){
+  if(brawl.evade(now))return;
   const room=deepRoom;
   if(now<shieldUntil&&wardCharges>0){
     if(--wardCharges===0)shieldUntil=0;
@@ -2752,6 +2773,7 @@ function runForgePrototype(){
     }
     if(state.x>=finish&&state.on){
       state.done=true;
+      journey.complete(5);
       clearForgeInput();
       score.textContent=`${Math.floor(state.elapsed)} 秒 · 踩踏 ${state.stomps} 次 · 重试 ${state.falls} 次`;
       result.hidden=false;

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="icon" type="image/jpeg" href="chapter-1.jpg"><link rel="apple-touch-icon" href="chapter-1.jpg"><title>夜巨人 V8.1 · 驿风归途</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="icon" type="image/jpeg" href="chapter-1.jpg"><link rel="apple-touch-icon" href="chapter-1.jpg"><title>夜巨人 V8.2 · 暗夜觉醒</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
 #temple-skip{position:fixed;right:15px;top:110px;z-index:15;border:1px solid #efcf85;border-radius:8px;padding:10px;background:#191729ed;color:#ffdf98}
 #temple-title{position:fixed;pointer-events:none;z-index:12;top:62%;left:50%;width:min(70vw,350px);transform:translateX(-50%);text-align:center;color:#fff0c2;text-shadow:0 2px 6px #020514,0 0 14px #152445;font-family:serif;background:radial-gradient(ellipse,#08112bbf,transparent 72%);padding:12px 0}
 #temple-title span,#temple-title small{display:block;color:#cdf4ff;font:12px sans-serif}
@@ -11,8 +11,10 @@ body[data-level="1"]{--gem:#ffb763;--shade:#492129}
 body[data-level="2"]{--gem:#8ff8ef;--shade:#10445a}
 body[data-level="3"]{--gem:#e0b8ff;--shade:#392457}
 body[data-level="4"]{--gem:#ffa579;--shade:#551827}
+body[data-level="7"]{--gem:#72f5f3;--shade:#155569}
+body[data-level="8"]{--gem:#bfc6ff;--shade:#293f7e}
 body[data-level="10"]{--gem:#ffd787;--shade:#352659}
-body:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="10"]){
+body[data-level]:not([data-level="5"]){
   --gold:#f8d599;--night:#080e20;
   & #hud{padding:16px 16px 27px;background:linear-gradient(#070916ee,#080c1e91 62%,transparent);text-shadow:0 1px 4px #000}
   & h1{font-size:18px;letter-spacing:1.6px;color:#fff4d9;display:flex;align-items:center;gap:9px}
@@ -41,7 +43,7 @@ body:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[dat
   & .story-caption button{background:#edc58e;border:none;color:#201527;font-weight:bold}
 }
 #skills b svg{display:none}
-body:is([data-level="1"],[data-level="4"],[data-level="10"]) #skills b svg{display:inline-block}
+body:is([data-level="1"],[data-level="4"],[data-level="7"],[data-level="8"],[data-level="10"]) #skills b svg{display:inline-block}
 @media(max-width:365px){
   #skills button{width:53px;height:56px;font-size:10px}
   #skills{gap:4px}
@@ -49,7 +51,658 @@ body:is([data-level="1"],[data-level="4"],[data-level="10"]) #skills b svg{displ
   #nub{left:22px;top:22px}
   #hud h1{font-size:15px}
 }
-</style></head><body><div id="hud"><h1>夜巨人 V8.1 · 驿风归途</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">测试选关</h2><div id="level-options"></div><form method="dialog"><button id="close-level-menu" type="submit">返回游戏</button></form></dialog><div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 折光水殿</h2><p id="puzzle-desc">旋转两面魔镜，把光束从起点引到水晶。每次旋转90°。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V8.1 · 驿风归途</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script src="stage-a/encounter.js?v=shatter8"></script><script src="night-giant-depths.js?v=81-bb4c418"></script><script>
+#brawl:not([hidden]){display:flex;gap:9px;position:absolute;right:max(80px,calc(env(safe-area-inset-right) + 80px));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));z-index:14}
+#brawl button{position:relative;touch-action:none;font:700 12px sans-serif;letter-spacing:1px;color:#ffefc8;background:radial-gradient(ellipse at 50% 20%,#92522e,#11182e 72%);border:1px solid #ffcf85;border-radius:50%;width:56px;height:56px;box-shadow:0 4px 15px #0008,inset 0 0 0 3px #101327,inset 0 0 0 4px #f0ce9b69}
+#brawl #dodge{color:#c3faff;background:radial-gradient(ellipse at 50% 20%,#206785,#101831 72%);border-color:#9cfeff}
+#brawl svg{display:block;margin:0 auto 1px;width:22px;height:22px;fill:currentColor}
+#brawl button>*{pointer-events:none}
+#brawl button:disabled{filter:grayscale(.66);opacity:.62}
+#combo{position:absolute;bottom:104%;left:0;width:100%;font:12px sans-serif;color:#ffd593;text-shadow:0 2px 4px #000}
+#level-menu{background:linear-gradient(153deg,#1b2f47,#0c1223 58%);border-color:#dcb579aa;overscroll-behavior:contain;touch-action:pan-y}
+#level-menu h2{margin:0;color:#ffe5af;font-size:21px;letter-spacing:2px}
+#level-menu small,#quality-caption{float:right;letter-spacing:1px;font-size:12px;color:#a5dbea}
+#save-caption,#menu-guide{font-size:12px;margin:7px 0 12px;color:#b4c6de}
+#level-menu #resume-journey{width:100%;font-weight:bold;background:linear-gradient(108deg,#fad9a1,#ca924a);border-color:#ffdb9d;color:#24182a}
+#graphics-heading{margin:15px 0 8px;font-size:14px}
+#graphics-options{display:flex;gap:4px}
+#graphics-options button{flex:1;font-size:14px}
+#graphics-options button[aria-pressed=true]{color:#ffeac4;border-color:#ffcf8e;background:#684527}
+#level-menu #level-options button{font-size:14px}
+#level-options button:last-child{grid-column:1/-1}
+#level-menu button{touch-action:pan-y}
+@media(max-height:490px){
+  #brawl:not([hidden]){bottom:max(122px,calc(env(safe-area-inset-bottom) + 111px))}
+  body:is([data-level="4"],[data-level="7"],[data-level="8"]) #jump{bottom:max(122px,calc(env(safe-area-inset-bottom) + 111px))}
+  #level-menu{max-height:92dvh}
+  body:is([data-level="4"],[data-level="7"],[data-level="8"]) #skill-status{bottom:187px;margin:0}
+}
+#skills button{position:relative}
+#skills button[data-seconds]:after,#dodge[data-seconds]:after{
+  content:attr(data-seconds);position:absolute;inset:3px;border-radius:50%;
+  color:#fff8d9;background:#050c1ad9;display:grid;place-content:center;
+  font:bold 19px/1 system-ui;font-variant-numeric:tabular-nums;pointer-events:none
+}
+#skills button:disabled{opacity:.9}
+#dodge[data-seconds]:after{font-size:15px}
+@media(max-width:360px){
+  body:is([data-level="4"],[data-level="7"],[data-level="8"]) #brawl{gap:6px;right:max(78px,calc(env(safe-area-inset-right) + 78px))}
+}
+</style></head><body><div id="hud"><h1>夜巨人 V8.2 · 暗夜觉醒</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-label="选关、存档和画质" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">暗夜觉醒 <small>V8.2</small></h2>
+<div id="save-caption"></div>
+<button type="button" id="resume-journey" hidden>继续冒险</button>
+<div id="graphics-heading">画质 <span id="quality-caption"></span></div>
+<div role="group" aria-label="画质" id="graphics-options">
+<button data-quality="auto">自动</button><button data-quality="0">流畅</button>
+<button data-quality="1">均衡</button><button data-quality="2">精细</button>
+</div>
+<div id="menu-guide">连续通关自动保存。选关可自由练习。</div>
+<div id="level-options"></div><form method="dialog"><button id="close-level-menu" type="submit">返回游戏</button></form></dialog><div id="brawl" hidden>
+<button type="button" id="punch" aria-keyshortcuts="J" aria-label="连拳">
+<svg viewBox="0 0 32 32"><path d="M3 13L5 7L10 6L10 14L12 14L12 4L17 4L17 14L19 14L19 5L24 6L24 14L26 14L26 8L30 10L29 19L24 25L21 30H10L5 24L1 19L3 15L14 16L17 19L12 22L16 24L21 19L16 14Z"/></svg>
+<span>连拳</span><i id="combo" aria-hidden="true"></i></button>
+<button type="button" id="dodge" aria-keyshortcuts="K" aria-label="闪避">
+<svg viewBox="0 0 32 32"><path d="M1 5L18 16L1 27L9 16ZM13 3L31 16L13 29L21 16Z"/></svg>闪避</button>
+</div>
+<div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 折光水殿</h2><p id="puzzle-desc">旋转两面魔镜，把光束从起点引到水晶。每次旋转90°。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V8.2 · 暗夜觉醒</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script>
+// V8.2. Classic scripts share the scene; initialise only after the level registry exists.
+function createJourney(){
+  const key='nightGiant.journey.1';
+  const resume=document.getElementById('resume-journey');
+  const caption=document.getElementById('save-caption');
+  let cleared=0,available=true;
+  function read(){
+    try{
+      const value=Number(localStorage.getItem(key));
+      if(Number.isInteger(value)&&value>=0&&value<=10)cleared=Math.max(cleared,value);
+    }catch{available=false;}
+  }
+  function paint(){
+    const destination=Math.min(10,cleared+1);
+    resume.hidden=!cleared;
+    resume.textContent=(cleared===10?'重温结局':'继续冒险')+' · '+levelNames[destination-1];
+    caption.textContent=(available?'本机存档':'仅本次有效')+'  /  '+cleared+' 关通过';
+  }
+  read();paint();
+  resume.addEventListener('click',()=>{
+    if(!cleared)return;
+    levelMenu.close();
+    enterLevel(Math.min(10,cleared+1));
+  });
+  window.addEventListener('storage',e=>{if(e.key===key){read();paint();}});
+  return {complete(level){
+    // Testing a later chapter cannot replace the contiguous campaign save.
+    read();
+    if(level===cleared+1){
+      cleared=level;
+      try{localStorage.setItem(key,String(cleared));}catch{available=false;}
+    }
+    paint();
+  }};
+}
+
+function createQuality(){
+  const key='nightGiant.graphics.1';
+  const buttons=[...document.querySelectorAll('[data-quality]')];
+  const label=document.getElementById('quality-caption');
+  let mode='auto',tier=-1,elapsed=0,frames=0,fast=0;
+  try{const stored=localStorage.getItem(key);if(buttons.some(b=>b.dataset.quality===stored))mode=stored;}catch{}
+  function apply(next){
+    tier=next;
+    elapsed=frames=fast=0;
+    const limit=[1,1.34,1.85][tier];
+    renderer.setPixelRatio(Math.min(devicePixelRatio,limit,Math.sqrt(3200000/(innerWidth*innerHeight))));
+    renderer.shadowMap.enabled=tier>0;
+    label.textContent=(mode==='auto'?'自动 · ':'')+['流畅','均衡','精细'][tier];
+    for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.quality===mode));
+  }
+  for(const b of buttons)b.addEventListener('click',()=>{
+    mode=b.dataset.quality;
+    try{localStorage.setItem(key,mode);}catch{}
+    apply(mode==='auto'?1:Number(mode));
+  });
+  apply(mode==='auto'?1:Number(mode));
+  addEventListener('resize',()=>apply(tier));
+  return {
+    get tier(){return tier;},
+    sample(seconds){
+      if(mode!=='auto'||document.hidden||seconds<=0||seconds>.45)return;
+      elapsed+=seconds;frames++;
+      if(elapsed<3)return;
+      const fps=frames/elapsed;
+      elapsed=frames=0;
+      fast=fps>54?fast+1:0;
+      if(fps<28&&tier>0)apply(tier-1);
+      else if(fast>=3&&tier<2)apply(tier+1);
+    }
+  };
+}
+
+// One monotonic timeline for motion, AI windups, collision, effects and cooldowns.
+// Integrate the entire slow interval even if the tab missed its last frame.
+function createBattleClock(){
+  let start=0,end=0,rate=1,lag=0,paused=null;
+  function now(wall=performance.now()){
+    const t=paused??wall;
+    return t-lag-Math.max(0,Math.min(t,end)-start)*(1-rate);
+  }
+  return {now,
+    pause(){
+      if(paused===null)paused=performance.now();
+    },
+    resume(){
+      if(paused===null)return;
+      const gap=performance.now()-paused;
+      lag+=gap;start+=gap;end+=gap;paused=null;
+    },
+    reset(){lag=start=end=0;rate=1;paused=null;},
+    slow(duration,speed){
+      if(reduceHeroEffects.matches)return;
+      const t=performance.now();
+      lag=t-now(t);start=t;end=t+duration;rate=speed;
+    },
+    scale(){return performance.now()<end?rate:1;}
+  };
+}
+
+// Authored offsets on the existing rig. Keep these actions separate from the six GLB clips.
+function loadMeleeActions(model,bank){
+  const rig=['body','head','armL','armR','handL','handR','legL','legR'];
+  const rest={};
+  const curl={body:[.48,0,0],head:[.2,0,0],armL:[-1.5,0,-.42],armR:[-1.5,0,.42],
+    legL:[-1.14,0,0],legR:[-1.14,0,0]};
+  const poses=[
+    [{body:[.06,.56,0],armL:[.66,0,-.44],armR:[-.8,0,.18]},
+     {body:[.27,-.56,-.1],armL:[-1.61,.36,-.27],armR:[.53,0,.48],legR:[-.28,0,0]}],
+    [{body:[.12,-.67,0],armR:[.42,0,.8],armL:[-.7,0,-.25]},
+     {body:[.17,.72,.21],armR:[-1.46,-.27,.11],armL:[.68,0,-.42],legL:[-.32,0,0]}],
+    [{body:[.38,-.38,.1],head:[-.24,0,0],armR:[.55,0,.47],legR:[-.48,0,0]},
+     {body:[-.2,.4,-.17],armR:[-2.39,0,.12],armL:[-.48,0,-.63],legL:[-.48,0,0]}],
+    [curl,curl]
+  ];
+  poses.forEach(([windup,impact],i)=>{
+    const duration=[.31,.34,.49,.36][i];
+    const tracks=[];
+    for(const name of rig){
+      const bone=model.getObjectByName(name);
+      if(!bone)continue;
+      const values=[rest,windup,impact,rest].flatMap(pose=>{
+        const offset=new THREE.Quaternion().setFromEuler(new THREE.Euler(...(pose[name]||[0,0,0])));
+        return bone.quaternion.clone().multiply(offset).toArray();
+      });
+      tracks.push(new THREE.QuaternionKeyframeTrack(name+'.quaternion',[0,duration*.24,duration*.55,duration],values));
+    }
+    const name=['Jab','Hook','Uppercut','Roll'][i];
+    bank[name]=mixer.clipAction(new THREE.AnimationClip(name,duration,tracks));
+  });
+}
+
+function showCountdown(button,ms){
+  const active=ms>0;
+  if(button.disabled!==active)button.disabled=active;
+  if(active){
+    const value=ms>=1000?String(Math.ceil(ms/1000)):(Math.ceil(ms/100)/10).toFixed(1);
+    if(button.dataset.seconds!==value)button.dataset.seconds=value;
+  }else if(button.hasAttribute('data-seconds'))button.removeAttribute('data-seconds');
+}
+
+function createBrawl(){
+  const panel=document.getElementById('brawl');
+  const dodge=document.getElementById('dodge');
+  const fist=document.getElementById('punch');
+  const meter=document.getElementById('combo');
+  let roll=null,pending=null,queued=false,chain=0,recover=0,expires=0,ready=0,perfect=false;
+  function available(){
+    return (stage===4?!guardOpen:stage===7||stage===8?deepRoom?.enemy.hp>0&&deepRoom.enemy.mode!=='loading':false)
+      &&!finished&&!afterStory&&!levelMenu.open&&!deepRoom?.show?.finale;
+  }
+  function reset(){
+    if(roll)finishRoll();
+    pending=null;queued=false;chain=recover=expires=ready=0;
+    perfect=false;panel.hidden=true;
+    meter.textContent='';
+    showCountdown(dodge,0);fist.disabled=false;
+  }
+  function finishRoll(){
+    // The scene root owns collision and heading. Roll the model about its centre.
+    const model=mixer?.getRoot();
+    if(model){model.rotation.x=0;model.position.y=.015;model.position.z=0;}
+    roll=null;
+  }
+  function evade(now){
+    if(!roll||now<roll.start||now-roll.start>275)return false;
+    if(!perfect&&now-roll.start<=160){
+      perfect=true;
+      battleClock.slow(560,.35);
+      cue('perfect');
+      combatContact('ward',hero.position.x,hero.position.z,now);
+      toast('精准闪避 · 反击！');
+      recover=0;
+    }
+    return true;
+  }
+  function startDodge(now){
+    if(!available()||!grounded||roll||now<ready)return;
+    let x=dx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+    let z=dy+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+    const length=Math.hypot(x,z);
+    const yaw=length>.1?orbitYaw+Math.atan2(-x,-z):hero.rotation.y;
+    hero.rotation.y=yaw;
+    roll={start:now,x:-Math.sin(yaw),z:-Math.cos(yaw),progress:0};
+    pending=null;queued=false;perfect=false;chain=0;ready=now+1380;jumpBuffer=0;
+    playMotion('Roll',true);cue('dodge');
+    slashArc(now,0,0x6bfaff);
+  }
+  function punch(now){
+    if(!available()||!grounded||roll)return;
+    // Buffer one late tap during recovery so a quick child-sized double tap
+    // can still chain a hook. Never queue across a dodge or an interrupted punch.
+    if(pending||now<recover){
+      if(chain<3&&recover-now<=145)queued=true;
+      return;
+    }
+    chain=now<expires?chain%3+1:1;
+    expires=now+1020;
+    recover=now+[0,265,290,550][chain];
+    pending={at:now+[0,135,150,222][chain],step:chain};
+    playMotion(['','Jab','Hook','Uppercut'][chain],true);
+    cue('swing'+chain);
+  }
+  function connect(step,now){
+    const p=hero.position,fx=-Math.sin(hero.rotation.y),fz=-Math.cos(hero.rotation.y);
+    const heavy=step===3;
+    const actors=stage===4?guards:[deepRoom.enemy];
+    slashArc(now,step,heavy?0xffc060:0x92faff);
+    let landed=false;
+    for(const actor of actors){
+      if(!actor.hp||!actor.body.visible)continue;
+      const x=actor.body.position.x,z=actor.body.position.z+(stage===4?0:deepRoom.z);
+      const dist=Math.hypot(x-p.x,z-p.z);
+      if(dist>(heavy?3.15:2.66)||(x-p.x)*fx+(z-p.z)*fz<dist*.22)continue;
+      if(stage===7&&actor.kind==='ram'){toast('岩甲免疫拳击 · 撞柱后用暗焰');continue;}
+      if(stage===8&&actor.mode!=='weak'){toast('等待晶核暴露再近战');continue;}
+      if(stage===4&&guardParries(actor,now,'punch'))continue;
+      landed=true;
+      if(heavy){
+        if(stage===4){
+          hitGuard(actor,1,now,700);
+          knockGuardBack(actor,guards.indexOf(actor));
+        }else if(stage===7)hitNestEnemy(1,now,540,false,'flame');
+        else strikeCrystalback(1,now,0,false,'flame');
+      }
+      if(!heavy||stage===4)combatContact(heavy?'slam':'ward',x,z,now);
+    }
+    if(landed){
+      cue(heavy?'finisher':'punch'+step);
+      haptic(heavy?[20,25,32]:10);
+      if(heavy&&!deepRoom?.show?.finale)battleClock.slow(100,.18);
+    }
+  }
+  function step(now){
+    panel.hidden=!available();
+    if(pending&&now>=pending.at){
+      if(available())connect(pending.step,now);
+      pending=null;
+    }
+    if(queued&&now>=recover){
+      queued=false;
+      if(now<=expires)punch(now);
+    }
+    showCountdown(dodge,ready-now);
+    fist.disabled=Boolean(roll)||!grounded||now<recover-145;
+    meter.textContent=now<expires&&chain?['','◆◇◇','◆◆◇','◆◆◆'][chain]:'';
+    if(!roll)return false;
+    const t=THREE.MathUtils.clamp((now-roll.start)/360,0,1);
+    const progress=1-(1-t)**2;
+    let dist=(progress-roll.progress)*3.28;
+    // Use the level's existing collision solver at short intervals, even at low FPS.
+    while(dist>0){
+      const d=Math.min(.115,dist);
+      levels[stage].move(roll.x*d,roll.z*d);
+      dist-=d;
+    }
+    roll.progress=progress;
+    if(t>=1||!available()){finishRoll();return false;}
+    const model=mixer?.getRoot();
+    if(model&&!reduceHeroEffects.matches){
+      const a=-2*Math.PI*THREE.MathUtils.smoothstep(t,0,1);
+      model.rotation.x=a;
+      model.position.y=.015+1.32*(1-Math.cos(a));
+      model.position.z=-1.32*Math.sin(a);
+    }
+    return true;
+  }
+  for(const [button,action] of [[fist,punch],[dodge,startDodge]]){
+    button.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      e.preventDefault();action(battleClock.now());
+    });
+    button.addEventListener('click',e=>{if(!e.detail)action(battleClock.now());});
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||!available()||e.target.closest?.('select,input,textarea'))return;
+    if(e.code==='KeyJ')punch(battleClock.now());
+    if(e.code==='KeyK')startDodge(battleClock.now());
+  });
+  return {step,evade,reset,punch,startDodge,get rolling(){return Boolean(roll);},
+    cancelStrike(){pending=null;queued=false;chain=0;},show(){panel.hidden=!available();}};
+}
+
+// Four duelists and two specialists. All displacement goes through moveGuard.
+function assignTactics(guard,kind){
+  guard.kind=kind;
+  guard.lastGift=0;
+  guard.blessing=0;
+  guard.rushes=0;
+  guard.leap=0;
+  if(!guard.aegis){
+    const disk=visual(new THREE.RingGeometry(.9,1,24),0x75eeff,.86);
+    guard.body.add(disk);guard.aegis=disk;
+  }
+  guard.aegis.visible=false;
+}
+function guardParries(guard,now,attack){
+  if(guard.mode==='stun')return false;
+  const p=guard.body.position;
+  if(guard.blessing>now){
+    guard.blessing=0;
+    combatContact('ward',p.x,p.z,now);
+    toast('星盾已破 · 继续进攻');
+    return true;
+  }
+  if(guard.kind!==3||guard.mode!=='idle')return false;
+  const x=hero.position.x-p.x,z=hero.position.z-p.z,yaw=guard.body.rotation.y;
+  if(x*Math.sin(yaw)+z*Math.cos(yaw)<.52*Math.hypot(x,z))return false;
+  combatContact('ward',p.x,p.z,now);
+  toast(attack==='flame'?'正面有盾 · 绕到侧面或震地破防':'震地破防后再出拳');
+  return true;
+}
+function prepareTactics(guard,now){
+  const ally=guards[0]===guard?guards[1]:guards[0];
+  if(guard.kind===2&&ally.hp&&guard.mode==='idle'&&now>=guard.lastGift&&
+    guard.body.position.distanceTo(ally.body.position)<6.4){
+    guard.lastGift=now+8500;
+    ally.blessing=now+3700;
+    const p=ally.body.position;
+    combatContact('ward',p.x,p.z,now);
+    toast('星葵为同伴加盾 · 震地可破盾');
+  }
+  const shield=guard.aegis;
+  const wall=guard.kind===3&&guard.mode==='idle';
+  shield.visible=wall||guard.blessing>now;
+  shield.position.set(0,1.24,wall?1.05:0);
+  shield.rotation.x=wall?0:Math.PI/2;
+  shield.material.color.setHex(guard.blessing>now?0x62faff:0xffb153);
+  guard.orb.scale.setScalar(1);
+}
+function guardApproach(guard,dx,dz,d,dt,now){
+  const kind=guard.kind;
+  const p=guard.body.position;
+  const x=dx/d,z=dz/d;
+  const yaw=Math.atan2(x,z);
+  if(kind===3){
+    const diff=yaw-guard.body.rotation.y;
+    guard.body.rotation.y+=THREE.MathUtils.clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-dt*1.65,dt*1.65);
+  }else guard.body.rotation.y=yaw;
+  // The winged caster retreats to its firing line. Don't backpedal into the doorway.
+  if(kind===1&&guards[0].hp&&d<5.8&&castDelay<2){
+    moveGuard(guard,-x*dt*1.72,-z*dt*1.72);return;
+  }
+  if(kind===4&&d>3.45&&d<7&&now>guard.leap){
+    guard.leap=now+4800;guard.mode='sidestep';guard.until=now+540;
+    guard.vx=z*(p.x>0?-1:1);guard.vz=-x*(p.x>0?-1:1);
+    cue('dodge');return;
+  }
+  if(d>3.8){
+    const flank=kind===0&&guards[1].hp&&d<8 ? .63 : 0;
+    const speed=(kind===3?1.22:kind===4?1.87:1.48)*dt;
+    moveGuard(guard,(x+z*flank)*speed,(z-x*flank)*speed);
+    return;
+  }
+  if(now<guard.until)return;
+  guard.vx=x;guard.vz=z;
+  guard.mode='windup';
+  guard.until=now+(kind===5&&guard.hp===1?510:guards.some(other=>!other.hp)?655:780);
+  guard.warning.position.set(p.x,0,p.z);
+  guard.warning.rotation.y=yaw;
+  guard.warning.visible=true;
+  cue('warn-charge');
+}
+
+// Tapered ribbons share a draw call. The spark colour follows the striking hand.
+function slashArc(now,step,color){
+  const group=new THREE.Group();
+  group.position.copy(hero.position);
+  group.position.y+=step?1.4:.17;
+  group.rotation.y=hero.rotation.y;
+  const blade=visual(new THREE.RingGeometry(1.9,2.04,32,1,-.94,1.88),color);
+  blade.rotation.x=-Math.PI/2;
+  const axis=new THREE.Group();
+  group.add(axis);axis.add(blade);
+  axis.rotation.z=step===3?1.32:step===1?-.25:.25;
+  if(!step)axis.rotation.z=0;
+  animateEffect(group,now,step?245:335,t=>{
+    blade.rotation.z=Math.PI/2+(t-.5)*(step===2?-2:2);
+    blade.scale.setScalar((.56+.59*t)*(step===3?1.28:step?1:.61));
+    blade.material.opacity=.9*(1-t);
+  });
+}
+
+function wardShell(group,now){
+  const uniforms={phase:{value:0},ripple:{value:0},strength:{value:1}};
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(1.89,26,16),new THREE.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`
+      varying vec3 vLocal;
+      varying float vEdge;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        vLocal=position;
+        vEdge=1.-max(0.,dot(normalize(normalMatrix*normal),normalize(-p.xyz)));
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec3 vLocal;
+      varying float vEdge;
+      uniform float phase,ripple,strength;
+      void main(){
+        float rim=pow(vEdge,2.4);
+        float wave=sin(12.*vLocal.y-phase);
+        float lattice=pow(max(0.,cos(6.*vLocal.x+4.*vLocal.z)*wave),12.);
+        float impact=pow(.5+.5*cos(vLocal.y*8.+phase*4.),4.)*ripple;
+        vec3 ice=mix(vec3(.08,.56,1.),vec3(.76,1.,1.),impact+rim);
+        gl_FragColor=vec4(ice,strength*(.045+.72*rim+.14*lattice+.5*impact));
+      }`
+  }));
+  group.add(shell);
+  shell.position.y=1.48;
+  let previous=3,hit=-1;
+  return age=>{
+    if(previous!==wardCharges){
+      if(!wardCharges&&shieldUntil===0)shatter(hero.position.x,hero.position.z,now+age*5000,0x76faff);
+      previous=wardCharges;hit=age;
+    }
+    shell.visible=wardCharges>0&&shieldUntil===now+5000;
+    uniforms.phase.value=age*19;
+    uniforms.strength.value=Math.min(1,(1-age)*14);
+    uniforms.ripple.value=Math.max(0,1-(age-hit)*12);
+  };
+}
+
+// Shards have separate trajectories, but just one geometry and material per burst.
+function shatter(x,z,now,color){
+  const count=graphics.tier===0?9:26;
+  const bits=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.11),new THREE.MeshBasicMaterial({
+    color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+  }),count);
+  bits.position.set(x,1.2,z);bits.frustumCulled=false;
+  const unit=new THREE.Object3D();
+  animateEffect(bits,now,660,t=>{
+    for(let i=0;i<count;i++){
+      const a=i*2.4;
+      const r=(.15+1.85*t)*(1+.17*(i%5));
+      unit.position.set(r*Math.cos(a),.23*(i%7)-.78+3*t-4*t*t,r*Math.sin(a));
+      unit.rotation.set(i+t*6,a+t*3,2*t);
+      unit.scale.set(.6,1.5+(i%4)*.32,.6);
+      unit.updateMatrix();bits.setMatrixAt(i,unit.matrix);
+    }
+    bits.instanceMatrix.needsUpdate=true;
+    bits.material.opacity=1-t*t;
+  });
+}
+
+// A shared seamless height map for chisel scars and grain. It is owned by the
+// renderer for the session; per-room materials may all reference it.
+function makeStoneRelief(){
+  const size=256,pixels=new Uint8Array(size*size);
+  let seed=107;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let cells=4;cells<=128;cells*=2){
+    const grid=Float32Array.from({length:cells*cells},rand);
+    const v=(x,y)=>grid[(y%cells)*cells+x%cells];
+    for(let y=0,k=0;y<size;y++)for(let x=0;x<size;x++,k++){
+      const a=x*cells/size,b=y*cells/size,i=a|0,j=b|0;
+      const top=THREE.MathUtils.lerp(v(i,j),v(i+1,j),a-i);
+      const bottom=THREE.MathUtils.lerp(v(i,j+1),v(i+1,j+1),a-i);
+      pixels[k]+=THREE.MathUtils.lerp(top,bottom,b-j)*132/Math.sqrt(cells);
+    }
+  }
+  const tex=new THREE.DataTexture(pixels,size,size,THREE.RedFormat);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;
+  tex.repeat.set(3,3);tex.generateMipmaps=true;tex.needsUpdate=true;
+  return tex;
+}
+function weatherStone(material,scale=.05){
+  material.bumpMap=stoneRelief;material.bumpScale=scale;
+  return material;
+}
+
+function createAtmosphere(){
+  const tint=[0,0xff8842,0x54faff,0xcb94ff,0xff5e34,0xffc369,0x60ddff,0x73b4ff,0x91baff,0xffcf87,0xffcd74];
+  const group=new THREE.Group();
+  const fill=new THREE.PointLight(0xffffff,0,9,2);
+  const groundShade=visual(new THREE.PlaneGeometry(3.8,3.4),0x080620,.86,false);
+  groundShade.material.map=beamGlow;groundShade.rotation.x=-Math.PI/2;
+  group.add(fill,groundShade);
+  // Slanted shafts with a soft edge and a luminous pool where they touch the floor.
+  const shafts=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
+    transparent:true,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{ink:{value:new THREE.Color()},time:{value:0}},
+    vertexShader:`
+      varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}
+    `,
+    fragmentShader:`
+      varying vec2 vUv;
+      uniform vec3 ink;
+      uniform float time;
+      void main(){
+        float u=vUv.x+.04*sin(vUv.y*3.14+time);
+        float light=pow(max(0.,1.-abs(u*2.-1.)),2.);
+        float s=.68+.17*sin(u*48.+time)+.09*sin(u*87.-time*2.);
+        float veil=smoothstep(0.,.14,vUv.y)*(1.-smoothstep(.42,1.,vUv.y));
+        gl_FragColor=vec4(ink,.20*veil*light*s);
+      }
+    `
+  }),6);
+  shafts.frustumCulled=false;shafts.material.forceSinglePass=true;
+  const pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({
+    color:0xffffff,transparent:true,opacity:.19,map:beamGlow,blending:THREE.AdditiveBlending,depthWrite:false
+  }),6);
+  pools.frustumCulled=false;
+  group.add(shafts,pools);
+  let seed=579;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const dust=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',
+    new THREE.Float32BufferAttribute(Array.from({length:360},()=>[(rand()-.5)*26,rand()*7,(rand()-.5)*30]).flat(),3)),
+    new THREE.PointsMaterial({size:.125,map:beamGlow,transparent:true,opacity:.91,depthWrite:false,blending:THREE.AdditiveBlending}));
+  group.add(dust);
+  scene.add(group,sun.target);
+  Object.assign(sun.shadow.camera,{left:-10,right:10,bottom:-10,top:10,near:.5,far:43});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.037;sun.shadow.bias=-.00045;
+  const pose=new THREE.Object3D();
+  function enter(){
+    group.visible=!forgePrototype;
+    if(!group.visible)return;
+    const center=deepRoom?.z??[-1,-1.5,-31.5,gravityLayout.centerZ,arena.centerZ][stage];
+    const color=tint[stage];
+    dust.material.color.setHex(color);
+    dust.position.z=center;
+    fill.color.setHex(color);
+    pools.material.color.setHex(color);
+    shafts.material.uniforms.ink.value.setHex(color);
+    for(let i=0;i<6;i++){
+      const side=i%2?1:-1;
+      const x=side*(stage===8?6.3:7.6+(i%3)*.68),z=(Math.floor(i/2)-1)*8.5;
+      pose.position.set(x+side*1.68,5.4,z);
+      pose.rotation.set(0,0,-side*.31);
+      pose.scale.set(5.7,11.5,1);pose.updateMatrix();shafts.setMatrixAt(i,pose.matrix);
+      pose.position.set(x,.058,z);
+      pose.rotation.set(-Math.PI/2,0,0);pose.scale.set(7.3,4.6,1);pose.updateMatrix();
+      pools.setMatrixAt(i,pose.matrix);
+    }
+    shafts.position.z=pools.position.z=center;
+    shafts.instanceMatrix.needsUpdate=pools.instanceMatrix.needsUpdate=true;
+    update(battleClock.now());
+  }
+  function update(now){
+    const t=reduceHeroEffects.matches?0:now*.001;
+    const tier=graphics.tier;
+    const p=hero.position;
+    // Stabilise the centre in whole texels when following the hero down the campaign.
+    const x=Math.round(p.x*51.2)/51.2,z=Math.round(p.z*51.2)/51.2;
+    sun.target.position.set(x,0,z);sun.position.set(x-8.5,17,z+8);
+    fill.position.set(p.x+1.55,p.y+2.81,p.z-1.36);
+    fill.intensity=(tier?9:4.8)*(1+.11*Math.sin(t*3.2));
+    groundShade.visible=stage>=7;
+    groundShade.position.set(p.x,.063,p.z+.08);
+    groundShade.material.opacity=.93/(1+p.y*.56);
+    shafts.visible=tier>0;
+    shafts.material.uniforms.time.value=t*.38;
+    pools.visible=stage!==5&&stage!==6&&stage!==9;
+    pools.material.opacity=.17+.04*Math.sin(t*1.75);
+    dust.visible=stage>=5&&tier>0;
+    dust.geometry.setDrawRange(0,tier===2?360:144);
+    dust.position.y=Math.sin(t*.9)*.48;
+    dust.position.x=Math.cos(t*.31)*1.2;
+  }
+  return {enter,update};
+}
+
+// Raise the eye just enough for the sightline to clear a solid obstacle. Yaw,
+// movement speed and the user's orbit distance stay independent of the correction.
+function clearSight(eye){
+  if(inspectSide||deepRoom?.show?.pan||deepRoom?.show?.intro)return;
+  const p=hero.position;
+  const vx=eye.x-p.x,vz=eye.z-p.z,length=Math.hypot(vx,vz);
+  if(length<1)return;
+  const head=p.y+1.82;
+  let height=eye.y;
+  function pillar(x,z,r,top){
+    const t=((x-p.x)*vx+(z-p.z)*vz)/(length*length);
+    if(t<=0||t>=1)return;
+    const d=Math.hypot(x-p.x-t*vx,z-p.z-t*vz);
+    if(d>=r+.38)return;
+    const near=Math.max(.11,t-r*.55/length);
+    const required=head+(top+.25-head)/near;
+    const weight=1-THREE.MathUtils.smoothstep(d,r*.73,r+.38);
+    height=Math.max(height,THREE.MathUtils.lerp(eye.y,required,weight));
+  }
+  if(stage===1)pillar(fallenPillar.x,fallenPillar.z,1.17,2.12);
+  if(stage===2){
+    for(const item of opticalFixtures)pillar(item.point.x,item.point.y,item.radius,3.03);
+    for(const k of [-1,0,1])pillar(stoneScreen.x,stoneScreen.z+k*stoneScreen.halfZ*.7,.88,3.5);
+  }
+  if(stage===3)for(const o of chamberPillars)pillar(o.x,o.z,o.half+.16,4.4);
+  if(stage===4)for(const z of guardPillarRows)for(const x of [-10.7,10.7])pillar(x,z,1.2,3.7);
+  if(stage===6)for(const o of deepRoom.controls.slice(0,3))pillar(o.x,o.z-1.03+deepRoom.z,.73,o.y+2.62);
+  if(stage===7)for(const o of deepRoom.pillars)pillar(o.x,o.z+deepRoom.z,.84,4);
+  if(stage===8)for(const sign of [-1,1])pillar(sign*4.9*templeWidthFactor,deepRoom.z-12.69,1.59,4.4);
+  if(stage===10)for(const o of deepRoom.lamps)pillar(o.x,o.z+deepRoom.z,.62,2.55);
+  eye.y=Math.min(height,eye.y+length*.83);
+}
+
+</script><script src="stage-a/encounter.js?v=82-1e7b76c"></script><script src="night-giant-depths.js?v=82-1e7b76c"></script><script>
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1428);scene.fog=new THREE.Fog(0x0b1428,22,51);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,115);
 function makeRenderer() {
@@ -287,7 +940,7 @@ let activeAction;
 let oneShot;
 const actions={},standardJumps={},bridgeJumps={};
 let jumpActions=standardJumps,forgePrototype=null;
-const heroHurtTint={value:0};
+const heroHurtTint={value:0},heroPulse={value:1},meleeActions={};
 const reduceHeroEffects=matchMedia('(prefers-reduced-motion: reduce)');
 let heroHurtAt=-Infinity,landingPoseTime=0;
 
@@ -370,7 +1023,7 @@ Object.assign(loading.style, {
 document.body.append(loading);
 
 function playMotion(name, once = false) {
-  const next = actions[name]??jumpActions[name];
+  const next = actions[name]??jumpActions[name]??meleeActions[name];
   const stopAtEnd=once||Boolean(jumpActions[name]);
   if (!next || (!once && (oneShot || activeAction === next))) return;
   const previous = activeAction;
@@ -405,8 +1058,9 @@ function loadHero() {
       material.toneMapped = false;
       material.onBeforeCompile = shader => {
         shader.vertexShader='varying vec3 restStone;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n restStone=position;');
+        shader.uniforms.heroPulse=heroPulse;
         shader.uniforms.heroHurtTint=heroHurtTint;
-        shader.fragmentShader='uniform float heroHurtTint;\nvarying vec3 restStone;\n'+shader.fragmentShader;
+        shader.fragmentShader='uniform float heroPulse,heroHurtTint;\nvarying vec3 restStone;\n'+shader.fragmentShader;
         // Keep the reference-derived paint as the dominant color in every scene.
         const patch = `#include <opaque_fragment>`;
         shader.fragmentShader = shader.fragmentShader.replace(patch, `
@@ -426,7 +1080,7 @@ function loadHero() {
           grade *= (1.+.08*grain-.12*vein);
           float falloff = 0.83 + 0.24 * max(normal.y, 0.0);
           outgoingLight = grade * falloff + outgoingLight * 0.13;
-          outgoingLight = mix(outgoingLight, vec3(0.012, 0.27, 1.0), blue * 0.82);
+          outgoingLight = mix(outgoingLight, vec3(.014,.34,1.18)*heroPulse,blue*.87);
           outgoingLight = mix(outgoingLight, vec3(1.0, 0.032, 0.006), red * 0.91);
           outgoingLight = mix(outgoingLight, vec3(0.97, 0.045, 0.045) * (0.42 + 0.58 * dot(grade, vec3(0.2126, 0.7152, 0.0722))), heroHurtTint);
           ${patch}
@@ -435,6 +1089,7 @@ function loadHero() {
     });
     hero.add(model);
     mixer = new THREE.AnimationMixer(model);
+    loadMeleeActions(model,meleeActions);
     loadJumpActions(model,false,standardJumps);
     loadJumpActions(model,true,bridgeJumps);
     for (const animation of animations) actions[animation.name] = mixer.clipAction(animation);
@@ -617,7 +1272,7 @@ function pinchSpan(){
 const gameControls=document.createElement('div');
 gameControls.id='game-controls';
 document.body.append(gameControls);
-for(const id of ['joy','jump','skills','skill-status','orbit-tools','restart','choose-level','turn-mirror','depth-action','audio-tools']){
+for(const id of ['joy','jump','brawl','skills','skill-status','orbit-tools','restart','choose-level','turn-mirror','depth-action','audio-tools']){
   gameControls.append(document.getElementById(id));
 }
 const viewport=window.visualViewport;
@@ -1755,6 +2410,16 @@ function cue(name){
     for(const [i,hz] of [523,659,784,1046].entries())
       tone(fxGain,at+i*(ending?.29:.038),hz,ending?.58:.19,.089,'sine');
   }
+  if(name==='dodge'||name.startsWith('swing'))grit(at,.14,.14,name==='dodge'?2300:950);
+  if(name.startsWith('punch')||name==='finisher'){
+    const hard=name==='finisher';
+    grit(at,hard?.22:.09,.24,hard?450:1800);
+    tone(fxGain,at,hard?99:186,.17,.22,'triangle',44);
+  }
+  if(name==='perfect'||name==='shatter'){
+    for(const [i,hz] of [494,740,988].entries())tone(fxGain,at+.028*i,hz,.35,.1,'sine');
+    if(name==='shatter')grit(at,.38,.25,2800);
+  }
   if(name==='push') grit(at,.19,.32,560);
   if(name==='mirror'){
     grit(at,.055,.26,1760);
@@ -1941,6 +2606,7 @@ function jumpSupport(){
   return padTop(p.x,p.z);
 }
 function requestJump(){
+  if(brawl.rolling)return;
   if(!finished&&!afterStory&&!levelMenu.open&&!deepRoom?.fall&&!deepRoom?.show?.finale)jumpBuffer=.14;
 }
 let jumpStartedOnPress=false;
@@ -2169,6 +2835,7 @@ function updateEffects(now) {
     scene.remove(entry.group);
     entry.group.traverse(object => {
       if (!object.isMesh) return;
+      if(object.isInstancedMesh)object.dispose();
       object.geometry.dispose();
       object.material.dispose();
     });
@@ -2254,10 +2921,26 @@ function flameEffect(now) {
     group.add(flame);
     trail.push(flame);
   }
+  // Two oppositely wound streams gather at the fist and uncurl behind the core.
+  const filaments=[0,Math.PI].map((phase,i)=>{
+    const points=Array.from({length:20},(_,j)=>{
+      const a=phase+j*.46,r=.11+.019*j;
+      return new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*r,j*.134);
+    });
+    const arc=visual(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),32,.055,4,false),i?0xa080ff:0x8cffff);
+    group.add(arc);return arc;
+  });
   const light = new THREE.PointLight(0x247dff, 5, 6, 2);
   group.add(light);
   animateEffect(group, now, 1080, age => {
-    const distance = 1.1 + age * 8.2;
+    const launch=Math.max(0,(age-.1)/.9);
+    const distance=1.1+launch*8.2;
+    for(const arc of filaments){
+      arc.rotation.z=age*13;
+      arc.position.z=-distance;
+      arc.scale.set(1,1,Math.min(1,.14+launch*3.5));
+      arc.material.opacity=(1-age)*.85;
+    }
     light.position.set(0, 0, -distance);
     light.intensity = 7 * (1 - age);
     for (let i = 0; i < trail.length; i++) {
@@ -2265,7 +2948,8 @@ function flameEffect(now) {
       const fade = 1 - i / trail.length;
       flame.position.set(Math.sin(i * 1.8 + age * 15) * i * .025,
         Math.cos(i + age * 13) * i * .018, -Math.max(.55, distance - i * .38));
-      flame.scale.set(fade, fade * (1.05 + .42 * Math.sin(age * 27 + i)), fade * 1.65);
+      const charge=Math.min(1,.33+age*7);
+      flame.scale.set(fade*charge,fade*charge*(1.05+.42*Math.sin(age*27+i)),fade*1.65);
       flame.material.opacity = fade * Math.min(1, (1 - age) * 3);
     }
   });
@@ -2283,9 +2967,12 @@ function wardEffect(now) {
     const seam=visual(new THREE.TorusGeometry(.22,.023,4,7),0x75dfff);
     rock.add(seam);seam.rotation.x=.82;
   }
+  const rocks=group.children.slice();
+  const shell=wardShell(group,now);
   animateEffect(group,now,5000,age=>{
+    shell(age);
     group.position.copy(hero.position);
-    group.children.forEach((rock,i)=>{
+    rocks.forEach((rock,i)=>{
       rock.visible=Math.floor(i/3)<wardCharges && shieldUntil===now+5000;
       const a=age*10+i*2.39996;
       rock.position.set(Math.cos(a)*1.55,1.48+.67*Math.sin(a+i*.8),Math.sin(a)*1.55);
@@ -2571,6 +3258,7 @@ function selectPair(){
   const pair=Number(pairPicker.value)||0;
   guards.forEach((guard,side)=>{
     const kind=pair*2+side;
+    assignTactics(guard,kind);
     if(!sculptures.has(kind)) sculptures.set(kind,sculptCreature(kind));
     const model=sculptures.get(kind);
     guard.orb.clear();guard.orb.add(model);model.scale.setScalar(.96);
@@ -2587,13 +3275,14 @@ function haptic(pattern){
     shakeAnimations.add(animation);
     animation.onfinish=animation.oncancel=()=>shakeAnimations.delete(animation);
   }
-  if(typeof navigator!=='undefined' && typeof navigator.vibrate==='function') navigator.vibrate(pattern);
+  if(typeof navigator!=='undefined' && typeof navigator.vibrate==='function' && navigator.userActivation?.hasBeenActive!==false) navigator.vibrate(pattern);
 }
 function refreshHealth(){
   document.getElementById('hearts').setAttribute('aria-valuenow',heroHp);
   for(let i=0;i<hpMax;i++) document.getElementById('hp'+i).className=i<heroHp?'':'empty';
 }
 function damageHero(now){
+  brawl.cancelStrike();
   heroHp--;
   heroHurtAt=now;
   updateHeroHurt(now);
@@ -2617,6 +3306,7 @@ function clearSentinelCast(delay){
   sentinelCast=null;castDelay=delay;sentinelMark.visible=false;
 }
 function sentinelStrike(now){
+  if(brawl.evade(now))return;
   if(now<shieldUntil&&wardCharges>0){
     if(--wardCharges===0)shieldUntil=0;
     combatContact('ward',hero.position.x,hero.position.z,now);cue('impact');
@@ -2635,7 +3325,9 @@ function advanceSentinels(dt,now){
     const wave=guards.some(g=>!g.hp);
     const center=wave?caster.body.position:p;
     caster.mode='invoke';
-    sentinelMark.position.set(center.x,.115,center.z);
+    const lead=!wave&&caster.kind===1?.52:0;
+    sentinelMark.position.set(THREE.MathUtils.clamp(center.x+caster.predictX*lead,-arena.x,arena.x),
+      .115,THREE.MathUtils.clamp(center.z+caster.predictZ*lead,arena.minZ,arena.maxZ));
     sentinelMark.visible=true;
     fallingCore.visible=!wave;
     sentinelCast={caster,wave,time:0,spent:false};
@@ -2684,6 +3376,7 @@ function resetGuards(now){
   for(const guard of guards){
     guard.hp=3;
     guard.mode='idle';
+    guard.predictX=guard.predictZ=0;
     guard.until=now+guard.delay;
     guard.spent=false;
     guard.knockback=null;
@@ -2696,7 +3389,9 @@ function resetGuards(now){
     for(const pip of guard.pips) pip.visible=true;
   }
   showGuardStatus();
-  tip.textContent='躲开红圈，用震地打断施法。守卫落单后，跳过金环。';
+  tip.textContent=['连按三拳，第三拳破甲。红圈会预判走位，变向闪避！',
+    '星葵会给同伴加盾。震地破防，绕到镰骸背后连拳。',
+    '刃蛛会侧跳突袭。灯颚残血时连冲两次！'][Number(pairPicker.value)];
 }
 
 function enterGuardRoom(restarting){
@@ -2821,6 +3516,8 @@ function hitGuard(guard,damage,now,stun){
   if(!guard.hp) return;
   if(sentinelCast?.caster===guard)clearSentinelCast(2.8);
   guard.hp=Math.max(0,guard.hp-damage);
+  guard.blessing=guard.rushes=0;
+  guard.aegis.visible=false;guard.orb.scale.setScalar(1);
   guard.mode='stun';
   guard.until=now+stun;
   guard.warning.visible=false;
@@ -2828,7 +3525,8 @@ function hitGuard(guard,damage,now,stun){
   guard.body.visible=guard.hp>0;
   if(!guard.hp){
     guard.knockback=null;
-    cue('crystal');
+    shatter(guard.body.position.x,guard.body.position.z,now,0xffb656);
+    cue('shatter');
   }
   showGuardStatus();
   if(guards.every(g=>!g.hp)){
@@ -2864,7 +3562,7 @@ function useGuardSkill(type,now){
     let hit=0;
     for(const [index,guard] of guards.entries()){
       if(guard.hp&&Math.hypot(hero.position.x-guard.body.position.x,hero.position.z-guard.body.position.z)<3.75){
-        hitGuard(guard,1,now,1800);
+        hitGuard(guard,0,now,1800);
         combatContact('slam',guard.body.position.x,guard.body.position.z,now);
         knockGuardBack(guard,index);
         hit++;
@@ -2888,6 +3586,7 @@ function useGuardSkill(type,now){
     }
   }
   if(target){
+    if(guardParries(target,now,'flame'))return;
     hitGuard(target,1,now,530);
     combatContact('flame',target.body.position.x,target.body.position.z,now);
   }
@@ -2904,7 +3603,16 @@ function updateGuardRoom(dt,now){
     const p=guard.body.position;
     const dx=hero.position.x-p.x,dz=hero.position.z-p.z;
     const distance=Math.hypot(dx,dz);
+    prepareTactics(guard,now);
     guard.orb.position.y=.08+Math.sin(now*.004+p.x)*.08;
+    if(guard.mode==='sidestep'){
+      const f=THREE.MathUtils.clamp(1-(guard.until-now)/540,0,1);
+      guard.orb.position.y+=Math.sin(Math.PI*f)*1.1;
+      guard.orb.scale.setScalar(1-.48*Math.sin(Math.PI*f));
+      moveGuard(guard,guard.vx*dt*4.4,guard.vz*dt*4.4);
+      if(f>=1)guard.mode='idle';
+      continue;
+    }
     if(guard.mode==='invoke'){
       guard.jewel.material=hostileGlow;
       guard.orb.position.y+=.39;
@@ -2924,6 +3632,7 @@ function updateGuardRoom(dt,now){
       moveGuard(guard,guard.vx*8.6*dt,guard.vz*8.6*dt);
       if(!guard.spent&&Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<1.30){
         guard.spent=true;
+        if(brawl.evade(now))continue;
         if(now<shieldUntil && wardCharges>0){
           if(--wardCharges===0) shieldUntil=0;
           haptic([20,30,35]);
@@ -2944,7 +3653,9 @@ function updateGuardRoom(dt,now){
       }
       if(guard.mode==='charge'&&now>=guard.until){
         guard.mode='idle';
-        guard.until=now+(guards.some(other=>!other.hp)?810:1110);
+        const repeat=guard.kind===5&&guard.hp===1&&guard.rushes===0;
+        guard.rushes=repeat?1:0;
+        guard.until=now+(repeat?130:guards.some(other=>!other.hp)?810:1110);
       }
     }else if(guard.mode==='stun'){
       if(now>=guard.until){
@@ -2952,18 +3663,7 @@ function updateGuardRoom(dt,now){
         guard.until=now+700;
       }
     }else if(distance>.001){
-      guard.body.rotation.y=Math.atan2(dx,dz);
-      if(distance>3.8){
-        moveGuard(guard,dx/distance*dt*1.48,dz/distance*dt*1.48);
-      }else if(now>=guard.until){
-        guard.vx=dx/distance;
-        guard.vz=dz/distance;
-        guard.mode='windup';
-        guard.until=now+(guards.some(other=>!other.hp)?655:780);
-        guard.warning.position.set(p.x,0,p.z);
-        guard.warning.rotation.y=guard.body.rotation.y;
-        guard.warning.visible=true;
-      }
+      guardApproach(guard,dx,dz,distance,dt,now);
     }
     guard.jewel.material=guard.mode==='stun'?stunGlow:
       guard.mode==='windup'||guard.mode==='charge'?hostileGlow:dormantCore;
@@ -2977,11 +3677,12 @@ function updateGuardRoom(dt,now){
 }
 
 function useSkill(type){
- if(deepRoom?.show?.finale||afterStory||levelMenu.open) return;
+ if(deepRoom?.show?.finale||afterStory||levelMenu.open||brawl.rolling) return;
  if(type==='slam'&&!grounded){toast('落地后可用震地重击');return}
- const now=performance.now();if((stage!==1&&stage!==4&&stage!==7&&stage!==8&&stage!==10)||finished){toast('此处无法施放技能');return}
+ const now=battleClock.now();if((stage!==1&&stage!==4&&stage!==7&&stage!==8&&stage!==10)||finished){toast('此处无法施放技能');return}
  if(now<cd[type]){toast('技能冷却中');return}
  cd[type]=now+((stage===4||stage===7||stage===8||stage===10)?{flame:1850,shield:6800,slam:3300}:{flame:3800,shield:6500,slam:5000})[type];
+ brawl.cancelStrike();
  haptic(type==='slam'?[35,35,85]:type==='shield'?30:18);
  playMotion({flame:'Flame', shield:'Shield', slam:'Slam'}[type], true);
  if(stage===10){useSanctumSkill(type,now);return}
@@ -3014,8 +3715,8 @@ function useSkill(type){
   if(!doorOpen) toast(count?'震地重击！震开附近木箱。':'震地重击！靠近木箱试试。');
  }
 }
-for(const type of ['flame','shield','slam']){
-  const button=document.getElementById(type+'Skill');
+const skillButtons=Object.entries(cd).map(([type])=>[type,document.getElementById(type+'Skill')]);
+for(const [type,button] of skillButtons){
   let touchCastAt=-Infinity;
   button.addEventListener('touchstart',event=>{
     if(event.cancelable)event.preventDefault();
@@ -3106,9 +3807,16 @@ const levels={
      failure:['星光暂时熄灭了','在青环内用石甲挡住光波。跳过下一道波，再用震地敲响金灯。护送时别停在红圈里。','重试最终关']}
 };
 
+const stoneRelief=makeStoneRelief();
+for(const rock of [basalt,slate,chippedStone,roomTrim,roomDark,gravityStone,guardStone])weatherStone(rock);
+const atmosphere=createAtmosphere();
+const battleClock=createBattleClock();
+const graphics=createQuality();
 const levelMenu=document.getElementById('level-menu');
 const levelOptions=document.getElementById('level-options');
 const levelNames=['熔炉遗迹','折光水殿','星轨祭坛','双卫斗场','云桥遗迹','幻影晶窟','深渊兽巢','深渊神殿','星钟回廊','归途圣殿'];
+const journey=createJourney();
+const brawl=createBrawl();
 for(const value of Object.keys(levels)){
   const button=document.createElement('button');
   button.type='button';
@@ -3128,8 +3836,11 @@ document.getElementById('choose-level').addEventListener('click',()=>{
       (stage!==5||(button===classicOption)===!forgePrototype);
     button.setAttribute('aria-current',String(current));
   }
+  battleClock.pause();
   levelMenu.showModal();
-  levelOptions.querySelector('[aria-current="true"]')?.focus();
+  const resume=document.getElementById('resume-journey');
+  const preferred=resume.hidden?levelOptions.querySelector('[aria-current="true"]'):resume;
+  preferred?.focus();
 });
 levelOptions.addEventListener('click',event=>{
   const button=event.target.closest('button[data-level]');
@@ -3137,7 +3848,7 @@ levelOptions.addEventListener('click',event=>{
   levelMenu.close();
   enterLevel(Number(button.dataset.level),button===classicOption);
 });
-levelMenu.addEventListener('close',resetInput);
+levelMenu.addEventListener('close',()=>{battleClock.resume();resetInput();});
 
 function requestedLevel(){
   const url=new URL(location.href);
@@ -3180,6 +3891,7 @@ function resetInput(){
 }
 
 function exitLevel(level){
+  brawl.reset();battleClock.reset();
   court?.dispose();
   court=null;
   const previous=levels[level];
@@ -3200,7 +3912,7 @@ function exitLevel(level){
   shieldUntil=wardCharges=0;
   heroHurtAt=-Infinity;
   heroHurtTint.value=landingPoseTime=0;
-  for(const type of Object.keys(cd)) cd[type]=0;
+  for(const [type,button] of skillButtons){cd[type]=0;showCountdown(button,0);}
   mixer?.stopAllAction();
   oneShot=activeAction=null;
 }
@@ -3225,8 +3937,10 @@ function enterLevel(level,classic=false){
   classic=level===5&&classic===true;
   firstRoom.visible=level===1;
   if(level<=4)court=dressCourt(level);
-  document.querySelector('#hud h1').textContent=level<=4?'0'+level+'   '+levelNames[level-1]:'夜巨人 · 觉醒';
+  document.querySelector('#hud h1').textContent=String(level).padStart(2,'0')+'   '+levelNames[level-1];
   levels[level].enter(restarting,classic);
+  atmosphere.enter();
+  brawl.show();
   syncLevelUrl(level,classic);
   if(forgePrototype){
     landingShadow.visible=false;
@@ -3247,6 +3961,7 @@ function restartCurrentLevel(){
 
 function completeLevel(level){
   if(level!==stage||finished) return;
+  journey.complete(level);
   const {chapter,next,chapterNote,victory}=levels[level];
   finished=true;
   if(victory){
@@ -3289,7 +4004,7 @@ function updateCamera(){
     }
   }else if(view.center){
     const closeup=THREE.MathUtils.clamp((view.distance-.5-orbitDistance)/(view.distance-.5-view.min),0,.88);
-    orbitLook.copy(view.center).lerp(player,closeup);
+    orbitLook.copy(view.center).lerp(player,stage===4?Math.max(closeup,.26):closeup);
     orbitLook.y=THREE.MathUtils.lerp(view.center.y,view.focusHeight??1.15,closeup);
   }else{
     orbitLook.set(player.x,(stage===6?Math.max(0,player.y):0)+(inspectSide?1.82:view.height),player.z);
@@ -3330,25 +4045,34 @@ function updateCamera(){
       cliff.visible=(x-player.x)*Math.sin(orbitYaw)+(z+deepRoom.z-player.z)*Math.cos(orbitYaw)<-1;
     }
   }
+  clearSight(camera.position);
   camera.lookAt(orbitLook);
 }
-let clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);if(levelMenu.open){clock.getDelta();return;}let now=performance.now();updateEffects(now);updateMusic();
+let clock=new THREE.Clock();
+function animate(){
+requestAnimationFrame(animate);
+if(levelMenu.open){clock.getDelta();return;}
+const now=battleClock.now(),frameSeconds=clock.getDelta();
+graphics.sample(frameSeconds);updateEffects(now);updateMusic();
 if(forgePrototype){
-  forgePrototype.frame(Math.min(clock.getDelta(),.035));
+  forgePrototype.frame(Math.min(frameSeconds,.035));
   return;
 }
 status.textContent=now<shieldUntil?'石甲 · 剩余 '+wardCharges+' 次 · '+Math.ceil((shieldUntil-now)/1000)+' 秒':'';
-for(const type of ['flame','shield','slam']){let b=document.getElementById(type+'Skill');let remain=Math.ceil((cd[type]-now)/1000);b.disabled=remain>0;b.style.filter=remain>0?'grayscale(.6)':'none';}
-let dt=Math.min(clock.getDelta(),.05);
+for(const [type,button] of skillButtons)showCountdown(button,cd[type]-now);
+let dt=Math.min(frameSeconds,.05)*battleClock.scale();
 const playing=!finished&&!afterStory&&!deepRoom?.fall;
-if(playing)prepareJump(dt);
+const rolling=brawl.step(now);
+if(playing&&!rolling)prepareJump(dt);
 let movement=0;
-let x=dx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),z=dy+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let l=Math.hypot(x,z);if(l>.1&&!finished&&!afterStory&&!deepRoom?.show?.finale){x/=Math.max(l,1);z/=Math.max(l,1);
+let x=dx+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),z=dy+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let l=Math.hypot(x,z);if(stage===4){guards[1].predictX=guards[1].predictZ=0;}
+if(l>.1&&!rolling&&!finished&&!afterStory&&!deepRoom?.show?.finale){x/=Math.max(l,1);z/=Math.max(l,1);
  const cos=Math.cos(orbitYaw),sin=Math.sin(orbitYaw);
  [x,z]=[x*cos+z*sin,-x*sin+z*cos];
  hero.rotation.y=Math.atan2(-x,-z);
  const {move,speed}=levels[stage];
  movement=move(x*speed*dt,z*speed*dt);
+ if(stage===4){guards[1].predictX=x*speed;guards[1].predictZ=z*speed;}
  if(movement===2) cue('push');
 }
 if(playing)updateJump(dt);
@@ -3356,12 +4080,14 @@ const jumpMotion=!finished&&!afterStory&&(!grounded?(jumpSpeed>0?'JumpRise':'Jum
 playMotion(jumpMotion||(movement===2?'Push':movement===1?'Walk':'Idle'));
 landingPoseTime=Math.max(0,landingPoseTime-dt);
 updateHeroHurt(now);
+heroPulse.value=reduceHeroEffects.matches?1:1+.23*Math.sin(now*.0037);
 refreshJump();
 if(mixer)mixer.update(dt);
 const level=levels[stage];
 if(!finished||(afterStory&&level.updateDuringStory)) level.update(dt,now);
 updateCamera();
 court?.update(now);
+atmosphere.update(now);
 renderer.render(scene,camera)}
 function startGame(){
   const url=new URL(location.href);

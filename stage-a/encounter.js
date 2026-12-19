@@ -20,7 +20,7 @@ function buildTempleShow(room){
     fx.interacted=true;
     if(!fx.intro)return;
     fx.intro=false;title.hidden=true;
-    if(room.enemy.mode==='idle')room.enemy.until=performance.now()+1000;
+    if(room.enemy.mode==='idle')room.enemy.until=battleClock.now()+1000;
   };
   const skip=fx.endButton=document.createElement('button');
   skip.id='temple-skip';skip.hidden=true;skip.textContent='跳过击败演出';
@@ -191,7 +191,7 @@ function frameTemple(room,eye,target){
     return;
   }
   if(!fx.intro)return;
-  const t=THREE.MathUtils.clamp((performance.now()-fx.intro)/3000,0,1);
+  const t=THREE.MathUtils.clamp((battleClock.now()-fx.intro)/3000,0,1);
   const ease=THREE.MathUtils.smoothstep(t,.43,1);
   const angle=1.02-.91*t,d=Math.max(5.9,4.05/camera.aspect);
   const z=room.z+room.enemy.body.position.z;
@@ -279,11 +279,11 @@ function enterCrystalback(restarting){
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V8.0 · 深渊神殿':'夜巨人 · 觉醒 V8.0';return [el,old];
+    el.textContent=selector==='#foot'?'V8.2 · 深渊神殿':selector==='title'?'夜巨人 V8.2 · 暗夜觉醒':'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
-  room.enemy={body:actor,hp:10,mode:'loading'};room.grace=performance.now()+1400;
+  room.enemy={body:actor,hp:10,mode:'loading'};room.grace=battleClock.now()+1400;
   heroHp=hpMax;refreshHealth();hero.position.set(0,0,room.z+5.7);
   skills.style.display='';aimMarker.visible=true;tip.textContent='正在载入深渊神殿与晶背兽…';crystalStatus(room);
   const warning=depthMaterial(room,new THREE.MeshBasicMaterial({color:0xffae52,side:THREE.DoubleSide,transparent:true,opacity:.65,depthWrite:false}));
@@ -310,7 +310,7 @@ function enterCrystalback(restarting){
       if(room.assets.length===2){
         tip.textContent='横移避开冲撞，或用石甲格挡。晶甲破裂时，用暗焰击中金色晶核。';
         actor.visible=true;
-        const now=performance.now();
+        const now=battleClock.now();
         const intro=!reduceHeroEffects.matches&&!room.show.interacted&&!room.retry;
         room.show.intro=intro?now:false;
         room.show.title.hidden=!intro;
@@ -326,6 +326,7 @@ function enterCrystalback(restarting){
   }
   load('temple',g=>{
     g.scene.scale.x*=templeWidthFactor;
+    g.scene.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});
     room.group.add(g.scene);
   });
   load('beast',g=>{
@@ -337,6 +338,7 @@ function enterCrystalback(restarting){
     }
     room.show.spine=g.scene.getObjectByName('spine')||g.scene;
     g.scene.traverse(o=>{
+      if(o.isMesh)o.castShadow=true;
       if(o.material?.name==='Exposed_Core')room.core.add(o.material);
       if(o.material?.name==='Iolite crystal')room.show.crystals.add(o.material);
     });
@@ -449,6 +451,7 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
   if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
   e.hp=Math.max(0,e.hp-damage*(exposed?3:1));
   if(!e.hp){
+    battleClock.slow(920,.42);
     templeCue(room,'death',now);
     setBeastState(room,'death',now+2650,'Death');
     tip.textContent='晶核熄灭 · 星光正在解开北门封印。';
