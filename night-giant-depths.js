@@ -1380,6 +1380,1225 @@ function mirrorMemory(){
 }
 
 ;
+// V8.4 · 星海回声. Distances on the route increase northwards, towards -Z.
+// The scene is built only once the player crosses the altar gate.
+function createStarEcho(practice){
+  const action=document.getElementById('echo-action');
+  const view={distance:19.6,portraitFit:14.35,pitch:.88,min:6,max:40};
+  const world=new THREE.Group();
+  world.position.z=roomZ;
+  const prior={background:scene.background,fog:scene.fog};
+  scene.add(world);
+  scene.background=echoFirmament();
+  scene.fog=new THREE.Fog(0x201b48,28,53);
+  const art=echoIslands(world);
+  const stations=[
+    {home:0,plates:[[-6.8,1]],sun:[6.8,1]},
+    {home:21,plates:[[-7.35,21]],sun:[0,34.5]},
+    {home:46,plates:[[-7.35,46],[11.3,46]],sun:[0,58]}
+  ];
+  const titles=['初见','渡星','双生'];
+  const p=hero.position;
+  const north=()=>roomZ-p.z;
+  const distance=(x,d)=>Math.hypot(x-p.x,d-north());
+  const on=(point,r=1.29)=>grounded&&distance(...point)<r;
+  const actors=[],tape=[];
+  let proxy=null,section=0,clock=0,sample=0,solved=0,charge=0,carrying=false;
+  let anchor=0,idle=0,stars=0,falls=0;
+  const station=()=>stations[section];
+  const done=()=>solved>section;
+  const holding=()=>station().plates.every(([x,d],i)=>{
+    const actor=actors[i];
+    return actor?.arrived&&Math.hypot(actor.body.position.x-x,actor.body.position.z+d)<1.29;
+  });
+  function flash(){
+    art.pulse.position.set(p.x,p.y+.09,-north());
+    art.pulse.visible=true;
+    art.pulse.userData.birth=clock;
+  }
+  function home(d){
+    resetInput();
+    p.set(0,0,roomZ-d);
+    hero.rotation.y=0;
+    grounded=true;jumpSpeed=jumpBuffer=coyoteTime=landingPoseTime=0;
+    carrying=false;charge=sample=0;tape.length=0;
+    capture();
+    flash();
+  }
+  function recover(){
+    if(finished)return;
+    falls++;
+    home(anchor);cue('mirror');
+    toast('星光送你回来 · 已留下的回声还在');
+  }
+  function clearActors(){
+    for(const e of actors)e.dispose();
+    actors.length=0;
+  }
+  function checkpoint(i){
+    clearActors();
+    section=i;anchor=station().home;
+    carrying=false;idle=charge=sample=0;
+    tape.length=0;capture();
+    cue('crystal');flash();
+    toast('星岛 '+(i+1)+' · '+titles[i]+'　已点亮落脚点');
+  }
+  function capture(force=false){
+    const last=tape.at(-1);
+    const frame={x:p.x,y:p.y,z:p.z-roomZ,yaw:hero.rotation.y,
+      clip:grounded?'Walk':jumpSpeed>0?'JumpRise':'JumpFall',light:carrying};
+    // Discard pauses. At 20 samples/s one bounded tape stores up to 12 s of motion.
+    if(!force&&last&&last.light===frame.light&&Math.hypot(last.x-frame.x,last.y-frame.y,last.z-frame.z)<.018)return;
+    tape.push(frame);
+    if(tape.length>240)tape.shift();
+  }
+  function nextPlate(){
+    if(done()||actors.some(e=>!e.arrived))return;
+    return station().plates[actors.length];
+  }
+  function ready(){
+    const plate=nextPlate();
+    return !!plate&&on(plate)&&!!mixer&&(section!==1||carrying);
+  }
+  function record(){
+    if(!ready()||finished||afterStory||levelMenu.open||stage!==3)return;
+    // A press right inside the rim must not reuse a sample from just outside it.
+    capture(true);
+    if(!proxy)proxy=echoProxy(mixer.getRoot());
+    const actor=echoPlayback(world,proxy,tape.slice(),actors.length);
+    actors.push(actor);
+    action.hidden=true;idle=0;
+    home(station().home);
+    cue('echo');haptic([20,40,20]);
+    toast('回声正在重走你的路');
+    hud();
+  }
+  function touchRecord(event){
+    // A second finger need not wait for a synthetic click while the joystick is held.
+    if(event.cancelable)event.preventDefault();
+    record();
+  }
+  function support(){
+    return art.floor(p.x,p.z-roomZ,p.y)?.y??null;
+  }
+  function move(dx,dz){
+    if(!dx&&!dz)return 0;
+    const x=p.x+dx,z=p.z+dz-roomZ;
+    // The sealed doorway stops a forward run on the sun. Keep the jambs solid.
+    if(z < -59 && (solved<3||clock-art.gate.userData.open<.82||Math.abs(x)>1.54))return 0;
+    if(art.tooHigh(x,z,p.y))return 0;
+    // Completed bridges stay walkable for backtracking to missed bells.
+    p.set(x,p.y,roomZ+z);
+    return 1;
+  }
+  function lift(index){
+    const span=art.spans[index];
+    if(span.start===null){span.start=clock;cue('plate');}
+  }
+  function machinery(dt){
+    for(const span of art.spans){
+      if(span.start===null)continue;
+      span.pieces.forEach((s,i)=>{
+        const t=THREE.MathUtils.smoothstep(clock-span.start-i*.073,0,.47);
+        s.object.visible=t>0;
+        s.object.position.y=(t-1)*2.5;
+        s.enabled=t===1;
+      });
+    }
+    const ferry=art.ferry;
+    if(section===1&&holding()&&!ferry.enabled){
+      ferry.enabled=ferry.object.visible=true;
+      ferry.start=clock;
+      cue('tide');
+    }
+    if(ferry.enabled){
+      const riding=grounded&&art.floor(p.x,p.z-roomZ,p.y)===ferry;
+      const z=-27.9+2.1*THREE.MathUtils.clamp(1.32*Math.cos((clock-ferry.start)*1.26),-1,1);
+      if(riding)p.z+=z-ferry.z;
+      ferry.z=ferry.object.position.z=z;
+    }
+    if(section===2&&actors[0]?.arrived)lift(2);
+    if(section===2&&holding())lift(3);
+    if(section===1&&!actors.length&&!carrying&&on([7,21])){
+      carrying=true;idle=0;capture();cue('crystal');
+      toast('带着星火，跳到另一边的蓝月台');
+    }
+    art.spark.visible=section===1&&!actors.length;
+    if(art.spark.visible)art.spark.position.set(carrying?p.x:7,(carrying?p.y+3.64:1.6)+.14*Math.sin(clock*4),carrying?p.z-roomZ:-21);
+    for(const shard of art.shards){
+      if(!shard.visible)continue;
+      shard.rotation.y=clock*1.5;
+      if(distance(shard.position.x,-shard.position.z)<1.08&&Math.abs(p.y+1.28-shard.position.y)<.87){
+        shard.visible=false;stars++;
+        cue('shatter');haptic(20);
+        toast(stars===3?'三枚星铃 · 听见了驿风的回音':'拾得星铃 · '+stars+'/3');
+      }
+    }
+    if(done())return;
+    const sun=on(station().sun);
+    const aligned=holding()&&sun;
+    charge=aligned?Math.min(.75,charge+dt):0;
+    art.sun[section].ring.scale.setScalar(1+.18*Math.sin(charge/.75*Math.PI));
+    if(charge<.75)return;
+    solved=section+1;
+    anchor=section===0?0:station().sun[1];
+    cue('chord');haptic([18,35,45]);idle=0;
+    if(section<2)lift(section);
+    else art.gate.userData.open=clock;
+    toast(section<2?'星桥升起 · 走向下一座岛':'三岛共鸣 · 沿着金光走入星门');
+  }
+  function hud(){
+    const pressed=ready(),waiting=actors.some(e=>!e.arrived);
+    action.hidden=!pressed;
+    const label=actors.length?'✦ 第二道回声':'✦ 留下回声';
+    if(pressed&&action.textContent!==label)action.textContent=label;
+    const plate=nextPlate();
+    let hint,goal;
+    if(done()){
+      hint=section===2?'穿过星门，前往守卫大厅。':'沿金色星桥去下一岛。';
+      goal=[0,section===2?60:stations[section+1].home];
+    }else if(waiting){
+      hint='回声会重走你的路线，替你守住星台。';
+    }else if(pressed){
+      hint='点「回声」或按 E，让分身留在这里。';
+    }else if(holding()){
+      goal=station().sun;
+      hint=section===1&&north()<31.1?'站上往返的星舟，靠岸后走向金环。':'站稳在金色太阳中，等星环亮起。';
+    }else if(section===1&&!carrying){
+      goal=[7,21];hint='先踏入星火，再跳到对岸的蓝月台。';
+    }else{
+      goal=plate;
+      hint=section===0?'走上蓝色月牙，留下第一道回声。':
+        section===1?'带星火从平台边缘起跳，落在蓝月台上。':
+        actors.length?'向右过桥，在粉色星台留下第二道回声。':'这一岛需要两个帮手。先跳到蓝月台。';
+    }
+    const progressText=(practice?'练习 · ':'')+titles[section]+'　星桥 '+solved+'/3　星铃 '+stars+'/3';
+    if(progress.textContent!==progressText)progress.textContent=progressText;
+    if(tip.textContent!==hint)tip.textContent=hint;
+    art.guide.visible=!!goal&&idle>12;
+    if(art.guide.visible)art.guide.position.set(goal[0],3.45+.34*Math.sin(clock*4),-goal[1]);
+  }
+  function update(dt){
+    clock+=dt;idle+=dt;sample+=dt;
+    if(!done()&&sample>=.05){sample%=.05;capture();}
+    for(const [i,e] of actors.entries()){
+      const was=e.arrived;
+      e.update(dt);
+      if(!was&&e.arrived){
+        idle=0;cue('crystal');
+        const target=station().plates[i];
+        art.lock(section,i,target);
+      }
+    }
+    machinery(dt);
+    if(done()&&section<2&&grounded&&north()>stations[section+1].home-3.15)checkpoint(section+1);
+    art.update(clock,solved);
+    hud();
+    if(solved===3&&north()>60.1&&grounded&&Math.abs(p.x)<1.57&&clock-art.gate.userData.open>.82){
+      action.hidden=true;
+      completeLevel(3);
+    }
+  }
+  function frame(target){
+    const ratio=THREE.MathUtils.clamp(orbitDistance/Math.max(view.distance,view.portraitFit/camera.aspect),0,1);
+    target.set(p.x*(1-.6*ratio),1+.3*p.y,p.z-2.6*ratio);
+    scene.fog.near=orbitDistance+2;scene.fog.far=orbitDistance+26;
+  }
+  function portrait(){
+    // Capture the actual three actors together on the final dais.
+    const focus=new THREE.Vector3(0,1.94,roomZ-57.85);
+    const eye=new THREE.PerspectiveCamera(47,1.16,.1,90);
+    eye.position.copy(focus).add(new THREE.Vector3(.4,.9,11.5));eye.lookAt(focus);
+    hero.rotation.y=Math.PI;
+    p.set(0,0,roomZ-57.17);
+    playMotion('Idle');mixer?.update(.2);
+    actors.forEach((e,i)=>{
+      e.body.position.set((i?1:-1)*2.87,0,-58.4);
+      e.body.rotation.y=Math.PI+(i?1:-1)*.24;
+    });
+    if(stars===3)art.shards.forEach((bell,i)=>{
+      bell.visible=true;
+      bell.position.set((i-1)*2.78,i===1?5.08:4.36,-57.7);
+      bell.rotation.y=0;bell.scale.setScalar(.82);
+    });
+    art.guide.visible=art.pulse.visible=false;
+    landingShadow.visible=false;
+    // Preserve composition in the portrait story card on both screen orientations.
+    const canvas=document.createElement('canvas');
+    canvas.width=928;canvas.height=800;
+    renderer.render(scene,eye);
+    canvas.getContext('2d').drawImage(renderer.domElement,0,0,928,800);
+    return canvas.toDataURL('image/jpeg',.92);
+  }
+  function note(){
+    const trail=practice?' 星海练习完成。':' 找到 '+fragmentCount+' / 3 枚星屑。';
+    return trail+(stars===3?' 三枚星铃一起响了。远处传来驿风的声音：“我听见你啦！”':' 星铃 '+stars+' / 3。');
+  }
+  function dispose(){
+    action.hidden=true;
+    action.removeEventListener('click',record);
+    action.removeEventListener('touchstart',touchRecord);
+    clearActors();
+    proxy?.dispose();
+    scene.remove(world);
+    scene.background.dispose();scene.background=prior.background;scene.fog=prior.fog;
+    art.dispose();
+  }
+  action.addEventListener('click',record);
+  action.addEventListener('touchstart',touchRecord,{passive:false});
+  home(0);hud();toast(practice?'星海练习 · 不改变主线存档':'星海回声 · 和过去的自己同行');
+  return {practice,view,support,move,update,frame,recover,record,dispose,note,portrait,
+    get solved(){return solved;},get stars(){return stars;},get section(){return section;},
+    get falls(){return falls;},get actors(){return actors;},get ferry(){return art.ferry;}};
+}
+
+// Cluster neighbouring vertices in bind space. Keep the original representative
+// skin weights, so fingers, horns and shoulders follow the same animation rig.
+// Only the low-detail geometry belongs to this scene; never dispose the hero's.
+function echoProxy(model){
+  let source;
+  model.traverse(o=>{if(o.isSkinnedMesh)source=o;});
+  const g=source.geometry,positions=g.getAttribute('position');
+  const bounds=new THREE.Box3().setFromBufferAttribute(positions);
+  const cell=64/Math.max(...bounds.getSize(new THREE.Vector3()).toArray());
+  const ids=new Map(),keep=[],map=new Uint32Array(positions.count);
+  for(let i=0;i<positions.count;i++){
+    const x=Math.round((positions.getX(i)-bounds.min.x)*cell);
+    const y=Math.round((positions.getY(i)-bounds.min.y)*cell);
+    const z=Math.round((positions.getZ(i)-bounds.min.z)*cell);
+    const key=x+y*128+z*16384;
+    if(!ids.has(key)){ids.set(key,keep.length);keep.push(i);}
+    map[i]=ids.get(key);
+  }
+  const geo=new THREE.BufferGeometry(),faces=[];
+  for(const name of ['position','skinIndex','skinWeight']){
+    const a=g.getAttribute(name),size=a.itemSize;
+    const data=name==='skinIndex'?new Uint16Array(keep.length*size):new Float32Array(keep.length*size);
+    keep.forEach((id,i)=>{
+      data[i*size]=a.getX(id);data[i*size+1]=a.getY(id);data[i*size+2]=a.getZ(id);
+      if(size===4)data[i*size+3]=a.getW(id);
+    });
+    geo.setAttribute(name,new THREE.BufferAttribute(data,size));
+  }
+  const raw=g.index.array;
+  for(let i=0;i<raw.length;i+=3){
+    const a=map[raw[i]],b=map[raw[i+1]],c=map[raw[i+2]];
+    if(a!==b&&b!==c&&a!==c)faces.push(a,b,c);
+  }
+  geo.setIndex(faces);geo.computeVertexNormals();
+  return {model,source,geo,dispose:()=>geo.dispose()};
+}
+
+function echoPlayback(world,proxy,tape,index){
+  const body=new THREE.Group();
+  const model=proxy.model.clone(true);
+  const skeleton=proxy.source.skeleton;
+  const bones=skeleton.bones.map(b=>model.getObjectByName(b.name));
+  const rig=new THREE.Skeleton(bones,skeleton.boneInverses);
+  const hue=index?0xff76da:0x52efff;
+  const mat=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:true,
+    uniforms:{hue:{value:new THREE.Color(hue)},phase:{value:0}},
+    vertexShader:`#include <common>
+      #include <skinning_pars_vertex>
+      varying float rim; varying float altitude;
+      void main(){
+        #include <skinbase_vertex>
+        #include <beginnormal_vertex>
+        #include <skinnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        #include <project_vertex>
+        rim=1.-abs(dot(normalize(normalMatrix*objectNormal),normalize(mvPosition.xyz)));
+        altitude=(modelMatrix*vec4(transformed,1.)).y;
+      }`,
+    fragmentShader:`uniform vec3 hue; uniform float phase;
+      varying float rim; varying float altitude;
+      void main(){
+        float shine=pow(.5+.5*cos(altitude*8.-phase),7.);
+        vec3 color=hue*(.21+.61*rim+.27*shine)+vec3(.64)*pow(rim,3.);
+        gl_FragColor=vec4(color,.59+.38*rim);
+        #include <colorspace_fragment>
+      }`
+  });
+  model.traverse(o=>{
+    if(!o.isSkinnedMesh)return;
+    o.geometry=proxy.geo;o.material=mat;o.castShadow=false;o.frustumCulled=false;
+    o.bind(rig,proxy.source.bindMatrix);
+  });
+  const light=new THREE.Sprite(new THREE.SpriteMaterial({color:0xffb854,map:beamGlow,
+    depthWrite:false,blending:THREE.AdditiveBlending}));
+  light.scale.setScalar(3.5);light.position.y=3.42;
+  body.add(model,light);world.add(body);
+  const player=new THREE.AnimationMixer(model);
+  let time=0,prev=null,arrived=false;
+  const duration=Math.min(3.25,Math.max(.48,(tape.length-1)*.043));
+  function update(dt){
+    time+=dt;
+    const t=Math.min(1,time/duration)*(tape.length-1);
+    const a=tape[Math.floor(t)],b=tape[Math.ceil(t)],mix=t%1;
+    if(!arrived){
+      body.position.set(a.x+(b.x-a.x)*mix,a.y+(b.y-a.y)*mix,a.z+(b.z-a.z)*mix);
+      const delta=b.yaw-a.yaw;
+      body.rotation.y=a.yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*mix;
+      light.visible=a.light;
+      arrived=time>=duration;
+    }
+    const clip=arrived?'Idle':a.clip;
+    const next=player.clipAction((actions[clip]??standardJumps[clip]).getClip());
+    if(prev!==next){
+      prev?.fadeOut(.09);next.reset().fadeIn(.09).play();
+      if(standardJumps[clip]){next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;}
+      prev=next;
+    }
+    player.update(dt);
+    if(!reduceHeroEffects.matches)mat.uniforms.phase.value=time*4;
+  }
+  function dispose(){
+    world.remove(body);player.stopAllAction();player.uncacheRoot(model);
+    rig.dispose();mat.dispose();light.material.dispose();
+  }
+  update(0);
+  return {body,update,dispose,get arrived(){return arrived;}};
+}
+
+// Paint the sky and the inlaid basalt once per visit. No downloads or extra
+// render targets. The foreground particles and suspended ruins supply parallax.
+function echoPaint(size,paint){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  let seed=18439;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const c=canvas.getContext('2d');
+  c.scale(size/512,size/512);
+  paint(c,random);
+  const tex=new THREE.CanvasTexture(canvas);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+function echoFirmament(){
+  return echoPaint(1024,(c,rnd)=>{
+    const sky=c.createLinearGradient(0,0,0,512);
+    for(const [t,h] of [[0,'#060c28'],[.22,'#343871'],[.45,'#101c46'],[.74,'#221448'],[1,'#080e28']])sky.addColorStop(t,h);
+    c.fillStyle=sky;c.fillRect(0,0,512,512);
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<670;i++){
+      const x=rnd()*560-25,y=320-.46*x+58*Math.sin(x*.012)+112*(rnd()-.5),r=6+rnd()*49;
+      const g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,i%3?'#674ec313':'#07d1e719');g.addColorStop(1,'#15277700');
+      c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+    }
+    for(let i=0;i<1900;i++){
+      const x=rnd()*512,y=rnd()*512,r=.11+rnd()*.56;
+      c.fillStyle=i%4?'#b6dfff9c':'#ffbe8fa0';c.fillRect(x,y,r,r);
+      if(i%36===0){c.fillRect(x-1.7,y,3.8,.35);c.fillRect(x,y-1.9,.39,4.2);}
+    }
+    for(let i=0;i<90;i++){
+      c.beginPath();c.moveTo(-4,260+i*1.14);
+      c.bezierCurveTo(162,86+i,312,369-i,517,120+i*.58);
+      c.strokeStyle='#49ffee0b';c.lineWidth=.72;c.stroke();
+    }
+  });
+}
+function echoPaving(){
+  return echoPaint(512,(c,rnd)=>{
+    const grad=c.createRadialGradient(256,227,9,256,261,341);
+    grad.addColorStop(0,'#353975');grad.addColorStop(.8,'#222b51');grad.addColorStop(1,'#0a132e');
+    c.fillStyle=grad;c.fillRect(0,0,512,512);
+    for(let i=0;i<50;i++){
+      const x=rnd()*512,y=rnd()*512;
+      c.beginPath();c.moveTo(x,y);
+      for(let j=1;j<=7;j++)c.lineTo(x+j*18,y-j*11+rnd()*12);
+      c.strokeStyle=i%3?'#8ec2ee20':'#070c2a4d';c.lineWidth=.4+rnd()*1.5;c.stroke();
+    }
+    for(let i=0;i<14000;i++){
+      c.fillStyle=i%3?'#c2d3ff1c':'#09092148';c.fillRect(rnd()*512,rnd()*512,1.6,1.6);
+    }
+    c.translate(256,256);
+    for(const r of [226,220,202,149,104,81]){
+      c.strokeStyle=r===220?'#e8b880':'#947fac';c.lineWidth=r===220?3:1;
+      c.beginPath();c.arc(0,0,r,0,2*Math.PI);c.stroke();
+    }
+    for(let i=0;i<48;i++){
+      c.rotate(Math.PI/24);
+      c.strokeStyle='#eebd81aa';c.lineWidth=1.15;
+      c.beginPath();c.moveTo(0,217);c.lineTo(0,i%3?209:186);c.stroke();
+      if(i%6)continue;
+      c.beginPath();c.moveTo(-42,96);c.lineTo(0,188);c.lineTo(42,96);c.lineTo(0,55);c.closePath();
+      c.fillStyle='#526aa435';c.fill();c.stroke();
+      c.fillStyle='#e8c692';c.fillRect(-3,195,6,6);
+    }
+    for(const a of [236,243]){
+      c.strokeStyle='#f0ca9166';c.strokeRect(-a,-a,2*a,2*a);
+    }
+  });
+}
+
+function echoIslands(world){
+  const pi=Math.PI,cyan=0x53edff,pink=0xff7cde,gold=0xffcf65;
+  const fixed=new THREE.Group();world.add(fixed);
+  const textures=[echoPaving()];
+  const deck=weatherStone(new THREE.MeshStandardMaterial({map:textures[0],roughness:.44,
+    metalness:.17,emissiveMap:textures[0],emissive:0x626ca1}));
+  const brass=mat(0xc99554,.43),rock=weatherStone(mat(0x201b3c)),edge=mat(0x425384,.24);
+  const palette=new Map();
+  function ink(color){
+    if(!palette.has(color))palette.set(color,new THREE.MeshBasicMaterial({color,toneMapped:false}));
+    return palette.get(color);
+  }
+  function place(parent,obj,x,y,z){obj.position.set(x,y,z);parent.add(obj);return obj;}
+  function mesh(parent,geo,m,x,y,z){return place(parent,new THREE.Mesh(geo,m),x,y,z);}
+  function block(parent,m,x,y,z,w,h,d){return mesh(parent,new THREE.BoxGeometry(w,h,d),m,x,y,z);}
+  function ring(parent,m,x,y,z,r,width,flat=true){
+    const obj=mesh(parent,new THREE.TorusGeometry(r,width,6,48),m,x,y,z);
+    if(flat)obj.rotation.x=pi/2;
+    return obj;
+  }
+  function gem(parent,m,x,y,z,r,h){
+    const obj=mesh(parent,new THREE.OctahedronGeometry(r),m,x,y,z);obj.scale.y=h;return obj;
+  }
+  function glow(parent,color,x,y,z,size){
+    const m=new THREE.SpriteMaterial({map:beamGlow,color,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.82});
+    const o=place(parent,new THREE.Sprite(m),x,y,z);o.scale.setScalar(size);return o;
+  }
+  const surfaces=[];
+  function surface(x,n,w,d,y,object,enabled=true){
+    const s={x,z:-n,w,d,y,object,enabled};surfaces.push(s);return s;
+  }
+  function floor(x,z,y){
+    return surfaces.find(s=>s.enabled&&y>=s.y-.036&&surfaceContains(s,x,z,footSupportRadius));
+  }
+  function tooHigh(x,z,y){
+    return surfaces.some(s=>s.enabled&&s.y>y+.036&&surfaceContains(s,x,z,0));
+  }
+  function island(x,n,w,d,y=0,color=0x999aff){
+    surface(x,n,w,d,y,fixed);
+    const z=-n;
+    block(fixed,rock,x,y-.5,z,w,.91,d);
+    block(fixed,brass,x,y-.17,z,w+.06,.115,d+.06);
+    block(fixed,deck,x,y-.057,z,w,.105,d);
+    const keel=mesh(fixed,new THREE.CylinderGeometry(.65,.24,2.42,8),edge,x,y-1.7,z);
+    keel.scale.set(w*.78,1,d*.78);
+    gem(fixed,ink(color),x,y-3.28,z,.47,2.8);
+    for(const sign of [-1,1]){
+      block(fixed,ink(color),x+sign*(w/2-.1),y+.014,z,.043,.035,d-.16);
+      block(fixed,ink(color),x,y+.014,z+sign*(d/2-.1),w-.16,.035,.043);
+      for(const f of [-1,1]){
+        const sx=x+sign*(w/2-.21),sz=z+f*(d/2-.21);
+        block(fixed,brass,sx,y+.04,sz,.44,.13,.44).rotation.y=pi/4;
+        block(fixed,ink(gold),sx,y+.12,sz,.21,.04,.21).rotation.y=pi/4;
+      }
+    }
+  }
+  // Use the same island bounds for contact, jumping, ferry riding and falling.
+  for(const d of [0,21,46])island(0,d,7,7.2);
+  island(-6.8,1,4.6,5.1,0,cyan);island(6.8,1,4.6,5.1,0,gold);
+  island(0,-6.57,3.2,3.1,0,gold);
+  island(-7.35,21,4.2,5.33,.72,cyan);island(7,21,4.7,5.2,0,gold);
+  island(0,34.5,6.4,6.6,0,gold);
+  island(-7.35,46,4.2,5.33,.62,cyan);island(11.3,46,4.6,5.2,0,pink);
+  island(11.3,52.55,3.7,3.55,.71,gold);
+  island(0,58,8.35,7.6,0,gold);
+  function walkTile(parent,x,z,w,d,color){
+    block(parent,edge,x,-.19,z,w,.37,d);
+    for(const side of [-1,1]){
+      const along=w<d;
+      block(parent,ink(color),x+(along?side*(w/2-.08):0),.015,z+(along?0:side*(d/2-.08)),along?.084:w,.04,along?d:.084);
+    }
+  }
+  for(const [x,n,w] of [[-4,1,1.08],[4,1,1.08],[4.08,21,1.22]]){
+    walkTile(fixed,x,-n,w,2.63,gold);surface(x,n,w,2.63,0,fixed);
+  }
+  const spans=[];
+  function bridge(start,end,width,xAxis=false){
+    const span={pieces:[],start:null};spans.push(span);
+    const count=Math.ceil((end-start)/1.83),step=(end-start)/count;
+    for(let i=0;i<count;i++){
+      const c=start+(i+.5)*step,x=xAxis?c:0,n=xAxis?46:c;
+      const tile=place(world,new THREE.Group(),x,-2.5,-n);
+      tile.visible=false;
+      const w=xAxis?step:width,d=xAxis?width:step;
+      block(tile,deck,0,-.128,0,w-.025,.246,d-.025);
+      for(const s of [-1,1]){
+        block(tile,ink(gold),xAxis?0:s*(width/2-.12),.013,xAxis?s*(width/2-.12):0,
+          xAxis?step-.05:.1,.044,xAxis?.1:step-.05);
+        const mark=block(tile,ink(gold),xAxis?0:s*.29,.018,xAxis?s*.29:0,.74,.03,.085);
+        mark.rotation.y=(xAxis?pi/2:0)-s*.55;
+      }
+      mergeByMaterial(tile,false,false);
+      span.pieces.push(surface(x,n,w,d,0,tile,false));
+      gem(fixed,ink(0x80aaff),x,-.94,-n,.095,1.7);
+    }
+  }
+  bridge(3.6,17.4,3.32);bridge(37.8,42.4,3.35);
+  bridge(3.5,9,3.1,true);bridge(49.6,54.2,3.5);
+  const boat=place(world,new THREE.Group(),0,0,-25.8);
+  walkTile(boat,0,0,4.2,3.65,cyan);
+  ring(boat,ink(cyan),0,.033,0,1.38,.062);
+  for(const side of [-1,1])gem(boat,brass,side*2,.15,0,.34,1.5);
+  mergeByMaterial(boat,false,false);boat.visible=false;
+  const ferry=surface(0,25.8,4.2,3.65,0,boat,false);
+  const sun=[],moons=[[],[],[]];
+  function seal(x,n,y,color){
+    const plate=place(world,new THREE.Group(),x,y+.062,-n);
+    ring(plate,brass,0,0,0,1.5,.1);
+    const rim=ring(plate,ink(color),0,.026,0,1.32,.067);
+    const mark=ink(color);
+    if(color===cyan){
+      const crescent=new THREE.Shape();
+      crescent.moveTo(.38,.93);
+      crescent.bezierCurveTo(-1.59,.96,-1.46,-1.48,.56,-.84);
+      crescent.bezierCurveTo(-.42,-.62,-.51,.54,.38,.93);
+      const moon=mesh(plate,new THREE.ShapeGeometry(crescent),mark,0,.04,0);
+      moon.rotation.x=-pi/2;
+      block(plate,mark,.55,.063,-.22,.38,.056,.38).rotation.y=pi/4;
+    }else if(color===pink){
+      for(const yaw of [0,pi/2]){
+        const ray=gem(plate,mark,0,.09,0,.35,.3);
+        ray.scale.set(1,.25,3.1);ray.rotation.y=yaw;
+      }
+    }else{
+      const rays=place(plate,new THREE.Group(),0,0,0);
+      mesh(rays,new THREE.CylinderGeometry(.54,.54,.044,32),mark,0,.033,0);
+      for(let i=0;i<8;i++){
+        const a=i*pi/4;
+        block(rays,mark,.85*Math.sin(a),.047,.85*Math.cos(a),.17,.043,.42).rotation.y=a;
+      }
+      mergeByMaterial(rays,false,false);
+    }
+    const halo=glow(plate,color,0,.31,0,4.6);
+    const crystal=gem(plate,mark,0,1.59,0,.32,1.65);
+    return {plate,ring:rim,halo,crystal};
+  }
+  moons[0].push(seal(-6.8,1,0,cyan));
+  moons[1].push(seal(-7.35,21,.72,cyan));
+  moons[2].push(seal(-7.35,46,.62,cyan),seal(11.3,46,0,pink));
+  sun.push(seal(6.8,1,0,gold),seal(0,34.5,0,gold),seal(0,58,0,gold));
+  const spark=place(world,new THREE.Group(),7,1.5,-21);
+  gem(spark,ink(0xff885e),0,0,0,.53,1.55);
+  ring(spark,ink(0xffefaa),0,0,0,.82,.055,false);
+  glow(spark,0xff7441,0,0,0,5);
+  const shards=[];
+  for(const [x,n,y] of [[0,-6.57,1.26],[7,21,2.91],[11.3,52.55,2.02]]){
+    const o=place(world,new THREE.Group(),x,y,-n);
+    mesh(o,new THREE.CylinderGeometry(.19,.47,.68,12),ink(gold),0,0,0);
+    ring(o,ink(0xfff4cf),0,-.34,0,.5,.043);
+    ring(o,brass,0,.43,0,.2,.057,false);
+    gem(o,ink(0xffaa4e),0,-.51,0,.14,1.4);
+    glow(o,0xffb03b,0,0,0,3.2);shards.push(o);
+  }
+  const gate=place(world,new THREE.Group(),0,0,-61.12);
+  for(const s of [-1,1]){
+    block(gate,rock,s*2.26,1.8,0,.8,3.6,1.12);
+    for(const y of [.21,2.86,3.27])block(gate,brass,s*2.26,y,0,1,.21,1.33);
+    block(gate,ink(0xffdda5),s*2.26,1.58,.59,.14,2.1,.07);
+  }
+  for(const r of [2.18,2.44,2.67]){
+    mesh(gate,new THREE.TorusGeometry(r,r===2.44?.17:.048,7,48,pi),
+      r===2.44?brass:ink(0xffdd97),0,3.31,0);
+  }
+  for(let i=0;i<17;i++){
+    const a=i*pi/16;
+    gem(gate,ink(gold),2.88*Math.cos(a),3.31+2.88*Math.sin(a),0,.105,i%4?1.3:3.6).rotation.z=a-pi/2;
+  }
+  mergeByMaterial(gate,false,false);
+  const gateLight=glow(gate,0xffcc74,0,2,0,8.7);
+  const veil=block(gate,edge,0,1.73,0,4.06,3.48,.52);
+  const jewel=gem(gate,ink(pink),0,3.34,.4,.71,1.38);
+  const guide=gem(world,ink(gold),0,0,0,.41,1.8);
+  const pulse=ring(world,new THREE.MeshBasicMaterial({color:cyan,transparent:true,depthWrite:false}),
+    0,0,0,1,.05);
+  // Celestial arches beyond the reachable edges, shifting with the camera.
+  for(let i=0;i<12;i++)for(const side of [-1,1]){
+    const x=side*(15+2.1*Math.sin(i*1.82))+(side>0&&i>6?4:0),z=8-i*6.77;
+    const h=7.7+4.3*Math.cos(i*1.49);
+    const col=mesh(fixed,new THREE.CylinderGeometry(.74,1.26,h,7),rock,x,-8+h/2,z);
+    col.rotation.y=i*.57;
+    for(const y of [-.4,-.86])mesh(fixed,new THREE.CylinderGeometry(1,.88,.18,7),brass,x,-8+h+y,z);
+    gem(fixed,ink(side>0?0xf6b8ff:0x76e2fa),x,h-7.1,z,.53,2.1);
+    for(let j=1;j<=3;j++){
+      const m=gem(fixed,edge,x+side*(1.45+j*1.48),-5-Math.sin(i+j)*3,z-j,.83+j*.2,2.8);
+      m.rotation.z=.4*side;
+    }
+  }
+  // Orbital instruments hover beside the islands. The large circles stand clear of the paths.
+  const wheels=[];
+  for(const [x,y,n,color] of [[-11.9,1.8,10,cyan],[11.9,2.7,30,gold],[-11,1.7,54,pink],[0,3.35,65,gold]]){
+    const wheel=place(world,new THREE.Group(),x,y,-n);
+    wheel.rotation.y=-Math.sign(x)*.38;
+    const globe=mesh(wheel,new THREE.IcosahedronGeometry(1.54,1),edge,0,0,0);
+    globe.material=mat(0x3c3a77,.5);
+    for(const [r,angle,m] of [[2.54,.67,ink(color)],[3.7,-.47,brass],[3.93,-.47,ink(color)],[4.3,.54,brass]]){
+      const arc=ring(wheel,m,0,0,0,r,.048,false);arc.rotation.x=angle;
+    }
+    for(let i=0;i<24;i++){
+      const a=i*pi/12;
+      gem(wheel,ink(color),4.03*Math.cos(a),3.59*Math.sin(a),-1.82*Math.sin(a),i%3?.074:.21,1.5);
+    }
+    mergeByMaterial(wheel,false,false);
+    glow(wheel,color,0,0,0,7.6);wheels.push(wheel);
+  }
+  const motes=[];
+  for(let i=0;i<1200;i++)motes.push(18*Math.sin(i*19.17),5.4*Math.sin(i*.964)-1,7-i*71/1200);
+  const dust=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(motes,3)),
+    new THREE.PointsMaterial({color:0xc4deff,map:beamGlow,size:.23,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  world.add(dust);
+  mergeByMaterial(fixed,true,false);
+  function lock(section,i){
+    const from=moons[section][i],to=sun[section];
+    const va=from.plate.position.clone(),vb=to.plate.position.clone();
+    va.y+=.2;vb.y+=.2;
+    const mid=va.clone().lerp(vb,.5);mid.y=-1.79;
+    const path=new THREE.QuadraticBezierCurve3(va,mid,vb);
+    mesh(world,new THREE.TubeGeometry(path,32,.064,6,false),ink(i?pink:cyan),0,0,0);
+    from.locked=true;
+  }
+  function update(t,solved){
+    const motion=reduceHeroEffects.matches?0:t;
+    for(const wheel of wheels)wheel.rotation.z=motion*.17;
+    dust.position.y=.43*Math.sin(motion*.6);
+    if(pulse.visible){
+      const u=Math.min(1,(t-pulse.userData.birth)*1.45);
+      pulse.scale.setScalar(1+2.4*u);pulse.material.opacity=1-u;pulse.visible=u<1;
+    }
+    for(let i=0;i<3;i++){
+      for(const o of [sun[i],...moons[i]]){
+        const held=o.locked||solved>i;
+        o.crystal.visible=!held;
+        o.crystal.rotation.y=motion*1.85;
+        o.crystal.position.y=1.59+.2*Math.sin(motion*3);
+        o.halo.material.opacity=held?.72:.43+.19*Math.sin(motion*2.7);
+        if(held)o.ring.material=ink(0xfff4b3);
+      }
+    }
+    const f=solved===3?THREE.MathUtils.smoothstep(t-gate.userData.open,0,.84):0;
+    veil.position.y=1.73-f*3.64;veil.visible=f<1;
+    jewel.rotation.y=motion;jewel.material=ink(f===1?gold:pink);
+    gateLight.material.opacity=f*.6;
+  }
+  function dispose(){
+    const owned=new Set([...textures,...palette.values()]);
+    world.traverse(o=>{
+      if(o.isMesh||o.isPoints)owned.add(o.geometry);
+      if(o.material)owned.add(o.material);
+    });
+    for(const resource of owned)resource.dispose();
+  }
+  return {floor,tooHigh,spans,ferry,spark,shards,sun,pulse,gate,guide,lock,update,dispose};
+}
+
+;
+// V8.5 · 蚀日之眼. Arena coordinates share the guard room's X axis.
+// The chapter checkpoint is deliberately separate from the saved campaign.
+let eclipse=null,eclipseDelay=0;
+
+function exitGuards(){
+  clearSentinelCast(0);
+  eclipseDelay=0;
+  eclipse?.dispose();
+  eclipse=null;
+}
+
+function beginEclipse(practice){
+  exitGuards();
+  court?.dispose();court=null;
+  guardRoom.visible=false;
+  pairPicker.hidden=true;
+  resetInput();clearLevelActions();brawl.reset();battleClock.reset();
+  encounter.hidden=true;finished=guardOpen=false;
+  for(const guard of guards){
+    guard.hp=0;guard.body.visible=guard.warning.visible=false;
+    guard.knockback=null;
+  }
+  heroHp=hpMax;refreshHealth();hitGrace=0;
+  grounded=true;jumpSpeed=coyoteTime=0;
+  hero.position.set(2.65,0,arena.centerZ+7.4);
+  hero.rotation.y=0;
+  aimMarker.visible=true;skills.style.display='';
+  eclipse=createEclipse(practice);
+  resetOrbit();
+  playMotion('Idle');
+  document.querySelector('#hud h1').textContent='04   蚀日之眼';
+  cue('temple-awake');
+  toast(practice?'独立挑战 · 不改变主线存档':'日蚀降临 · 生命已恢复');
+}
+
+function createEclipse(practice){
+  const center=arena.centerZ,eyeZ=-5.65,radius=10.3;
+  const p=hero.position;
+  const view={distance:22,portraitFit:16.8,pitch:.84,min:7,max:46};
+  const mirrors=[{x:0,z:4.15},{x:-5.65,z:.12},{x:5.65,z:.12}];
+  const art=eclipseTemple(mirrors,eyeZ,center);
+  let state='rise',age=0,time=0,broken=0,misses=0,elapsed=0;
+  let dirX=0,dirZ=1,target=null,pulse=0,waveRadius=0,crossed=false;
+  let freeze=0,interrupts=0;
+  const locked=()=>state==='rise'||state==='collapse';
+  const range=()=>Math.hypot(p.x,p.z-center-eyeZ);
+  const trackSeconds=()=>[2.65,2.25,1.95][broken];
+  const aimSeconds=()=>[1.2,1.04,.93][broken];
+  function transition(phase){
+    state=phase;age=0;
+    freeze=0;
+    if(phase==='track')cue('warn-sweep');
+    if(phase==='lock')cue(target?'counter':'eclipse-lock');
+    if(phase==='wave'){
+      crossed=false;waveRadius=0;
+      cue('warn-pulse');
+    }
+  }
+  function move(dx,dz){
+    if(locked())return 0;
+    let x=p.x+dx,z=p.z-center+dz;
+    if(state!=='exit'){
+      const distance=Math.hypot(x,z-eyeZ);
+      if(distance<1.65){
+        const angle=Math.atan2(x,z-eyeZ);
+        x=Math.sin(angle)*1.65;z=eyeZ+Math.cos(angle)*1.65;
+      }
+    }
+    const factor=Math.min(1,radius/(Math.hypot(x,z)||1));
+    x*=factor;z*=factor;
+    const moved=Math.hypot(x-p.x,center+z-p.z)>.00001;
+    p.x=x;p.z=center+z;
+    return moved?1:0;
+  }
+  // Both the warning strip and its hit test use the direction frozen at lock.
+  function aim(){
+    const d=range();
+    dirX=p.x/d;dirZ=(p.z-center-eyeZ)/d;
+    target=null;
+    for(const m of mirrors){
+      if(m.lit)continue;
+      const along=m.x*dirX+(m.z-eyeZ)*dirZ;
+      const side=Math.abs(m.x*dirZ-(m.z-eyeZ)*dirX);
+      if(along>0&&along<=d+1.48&&side<=1.48){
+        target=m;break;
+      }
+    }
+  }
+  function fire(now){
+    if(target){
+      target.lit=true;broken++;
+      cue('eclipse-reflect');haptic([15,35,30]);
+      combatContact('ward',target.x,center+target.z,now);
+      shatter(0,center+eyeZ,now,0x56edff);
+      transition('return');
+    }else{
+      misses++;cue('skill-flame');
+      const z=p.z-center-eyeZ;
+      if(p.x*dirX+z*dirZ>0&&Math.abs(p.x*dirZ-z*dirX)<1.06)sentinelStrike(now);
+      transition('miss');
+    }
+  }
+  function nextPulse(){
+    if(broken===2&&pulse===1){
+      pulse++;transition('wave');
+    }else{
+      transition('rest');
+    }
+  }
+  function finish(now){
+    transition('collapse');resetInput();
+    cue('temple-phase');haptic([40,60,70]);
+    combatContact('flame',0,center+eyeZ,now);
+    shatter(0,center+eyeZ,now,0xffc361);
+    aimMarker.visible=false;
+  }
+  function strike(heavy,now){
+    const facing=(p.x*Math.sin(hero.rotation.y)+(p.z-center-eyeZ)*Math.cos(hero.rotation.y))/range();
+    if(range()>(heavy?3.15:2.66)||facing<.22)return false;
+    if(state==='open'&&heavy)finish(now);
+    else if(!locked()&&state!=='exit'){
+      combatContact('ward',0,center+eyeZ,now);
+      if(state!=='open')toast('日冕护盾 · 先点亮三面棱镜');
+    }
+    return true;
+  }
+  function skill(type,now){
+    if(type==='slam'){
+      slamEffect(now);
+      if(state==='wave'){
+        interrupts++;nextPulse();cue('shatter');toast('震地化解了一道金环');
+      }else if(state==='track'){
+        freeze=1.6;toast('蓄力减缓 · 趁现在移动到蓝环');
+      }else toast(state==='open'?'暗焰或第三拳可以击破瞳心':'金环出现时，震地可打散它');
+      return;
+    }
+    const ready=state==='open'&&range()<=7.15;
+    if(ready)hero.rotation.y=Math.atan2(p.x,p.z-center-eyeZ);
+    flameEffect(now);
+    if(ready)finish(now);
+    else if(state!=='exit')toast(state==='open'?'再靠近一点，瞳心才在射程内':'三次反射后，日冕护盾才会破碎');
+  }
+  function hud(){
+    const hint={
+      rise:'站进蓝色棱镜环，借敌人的光破盾。',
+      track:target?'光线变蓝了！站稳，等它锁定。':'快到未点亮的蓝环上，引光破盾。',
+      lock:target?'棱镜已锁定，准备反射！':'红线锁定！横移、闪避或开石甲。',
+      miss:'站到蓝环上，或躲到蓝色棱镜后面。',
+      return:broken===3?'日冕破碎！靠近落下的眼睛。':'准备跳过金环，也可以震地打散。',
+      wave:broken===2?'双重金环 '+pulse+'/2 · 起跳或震地！':'金环靠近脚下时起跳，或用震地。',
+      rest:'寻找下一座蓝色棱镜。',
+      open:range()<=7.15?'瞳心暴露！用暗焰或第三拳终结。':'靠近眼睛，再释放暗焰冲击。',
+      collapse:'光明回来了！',
+      exit:'沿着金光，走入北边的太阳门。'
+    }[state];
+    const line=(practice?'练习 · ':'')+'反射 '+broken+'/3   '+(state==='track'?'追踪 '+Math.ceil((trackSeconds()-age+freeze)*10)/10+' 秒':
+      state==='lock'?'锁定 '+Math.ceil((aimSeconds()-age)*10)/10+' 秒':state==='open'?'瞳心暴露':'日蚀祭坛');
+    if(tip.textContent!==hint)tip.textContent=hint;
+    if(progress.textContent!==line)progress.textContent=line;
+  }
+  function update(dt,now){
+    time+=dt;
+    if(state!=='exit'&&!locked())elapsed+=dt;
+    const hold=Math.min(dt,freeze);
+    freeze-=hold;age+=dt-hold;
+    if((state==='rise'&&age>=1.8)||(state==='rest'&&age>=1.9)||(state==='miss'&&age>=1.51))transition('track');
+    if(state==='track'){
+      aim();
+      if(age>=trackSeconds())transition('lock');
+    }else if(state==='lock'&&age>=aimSeconds()){
+      fire(now);
+    }else if(state==='return'&&age>=.97){
+      target=null;
+      if(broken===3){transition('open');cue('shatter');}
+      else{pulse=1;transition('wave');}
+    }else if(state==='wave'){
+      waveRadius=1.1+Math.max(0,age-.54)*8.6;
+      if(!crossed&&range()<=waveRadius+.28){
+        crossed=true;
+        if(p.y<shockwaveHeight)sentinelStrike(now);
+      }
+      if(waveRadius>16.5)nextPulse();
+    }else if(state==='collapse'&&age>=2.13){
+      guardOpen=true;transition('exit');
+      cue('door');toast('蚀日之眼已击破 · 太阳门开启');
+    }else if(state==='exit'&&Math.hypot(p.x,p.z-center+8.92)<1.76){
+      completeLevel(4);return;
+    }
+    art.draw({time,state,age,dirX,dirZ,target,waveRadius,broken,freeze,
+      fraction:state==='track'?age/trackSeconds():state==='lock'?age/aimSeconds():0});
+    hud();
+  }
+  function frame(look){
+    const close=1-THREE.MathUtils.smoothstep(orbitDistance,view.min,view.distance);
+    look.set(0,.9,center-.65).lerp(p,.25+close*.65);
+    // Keep the near edge clear of the lower control cluster on short displays.
+    if(innerHeight<680){
+      const sx=Math.sin(orbitYaw),sz=Math.cos(orbitYaw);
+      const dx=p.x-look.x,dz=p.z-look.z;
+      const near=Math.max(0,dx*sx+dz*sz-4.14);
+      const right=innerWidth>innerHeight?Math.max(0,dx*sz-dz*sx-4.38):0;
+      look.x+=near*sx+right*sz;
+      look.z+=near*sz-right*sx;
+    }
+    look.y=1.25+.32*p.y;
+    scene.fog.near=orbitDistance+4;scene.fog.far=orbitDistance+32;
+  }
+  function result(){
+    const flawless=misses===0&&heroHp===hpMax;
+    return (flawless?'完美折光！':'太阳门已开启。')+'反射 3 次，震散 '+interrupts+' 道金环。'+
+      '日蚀战用时 '+Math.ceil(elapsed)+' 秒。'+(practice?'本次为独立练习。':'驿风还在等你。');
+  }
+  update(0,battleClock.now());
+  return {practice,view,move,skill,strike,update,frame,result,dispose:art.dispose,
+    get state(){return state;},get locked(){return locked();},get broken(){return broken;},
+    get aligned(){return !!target;},get waveRadius(){return waveRadius;},get pulse(){return pulse;}};
+}
+
+// Etched floor, solar atmosphere and iris are generated once, on entry only.
+function eclipseSky(){
+  return echoPaint(1024,(c,rnd)=>{
+    const dusk=c.createLinearGradient(0,0,0,512);
+    for(const [stop,color] of [[0,'#0e112c'],[.2,'#673462'],[.34,'#ed6853'],[.43,'#ffd693'],[.53,'#ab4240'],[.74,'#421131'],[1,'#090e23']])
+      dusk.addColorStop(stop,color);
+    c.fillStyle=dusk;c.fillRect(0,0,512,512);
+    for(let i=0;i<1600;i++){
+      const x=rnd()*512,y=rnd()*512;
+      c.fillStyle=i%4?'#fff7e6a1':'#ffb56ba6';
+      c.fillRect(x,y,.2+rnd()*.78,.5);
+      if(i%49===0){c.fillRect(x-2,y,4,.4);c.fillRect(x,y-2,.35,4);}
+    }
+    for(let i=0;i<250;i++){
+      const x=rnd()*710-95,y=56+rnd()*334;
+      c.beginPath();
+      c.ellipse(x,y,24+rnd()*113,.5+rnd()*6,-.13,0,Math.PI*2);
+      c.fillStyle=i%4?'#ffcb8511':'#59185420';c.fill();
+    }
+    for(let j=0;j<5;j++){
+      c.beginPath();c.moveTo(0,512);
+      for(let x=0;x<=512;x+=2){
+        const y=237+j*35+17*Math.sin(x*.03+j)+8*Math.sin(x*.11+j)+16*(rnd()-.5);
+        c.lineTo(x,y);
+      }
+      c.lineTo(512,512);c.fillStyle=['#ab43468f','#962748af','#571938cc','#26132acc','#100e27d9'][j];c.fill();
+    }
+  });
+}
+function eclipseInlay(){
+  return echoPaint(1024,(c,rnd)=>{
+    c.translate(256,256);
+    const grad=c.createRadialGradient(0,0,0,0,0,253);
+    for(const [t,h] of [[0,'#4f4562'],[.53,'#292439'],[.88,'#434255'],[1,'#1f142a']])grad.addColorStop(t,h);
+    c.fillStyle=grad;c.fillRect(-256,-256,512,512);
+    function arc(r,a,b,color,width){
+      c.beginPath();c.arc(0,0,r,a,b);c.strokeStyle=color;c.lineWidth=width;c.stroke();
+    }
+    const tau=Math.PI*2;
+    for(let j=0;j<6;j++){
+      const count=(j+1)*6,span=tau/count;
+      for(let i=0;i<count;i++){
+        const a=(i+j*.5)*span;
+        arc(22+j*42,a+.005,a+span-.005,i%2?'#1d1730aa':'#47344a7a',41);
+        arc(21+j*42,a+.008,a+span-.008,i%2?'#514d72a0':'#2b263cb0',39.6);
+      }
+    }
+    for(let i=0;i<26000;i++){
+      c.fillStyle=i%3?'#dec8be19':'#0a142d52';c.fillRect(rnd()*512-256,rnd()*512-256,.55+rnd(),.8);
+    }
+    for(const r of [21,24,61,87,127,130,190,196,222,227,242,247])
+      arc(r,0,tau,r===242?'#ffe3a4':'#c99068ae',r===242?1.65:.64);
+    for(let j=0;j<96;j++){
+      c.rotate(tau/96);c.fillStyle=j%4?'#be8667':'#ffe59a';c.fillRect(-.48,228,1,j%4?4:10);
+      if(j%6)continue;
+      for(const d of [0,139]){
+        c.beginPath();c.moveTo(-12,d+37);c.lineTo(0,d+79);c.lineTo(12,d+37);c.lineTo(0,d+14);c.closePath();
+        c.fillStyle='#17142f87';c.fill();c.strokeStyle='#f4b07690';c.lineWidth=.82;c.stroke();
+        c.fillStyle='#e2af73';c.fillRect(-1.6,d+34,3.2,3.2);
+      }
+    }
+  });
+}
+function eclipseIris(){
+  return echoPaint(512,(c,rnd)=>{
+    c.translate(256,256);
+    const g=c.createRadialGradient(0,0,0,0,0,256);
+    for(const [t,col] of [[0,'#fff4a2'],[.23,'#fffad5'],[.42,'#ffce36'],[.65,'#fb5119'],[.86,'#900e27'],[.95,'#240a23'],[1,'#ffcc70']])g.addColorStop(t,col);
+    c.fillStyle=g;c.fillRect(-256,-256,512,512);
+    for(let i=0;i<850;i++){
+      c.rotate(.071);
+      c.beginPath();c.moveTo(0,18+rnd()*163);c.quadraticCurveTo(42*(rnd()-.5),168,0,188+rnd()*63);
+      c.strokeStyle=i%3?'#fff49567':'#6f0d284e';c.lineWidth=rnd()*3;c.stroke();
+    }
+    c.resetTransform();c.translate(256,256);
+    c.beginPath();c.moveTo(0,-203);c.quadraticCurveTo(118,0,0,203);c.quadraticCurveTo(-118,0,0,-203);
+    c.fillStyle='#10051a';c.fill();c.strokeStyle='#fff9ac';c.lineWidth=7;c.stroke();
+    c.fillStyle='#fffff6dd';c.beginPath();c.arc(-23,-83,22,0,Math.PI*2);c.fill();
+  });
+}
+
+function eclipseTemple(mirrors,eyeZ,center){
+  const pi=Math.PI,tau=2*pi;
+  const oldSky=scene.background,oldFog=scene.fog;
+  const sky=eclipseSky(),floorMap=eclipseInlay(),iris=eclipseIris();
+  scene.background=sky;scene.fog=new THREE.Fog(0x62263f,27,55);
+  const root=new THREE.Group();root.position.z=center;scene.add(root);
+  const owned=new Set([sky,floorMap,iris]);
+  function keep(m){owned.add(m);return m;}
+  const flat=color=>keep(new THREE.MeshBasicMaterial({color,toneMapped:false}));
+  const gold=flat(0xffcb69),pearls=flat(0xfff2bc),blue=flat(0x52eaff),fire=flat(0xff5126);
+  const stone=keep(mat(0x2b182c,.47)),bronze=keep(mat(0xa86236,.64)),brass=keep(mat(0xe0a34e,.52));
+  function add(parent,o,x=0,y=0,z=0){
+    o.position.set(x,y,z);parent.add(o);return o;
+  }
+  const group=(parent,x,y,z)=>add(parent,new THREE.Group(),x,y,z);
+  const mesh=(parent,geo,m,...coords)=>add(parent,new THREE.Mesh(geo,m),...coords);
+  const bar=(parent,m,x,y,z,w,h,d)=>mesh(parent,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+  function ring(parent,m,r,t,flat=true,y=0){
+    const obj=mesh(parent,new THREE.TorusGeometry(r,t,7,64),m,0,y,0);
+    if(flat)obj.rotation.x=-pi/2;
+    return obj;
+  }
+  function glow(parent,x,y,z,size,color,opacity){
+    const light=add(parent,new THREE.Sprite(new THREE.SpriteMaterial({map:beamGlow,color,opacity,
+      transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})),x,y,z);
+    light.scale.setScalar(size);return light;
+  }
+  const base=group(root);
+  const tile=keep(new THREE.MeshStandardMaterial({map:floorMap,roughness:.62,metalness:.19,
+    emissive:0x8c779f,emissiveMap:floorMap}));
+  const floor=mesh(base,new THREE.CircleGeometry(10.94,96),tile);
+  floor.rotation.x=-pi/2;floor.receiveShadow=true;
+  mesh(base,new THREE.CylinderGeometry(10.98,9.5,2.4,80),stone,0,-1.24,0);
+  ring(base,brass,10.95,.17);ring(base,gold,10.72,.038);
+  for(let i=0;i<36;i++){
+    const a=tau*i/36,x=Math.sin(a),z=Math.cos(a),r=13+1.62*Math.cos(i*2);
+    const top=z<-.55?2.8+Math.sin(i*9)*2.5:-.38;
+    const h=4+6*Math.abs(Math.cos(i*3.7));
+    mesh(base,new THREE.CylinderGeometry(.61,1.17,h,7),stone,x*r,top-h/2,z*r);
+    mesh(base,new THREE.CylinderGeometry(.78,.78,.24,7),bronze,x*r,top,z*r);
+    const altar=mesh(base,new THREE.OctahedronGeometry(.45),i%3?gold:fire,x*r,top+.67,z*r);
+    altar.scale.y=1.45;
+    for(let k=0;k<3;k++){
+      const shard=mesh(base,new THREE.OctahedronGeometry(.61+k*.25),k===1?bronze:stone,
+        x*(r+2+k*1.4),-4+5*Math.sin(a*8+k),z*(r+2+k*1.4));
+      shard.scale.y=2.25;shard.rotation.z=i*.53;
+    }
+  }
+  mergeByMaterial(base,true,false);
+  const dustData=[];
+  for(let i=0;i<780;i++)dustData.push(16*Math.cos(i*1.713),9*Math.sin(i*9.128),16*Math.sin(i*2.1));
+  const dust=add(root,new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(dustData,3)),
+    new THREE.PointsMaterial({map:beamGlow,color:0xffac50,size:.27,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
+  // The coronal clockwork faces the camera while its iris tracks the player.
+  const sunDisk=group(root,0,3.6,eyeZ),wheel=group(sunDisk);
+  glow(sunDisk,0,0,-.46,17,0xff650f,.9);
+  mesh(wheel,new THREE.CylinderGeometry(2.45,2.12,.55,64),stone).rotation.x=pi/2;
+  for(const [r,w,m] of [[1.54,.16,brass],[1.81,.036,pearls],[2.18,.15,bronze],[2.41,.065,gold],[2.88,.038,gold]]){
+    ring(wheel,m,r,w,false).position.z=.34;
+  }
+  for(let i=0;i<48;i++){
+    const a=tau*i/48,x=Math.sin(a),y=Math.cos(a),major=i%6===0;
+    const blade=mesh(wheel,new THREE.OctahedronGeometry(major?.39:.136),major?brass:i%2?gold:fire,x*2.73,y*2.73,.21);
+    blade.scale.y=major?3.52:3.2;blade.rotation.z=-a;
+    bar(wheel,pearls,x*2,y*2,.32,.064,.19,.08).rotation.z=-a;
+  }
+  mergeByMaterial(wheel,false,false);
+  const pupil=group(sunDisk,0,0,.6);
+  const face=mesh(pupil,new THREE.CircleGeometry(1.53,64),
+    keep(new THREE.MeshBasicMaterial({map:iris,toneMapped:false})));
+  const lids=[];
+  for(const side of [-1,1]){
+    const wing=group(sunDisk,side*1.65,0,.23);
+    for(let i=0;i<6;i++){
+      const a=side*(.48+i*.19),x=side*(1.31+i*.46),y=1.21-i*.46;
+      const feather=mesh(wing,new THREE.OctahedronGeometry(.54),i%2?brass:bronze,x,y,-.55);
+      feather.scale.set(.68,4.65-i*.24,.69);feather.rotation.z=-a;
+      bar(wing,i%2?gold:pearls,x,y,-.156,.063,3.74-i*.29,.05).rotation.z=-a;
+    }
+    mergeByMaterial(wing,false,false);lids.push(wing);
+  }
+  const locks=[];
+  for(let i=0;i<3;i++){
+    const lock=group(sunDisk,(i-1)*1.1,-2.52,.74);
+    mesh(lock,new THREE.OctahedronGeometry(.48),blue).scale.y=1.26;
+    bar(lock,brass,0,0,-.15,.76,.76,.1).rotation.z=pi/4;locks.push(lock);
+  }
+  const mark=group(root,0,.054,eyeZ);
+  ring(mark,gold,1.79,.046);
+  const pool=add(mark,visual(new THREE.CircleGeometry(1.74,48),0xf05026,.33));
+  pool.rotation.x=-pi/2;
+  const fires=[];
+  for(const m of mirrors){
+    const plate=group(root,m.x,.052,m.z);
+    const rim=ring(plate,blue,1.47,.07);
+    ring(plate,brass,1.72,.05);
+    const gem=mesh(plate,new THREE.OctahedronGeometry(.63),blue,0,1.41,0);
+    gem.scale.y=1.9;
+    const cage=group(plate);
+    for(let i=0;i<4;i++){
+      const a=i*pi/2;
+      bar(cage,pearls,1.38*Math.sin(a),.04,1.38*Math.cos(a),.45,.07,.33).rotation.y=a;
+    }
+    mergeByMaterial(cage,false,false);
+    const light=glow(plate,0,.76,0,4.6,0x50e8ff,.56);
+    fires.push({m,rim,gem,cage,light});
+  }
+  const ray=group(root,0,.11,eyeZ);
+  const path=add(ray,visual(new THREE.PlaneGeometry(2.12,1),0xff2910,.4,false));
+  path.rotation.x=-pi/2;
+  const borders=group(ray);
+  for(const side of [-1,1])bar(borders,pearls,side*1.04,.018,.5,.055,.035,1);
+  mergeByMaterial(borders,false,false);
+  const spine=bar(ray,fire,0,.026,.5,.12,.04,1);
+  const bolt=group(root);
+  const core=mesh(bolt,new THREE.CylinderGeometry(.12,.12,1,10),pearls);
+  const glowRay=add(bolt,visual(new THREE.CylinderGeometry(.36,.36,1,10),0xff5834,.72));
+  const up=new THREE.Vector3(0,1,0),beam=new THREE.Vector3();
+  const wave=group(root,0,.14,eyeZ);
+  ring(wave,pearls,1,.035);
+  const ripple=add(wave,visual(new THREE.RingGeometry(.85,1.03,72),0xff8d1a,.71));
+  ripple.rotation.x=-pi/2;
+  const portal=group(root,0,.13,-8.92);
+  const arch=group(portal,0,2.06,0);
+  ring(arch,brass,2.21,.185,false);ring(arch,gold,2.04,.08,false);
+  mesh(arch,new THREE.CircleGeometry(2,48),flat(0xffb043));
+  glow(arch,0,0,.24,7,0xfff89c,.98);
+  ring(portal,gold,1.8,.067);
+  for(let i=0;i<6;i++){
+    for(const s of [-1,1])bar(portal,gold,s*.25,.025,.61+i*1.37,.71,.03,.135).rotation.y=-s*.51;
+  }
+  mergeByMaterial(portal,false,false);
+  const shock=add(root,visual(new THREE.RingGeometry(1,1.057,80),0xffce61),0,.19,eyeZ);
+  shock.rotation.x=-pi/2;
+  const smooth=THREE.MathUtils.smoothstep;
+  function draw({time,state,age,dirX,dirZ,target,waveRadius,broken,freeze,fraction}){
+    const motion=reduceHeroEffects.matches?0:time;
+    const rising=state==='rise',ending=state==='collapse',exposed=state==='open',gone=state==='exit';
+    const loss=ending?smooth(age,.35,1.85):0;
+    const arrival=rising?smooth(age,0,1.48):1;
+    const hurt=state==='return'?Math.sin(Math.min(1,age/.97)*pi):0;
+    dust.position.y=Math.sin(motion*.7);
+    sunDisk.visible=!gone;
+    const sinking=state==='return'&&broken===3?smooth(age,.17,.97):exposed||ending?1:0;
+    sunDisk.position.y=3.95-2.01*sinking+.23*Math.sin(motion*2.12)+(1-arrival)*3;
+    sunDisk.scale.setScalar((1-.38*sinking)*(.12+.88*arrival)*(1-loss)*(1-hurt*.16));
+    sunDisk.quaternion.copy(camera.quaternion);
+    wheel.rotation.z=motion*.174+(reduceHeroEffects.matches?0:loss*4);
+    pupil.scale.y=.09+.91*(rising?smooth(age,.51,1.66):1)-hurt*.55;
+    pupil.position.x=THREE.MathUtils.clamp(hero.position.x*.037,-.3,.3);
+    face.material.color.setHex(exposed?0xaaffff:0xffffff);
+    // Fold the wings as the third prism disarms the eye.
+    const behind=hero.position.x*Math.sin(orbitYaw)+(hero.position.z-center-eyeZ)*Math.cos(orbitYaw)<-1;
+    lids.forEach((o,i)=>{
+      o.rotation.z=(i?1:-1)*(.11*Math.sin(motion*1.5)+.46*(1-arrival)+loss);
+      o.scale.setScalar(1-sinking);
+      o.visible=!behind&&!exposed&&!ending;
+    });
+    locks.forEach((o,i)=>{o.visible=i>=broken;});
+    mark.visible=!gone;
+    pool.material.opacity=exposed?.82:.32;
+    for(const {m,rim,gem,cage,light} of fires){
+      const active=target===m,lit=m.lit;
+      rim.material=gem.material=lit?gold:active?pearls:blue;
+      cage.rotation.y=motion*(active?1.54:.4);
+      gem.rotation.y=motion*2;
+      gem.position.y=lit?.43:1.57+.21*Math.sin(motion*2+m.x);
+      gem.scale.setScalar(lit?.34:.94);gem.scale.y*=1.86;
+      light.material.color.setHex(lit?0xff9121:0x38eaff);
+      light.material.opacity=active?.97:lit?.36:.65;
+    }
+    ray.visible=state==='track'||state==='lock'||state==='miss'&&age<.39;
+    if(ray.visible){
+      const len=eyeZ*-dirZ+Math.sqrt(10.8**2-eyeZ**2*dirX**2);
+      ray.rotation.y=Math.atan2(dirX,dirZ);
+      path.position.z=spine.position.z=len*.5;
+      borders.scale.z=spine.scale.z=len;path.scale.y=len;
+      path.material.color.setHex(target?0x07f6ff:0xff1736);
+      path.material.opacity=state==='track'?.28+.17*fraction:.61;
+      spine.material=target?blue:fire;
+      borders.visible=state==='lock';
+      spine.scale.x=freeze?1:1+3*fraction;
+    }
+    bolt.visible=state==='return'&&age<.69||state==='miss'&&age<.38;
+    if(bolt.visible){
+      beam.set(target?target.x:dirX*17,(target?1:.28)-sunDisk.position.y,target?target.z-eyeZ:dirZ*17);
+      bolt.position.copy(sunDisk.position).addScaledVector(beam,.5);
+      bolt.scale.y=beam.length();bolt.quaternion.setFromUnitVectors(up,beam.normalize());
+      glowRay.material.color.setHex(target?0x54edff:0xff5834);
+      core.material=target?blue:pearls;
+    }
+    wave.visible=state==='wave';
+    if(wave.visible)wave.scale.setScalar(waveRadius);
+    portal.visible=gone;arch.quaternion.copy(camera.quaternion);
+    shock.visible=ending;
+    if(ending){
+      shock.scale.setScalar(1+loss*15);
+      shock.material.opacity=1-loss;
+    }
+  }
+  function dispose(){
+    scene.remove(root);
+    scene.background=oldSky;scene.fog=oldFog;
+    root.traverse(o=>{
+      if(o.isMesh||o.isPoints)owned.add(o.geometry);
+      if(o.material)owned.add(o.material);
+    });
+    for(const resource of owned)resource.dispose();
+  }
+  return {draw,dispose};
+}
+
+;
 // The deeper rooms share an on-demand scene. Its geometry and materials
 // are owned by the room and released whenever the lifecycle leaves it.
 const deepCenters={5:-130,6:-164,7:-198,8:-232,9:-290,10:-385};
