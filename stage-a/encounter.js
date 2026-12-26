@@ -276,10 +276,11 @@ function enterCrystalback(restarting){
   const room=deepRoom=buildDepthRoom(8);
   room.bounds={halfWidth:7.75*templeWidthFactor,gate:-13.7,near:13.35};
   room.retry=restarting;room.slice=true;room.assets=[];room.core=new Set();room.phase=1;room.turn=0;
+  room.hunt=crystalHunt(room);
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V8.6 · 深渊神殿':selector==='title'?old:'08   深渊神殿';return [el,old];
+    el.textContent=selector==='#foot'?'V8.7 · 深渊神殿':selector==='title'?old:'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
@@ -448,9 +449,15 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     return;
   }
   const exposed=e.mode==='weak';
+  if(room.phase===2&&!exposed){
+    combatContact('ward',e.body.position.x,room.z+e.body.position.z,now);
+    toast('绯晶甲挡住了攻击 · 震地打断，等金色晶核亮起再打！');
+    return;
+  }
   if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
   e.hp=Math.max(0,e.hp-damage*(exposed?3:1));
   if(!e.hp){
+    room.hunt.reset();
     battleClock.slow(920,.42);
     templeCue(room,'death',now);
     setBeastState(room,'death',now+2650,'Death');
@@ -460,7 +467,7 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     room.phase=2;room.turn=0;
     templeCue(room,'phase',now);
     setBeastState(room,'phase',now+2000,'Phase');
-    tip.textContent='绯晶觉醒 · 震波会再次扩散，留意粉色余响。';
+    tip.textContent='绯晶甲只在金核亮起时受伤 · 躲开连续三次红圈追猎。';
   }
   else if(exposed)templeCue(room,'break',now);
   else if(!['weak','warn','echo','attack','cast','erupt'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
@@ -480,6 +487,8 @@ function updateCrystalback(dt,now){
     fx.lastFrame=now;
     now=fx.start+fx.elapsed;
   }
+  room.hunt.update(dt,now);
+  if(finished)return;
   advanceCrystalback(dt,now);
   if(deepRoom===room)updateTempleShow(room,now);
 }
@@ -568,7 +577,8 @@ function advanceCrystalback(dt,now){
       setBeastState(room,'move',now+580,'Move');break;
   }
   if(d>.001)e.body.rotation.y=Math.atan2(x,z);
-  const move=templePatterns[room.phase-1][room.turn%4];
+  const series=room.phase===2&&room.turn>=4?['prison','charge','pulse','cross']:templePatterns[room.phase-1];
+  const move=series[room.turn%series.length];
   room.pulse=move==='pulse';
   if(d>templeReach[move]){walk(x/d*1.78*dt,z/d*1.78*dt);return;}
   if(now<e.until)return;
