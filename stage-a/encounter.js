@@ -280,7 +280,7 @@ function enterCrystalback(restarting){
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V9.0 · 双镜逆光':selector==='title'?old:'08   深渊神殿';return [el,old];
+    el.textContent=selector==='#foot'?'V9.3 · 深渊远征':selector==='title'?old:'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
@@ -470,7 +470,15 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     setBeastState(room,'phase',now+2000,'Phase');
     tip.textContent='绯晶甲共鸣 · 准备进入青环接住镜光！';
   }
-  else if(exposed)templeCue(room,'break',now);
+  else if(exposed){
+    templeCue(room,'break',now);
+    if(room.phase===2){
+      // A surviving core closes immediately. The crossed tracks lock here,
+      // leaving time to step out, block or interrupt the retaliation.
+      castTempleSpell(room,'cross',now);
+      tip.textContent='绯晶反击 · 沿直线跑出斜十字，或用震地打断！';
+    }
+  }
   else if(!['weak','warn','echo','attack','cast','erupt'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
   crystalStatus(room);
 }
@@ -589,7 +597,7 @@ function advanceCrystalback(dt,now){
   const series=room.phase===2&&room.turn>=4?['prison','charge','pulse','cross']:templePatterns[room.phase-1];
   const move=series[room.turn%series.length];
   room.pulse=move==='pulse';
-  if(d>templeReach[move]){walk(x/d*1.78*dt,z/d*1.78*dt);return;}
+  if(d>templeReach[move]){const pace=room.phase===2?2.62:2.04;walk(x/d*pace*dt,z/d*pace*dt);return;}
   if(now<e.until)return;
   room.turn++;e.contact=false;e.vx=x/(d||1);e.vz=z/(d||1);
   if(move==='cross'||move==='prison'){castTempleSpell(room,move,now);return;}

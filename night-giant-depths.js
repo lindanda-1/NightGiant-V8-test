@@ -124,7 +124,30 @@ function homecomingPortrait(r){
   aimMarker.visible=r.guide.visible=r.warning.visible=r.shard.visible=r.beacon.visible=false;
   portrait.position.set(.04,1.63,z+3.55);
   portrait.lookAt(.02,1.55,z);
+  nightLight.reset();
+  nightInk.nightDanger.value=0;
   renderer.render(scene,portrait);
+  if(expedition.afterword){
+    // Frame the live portrait with the ten lights the player carried home.
+    const page=document.createElement('canvas');
+    page.width=renderer.domElement.width;page.height=renderer.domElement.height;
+    const c=page.getContext('2d'),w=page.width,h=page.height,s=Math.min(w,h);
+    c.drawImage(renderer.domElement,0,0);
+    c.strokeStyle='#ffe6ab';c.lineWidth=s*.003;
+    c.strokeRect(.036*s,.036*s,w-.072*s,h-.072*s);
+    c.shadowBlur=s*.022;c.shadowColor='#ffac3e';c.fillStyle='#fff6c9';
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI*2/10;
+      const x=w*(.5+.421*Math.cos(a)),y=h*(.5+.423*Math.sin(a));
+      c.beginPath();
+      for(let j=0;j<8;j++){
+        const d=j%2?s*.006:s*.025;
+        c.lineTo(x+d*Math.sin(j*Math.PI/4),y+d*Math.cos(j*Math.PI/4));
+      }
+      c.fill();
+    }
+    return page.toDataURL('image/jpeg',.94);
+  }
   return renderer.domElement.toDataURL('image/jpeg',.94);
 }
 
@@ -2261,8 +2284,9 @@ function createEclipse(practice){
       transition('miss');
     }
   }
+  const pulseCount=()=>broken+(expedition.moon?1:0);
   function nextPulse(){
-    if(broken===2&&pulse===1){
+    if(pulse<pulseCount()){
       pulse++;transition('wave');
     }else{
       transition('rest');
@@ -2308,7 +2332,7 @@ function createEclipse(practice){
       lock:target?(broken?'反射已锁定！立刻离开脚下的红圈。':'棱镜已锁定，准备反射！'):'红线锁定！横移、闪避或开石甲。',
       miss:'站到蓝环上，或躲到蓝色棱镜后面。',
       return:broken===3?'日冕破碎！靠近落下的眼睛。':'准备跳过金环，也可以震地打散。',
-      wave:broken===2?'双重金环 '+pulse+'/2 · 起跳或震地！':'金环靠近脚下时起跳，或用震地。',
+      wave:'金环 '+pulse+'/'+pulseCount()+' · 靠近时起跳或震地！',
       rest:'寻找下一座蓝色棱镜。',
       open:range()<=7.15?'瞳心暴露！用暗焰或第三拳终结。':'靠近眼睛，再释放暗焰冲击。',
       collapse:'光明回来了！',
@@ -2824,7 +2848,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       shot.dx=dx/Math.max(.01,range);shot.dy=dy/Math.max(.01,range);
       if(range<3.8)shot.locked=true;
     }
-    const speed=returning?15:boss.active?(boss.hits?8.6:6.6):8;
+    const speed=returning?15:boss.active?(boss.hits?9.7:7.45):8;
     shot.x+=shot.dx*dt*speed;shot.y+=shot.dy*dt*speed;shot.t+=dt;
     if(returning){
       if(range<.7){
@@ -2871,7 +2895,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       if(decoy){
         boss.combo++;setMode('retract',.4);
       }else{
-        setMode('open',boss.phase===2?2.35:2.48);boss.combo=0;
+        setMode('open',boss.phase===2?2.04:2.11);boss.combo=0;
         boss.wave=boss.phase===3?0:-1;
       }
       cue('beast-wave');burst(boss.x,.5);
@@ -2894,8 +2918,10 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
     }else if(boss.mode==='mark'){
       setMode('strike',.32);
     }else{
-      boss.x=clamp(state.x,495,509);boss.wave=-1;
-      setMode('mark',boss.combo?.79:1.34);cue('sky-alarm');
+      // Aim ahead on the last feint. Stay locked during the visible marker.
+      const lead=boss.combo&&boss.hits?Math.sign(state.x-boss.x)*1.12:0;
+      boss.x=clamp(state.x+lead,495,509);boss.wave=-1;
+      setMode('mark',boss.combo?.74:1.14);cue('sky-alarm');
     }
   }
   function step(dt,oldY,firing){
@@ -3050,6 +3076,23 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
     for(let i=0;i<17;i++)cloud(r,rand(768),rand(178)+26,27+rand(45),'#ebbcbb','#ffeed6','#fff9e7');
     for(let i=0;i<140;i++)r('#fffdcf',rand(768),rand(155),1,1);
   });
+  // A copper survey ship drifts between the cloud banks and the distant spires.
+  const airship=sprite(pixelMap(66,32,r=>{
+    for(let i=0;i<52;i++){
+      const h=Math.round(Math.sqrt(1-((i-25.5)/26)**2)*9);
+      r('#312a52',i+8,12-h,1,h*2+1);
+      if(h<2)continue;
+      r(i%9===0?'#693754':'#bc5951',i+8,13-h,1,2*h-2);
+      r(i%9===0?'#be6756':'#ffba62',i+8,13-h,1,h);
+      if(h>6)r('#ffe096',i+8,14-h,1,2);
+    }
+    r('#602e4d',2,7,8,11);r('#e39856',3,8,3,8);
+    r('#342544',6,12,55,2);r('#ffde89',8,12,48,1);
+    for(const x of [21,43])r('#4d3253',x,18,2,7);
+    r('#412b46',18,24,30,4);r('#d88453',20,24,26,1);
+    for(let x=22;x<46;x+=5)r('#ffe48b',x,26,2,1);
+    r('#513653',22,28,20,2);
+  }),0,0,-22,5.3,2.57);
   const peaks=layer(768,136,-21,1,8,.14,0,r=>{
     for(let i=0;i<3;i++)for(let x=0;x<768;x++){
       const a=x*Math.PI/384;
@@ -3394,6 +3437,10 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
       s.position.set(cameraX,3.1+s.position.z*.195,s.position.z);s.scale.set(2*hw+.1,2*hh+.1,1);
     }
     evening.material.opacity=dusk;
+    airship.visible=!secret&&graphics.tier>0;
+    airship.position.x=cameraX+((cameraX*.23+(reduced?0:t*.48)+hw*.6)%(2*hw+6))-hw-3;
+    airship.position.y=3.1+hh*.52+airship.position.z*.195+(reduced?0:.26*Math.sin(t));
+    airship.material.color.setRGB(1,1-.36*dusk,1-.29*dusk);
     sun.position.x=cameraX+hw*(.24-dusk*.75);
     sun.position.y=3.1+hh*(.39-.21*dusk)+sun.position.z*.195;
     for(const {s,map,width,rate,wind} of strips){
@@ -3869,10 +3916,14 @@ function buildHuntPass(room,mine){
 // The three species share a timing loop. A locked target never follows the hero.
 function huntCreature(room,art,kind,pack,n){
   const {group,chunk,fang,gem,ring,slate,copper,ice,gold,red,ivory,shell}=art;
-  const color=[gold,ice,ivory][kind],bat=kind===1,beetle=kind===2;
+  // Each blood moon pack has one red-spined mutant. A second strike
+  // follows the first landing. Hitting it cancels the pending strike.
+  const mutant=expedition.moon&&n===0;
+  const color=mutant?red:[gold,ice,ivory][kind],bat=kind===1,beetle=kind===2;
   const base=pack.y,homeX=pack.x+[-2.7,2.7,0][n],homeZ=pack.z+[1.3,1.3,-2.7][n];
   const body=group(room.group,homeX,base,homeZ),skin=group(body);
   const wing=[];
+  if(mutant)for(const x of [-.32,0,.32])gem(skin,red,x,1.37,-.27,.14,x?.62:.92,.18);
   // Horned molten hounds, swept crystal wings and striped digging armour.
   chunk(skin,beetle?slate:shell,0,.66,0,.78,.67,.91);
   chunk(skin,beetle?shell:copper,0,.78,.54,.55,.47,.46);
@@ -3905,7 +3956,7 @@ function huntCreature(room,art,kind,pack,n){
   for(const s of [-1,1])gem(hp,color,s*.23,0,0,.14,.17,.14);
   const position=body.position,p=hero.position;
   let mode='watch',age=0,rest=.68+n*.83,startX=0,startZ=0;
-  const m={body,hp:2,timer:0,buried:false};
+  const m={body,hp:2,timer:0,buried:false,mutant};
   const mark=(r,seconds)=>{
     target.position.set(p.x,base,p.z-room.z);
     target.visible=true;
@@ -3932,12 +3983,13 @@ function huntCreature(room,art,kind,pack,n){
   m.update=(dt,now,active)=>{
     if(!m.hp&&!m.timer)return;
     age+=dt;
-    if(mode==='burst'){
+    if(mode==='burst'||mode==='aftershock'){
       m.timer=Math.max(0,m.timer-dt);
       clock.scale.setScalar(m.timer*2.42/(radius*1.36));
       if(!m.timer){
         target.visible=false;combatContact('slam',position.x,position.z+room.z,now);
-        if(Math.hypot(p.x-position.x,p.z-room.z-position.z)<2.42)nestAttack(now,false);
+        if(Math.hypot(p.x-position.x,p.z-room.z-position.z)<2.42&&(mode==='burst'||p.y<base+shockwaveHeight))nestAttack(now,false);
+        if(mode==='aftershock')recover(1.18);
       }
       return;
     }
@@ -3956,11 +4008,19 @@ function huntCreature(room,art,kind,pack,n){
     if(!active)return;
     if(mode==='watch'||mode==='rest'){
       rest-=dt;if(rest>0)return;
-      if(pack.list.some(o=>o!==m&&o.timer>.57))return;
+      if(pack.list.some(o=>o!==m&&o.timer>.72))return;
       mode='aim';startX=position.x;startZ=position.z;
       m.buried=beetle;
       mark(radius,beetle?1.54:1.17);
       cue('warn-shards');
+    }
+    // Bats and burrowers follow the first sidestep, but never move the mark
+    // during the last 0.8 s. The hit and its preview share one target.
+    if((bat||beetle)&&m.timer>.8){
+      const goal=target.position;
+      const dx=p.x-goal.x,dz=p.z-room.z-goal.z;
+      const follow=Math.min(1,dt*3.8/Math.max(.001,Math.hypot(dx,dz)));
+      goal.x+=dx*follow;goal.z+=dz*follow;
     }
     const t=m.timer=Math.max(0,m.timer-dt);
     clock.scale.setScalar(t/(beetle?1.54:1.17));
@@ -3971,9 +4031,13 @@ function huntCreature(room,art,kind,pack,n){
     skin.position.y=beetle?-1.78:bat?2.36*(1-a):Math.sin(a*Math.PI)*1.04;
     shadow.material=beetle?gold:shell;
     if(!t){
-      recover(2.36+n*.17);skin.position.y=0;
+      recover((pack.list.some(other=>other!==m&&other.hp)?1.86:1.28)+n*.15);skin.position.y=0;
       combatContact('slam',to.x,to.z+room.z,now);
       if(Math.hypot(to.x-p.x,to.z+room.z-p.z)<radius&&(bat||p.y<base+.64))nestAttack(now,false);
+      if(mutant&&!finished){
+        mode='aftershock';mark(2.42,1.36);target.position.set(position.x,base,position.z);
+        cue('warn-pulse');toast('红棘兽追震 · 跳起或出拳打断');
+      }
     }
   };
   return m;
@@ -4086,7 +4150,7 @@ function huntArenaEffects(r){
   const distance=()=>Math.hypot(player.x-core.position.x,player.z-r.z-core.position.z);
   function breakCore(now){
     if(mode==='cage'){
-      cancel();ready=true;pause=6.5;cue('shatter');toast('晶牢已碎 · 去金环震地');return;
+      cancel();ready=true;pause=enemy.hp<=4?3.85:4.85;cue('shatter');toast('晶牢已碎 · 去金环震地');return;
     }
     if(!ready||distance()>2.42){
       toast(ready?'沿金色箭头走到晶核旁':'先躲开这次攻击！');return;
@@ -4368,8 +4432,10 @@ function buildAstrolabe(r,stone,face){
       hand.visible=edge.visible=eligible();
       rim.material=eligible()?blue:bronze;
       if(!eligible())return;
-      lock.phase+=dt*rate;
-      lock.angle=(reverse?-1:1)*Math.sin(lock.phase);
+      // Reverse time also introduces a short back-swing near the gold sector.
+      lock.phase+=dt*rate*(expedition.reversed?1.19:1);
+      const phase=expedition.reversed?-lock.phase+.34*Math.sin(lock.phase*4):lock.phase;
+      lock.angle=(reverse?-1:1)*Math.sin(phase);
       lock.aligned=Math.abs(lock.angle)<=tolerance;
       hand.rotation.y=lock.angle;
       needle.material=rim.material=lock.aligned?white:blue;
@@ -4420,7 +4486,7 @@ function buildAstrolabe(r,stone,face){
       const aligned=String(lock.aligned);
       if(depthAction.dataset.aligned!==aligned)depthAction.dataset.aligned=aligned;
     }
-    const note='星盘 '+crossed+' / 4　正中 '+perfect;
+    const note=(expedition.reversed?'逆行 · ':'')+'星盘 '+crossed+' / 4　正中 '+perfect;
     if(progress.textContent!==note)progress.textContent=note;
     const hint=!depthAction.hidden?'指针变白时点「定住」或按 E':onDeck&&last?.index===1?'踏上星桥，跳过红色摆锤！':
       onDeck?'沿青色箭头走上星桥':lock?'站到亮起的青环上，准备定住指针':'穿过星门 · 驿风就在前面';
@@ -4614,6 +4680,404 @@ function buildHomeward(r){
 }
 
 ;
+// Shared across rooms. Particle storage is bounded even when many targets are hit together.
+const nightInk={nightTime:{value:0},nightSurge:{value:0},nightDanger:{value:0}};
+
+function patina(shader){
+  shader.vertexShader='varying vec3 ruin;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`
+    #include <worldpos_vertex>
+    vec4 localRuin=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+      localRuin=instanceMatrix*localRuin;
+    #endif
+    ruin=(modelMatrix*localRuin).xyz;`);
+  shader.fragmentShader='varying vec3 ruin;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    #ifdef USE_BUMPMAP
+      vec2 stone=ruin.xz+ruin.y*vec2(.56,.84);
+      float weather=texture2D(bumpMap,stone*.065).r;
+      float chips=texture2D(bumpMap,stone*.34).r;
+      float fissure=abs(fract(stone.y*.71+stone.x*.26+weather*.84+chips*.22)-.5);
+      float seam=1.-smoothstep(.003,.018+fwidth(fissure),fissure);
+      float moss=smoothstep(.54,.72,weather*.68+chips*.32)*(1.-smoothstep(.24,2.4,abs(ruin.y)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.054,.161,.121),moss*.53);
+      diffuseColor.rgb*=.92+.28*chips-.42*seam;
+    #endif`);
+}
+
+function createNightLight(){
+  const group=new THREE.Group(),pose=new THREE.Object3D(),v=new THREE.Vector3();
+  const count=96,grain=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),
+    new THREE.MeshBasicMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),count);
+  grain.frustumCulled=false;
+  grain.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const grains=Array.from({length:count},()=>({life:0,color:new THREE.Color()}));
+  let cursor=0,surge=0;
+  const ghost=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({
+    color:0x54baff,transparent:true,size:.064,blending:THREE.AdditiveBlending,depthWrite:false
+  }));
+  const data=new THREE.BufferAttribute(new Float32Array(3*1024),3).setUsage(THREE.DynamicDrawUsage);
+  ghost.geometry.setAttribute('position',data);
+  ghost.frustumCulled=false;
+  group.add(ghost,grain);scene.add(group);
+  function reset(){
+    for(const g of grains)g.life=0;
+    grain.visible=ghost.visible=false;
+    surge=nightInk.nightSurge.value=0;
+  }
+  reset();
+  function burst(x,y,z,color,dust=false){
+    if(reduceHeroEffects.matches||forgePrototype)return;
+    const n=(graphics.tier+1)*(dust?5:9);
+    for(let i=0;i<n;i++){
+      const g=grains[cursor++%count],a=i*2.4+cursor*.035;
+      const speed=(1+(i*7%13)/6)*(dust?.9:1.8);
+      g.x=x;g.y=y;g.z=z;g.dx=Math.cos(a)*speed;g.dz=Math.sin(a)*speed;
+      g.dy=(.5+(i*3%11)/10)*(dust?1.75:3.7);
+      g.life=.24+.021*(i%11);g.dust=dust;
+      g.color.setHex(i%4?color:0xffebbc);
+    }
+  }
+  // Freeze a sparse sample of the current skinned pose, never clone the skeleton.
+  function dodge(){
+    if(!mixer||reduceHeroEffects.matches||!graphics.tier)return;
+    let n=0;
+    mixer.getRoot().traverse(o=>{
+      if(!o.isSkinnedMesh||!o.getVertexPosition)return;
+      const length=o.geometry.attributes.position.count;
+      for(let i=0;i<length&&n<data.count;i+=Math.max(1,Math.floor(length/768))){
+        o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);
+        data.setXYZ(n++,v.x,v.y,v.z);
+      }
+    });
+    data.needsUpdate=true;
+    ghost.geometry.setDrawRange(0,n);
+    ghost.material.opacity=.76;ghost.visible=n>0;
+  }
+  function update(dt,now){
+    const reduce=reduceHeroEffects.matches;
+    nightInk.nightTime.value=reduce?0:now*.001;
+    surge=Math.max(0,surge-dt*1.85);
+    nightInk.nightSurge.value=reduce?0:surge;
+    nightInk.nightDanger.value=heroHp===1?1:0;
+    if(reduce){reset();return;}
+    if(ghost.visible){
+      ghost.material.opacity=Math.max(0,ghost.material.opacity-dt*2.55);
+      ghost.visible=ghost.material.opacity>0;
+    }
+    let n=0;
+    for(const g of grains){
+      if(g.life<=0)continue;
+      g.life-=dt;
+      if(g.life<=0)continue;
+      g.dy-=dt*10;
+      g.x+=dt*g.dx;g.y+=dt*g.dy;g.z+=dt*g.dz;
+      pose.position.set(g.x,g.y,g.z);
+      pose.quaternion.setFromUnitVectors(pose.up,v.set(g.dx,g.dy,g.dz).normalize());
+      const w=Math.min(1,g.life*7)*(g.dust?.045:.027);
+      pose.scale.set(w,w*(g.dust?1.45:6),w);pose.updateMatrix();
+      grain.setMatrixAt(n,pose.matrix);grain.setColorAt(n++,g.color);
+    }
+    grain.count=n;grain.visible=n>0;
+    if(n)grain.instanceMatrix.needsUpdate=grain.instanceColor.needsUpdate=true;
+  }
+  return {reset,update,burst,dodge,cast(){surge=1;}};
+}
+
+;
+// One star each for the exit, exploration and mastery. Remember the best
+// single run, and preserve discovered pages independently of the score.
+function createExpedition(){
+  const key='nightGiant.expedition.1';
+  const book=Array.from({length:10},()=>({best:0,found:false}));
+  const pages=[
+    ['炉火','从南侧金星出发，限时接力','60 秒内开门离开','纸上第一团蓝火，点亮了石门。'],
+    ['第四束光','收齐三星屑，在第三殿追光','全程未受伤','第四面镜子里，驿风正在画我。'],
+    ['星海回声','收齐三枚星铃','星桥零失足','我走了一步，听见两双脚步。'],
+    ['日蚀','完成血月双卫','全战未受伤','影子退去，太阳还挂在角尖。'],
+    ['云上金库','找齐三枚金星币','五分钟内通过','云海上的汽笛，像放学的铃声。'],
+    ['水晶秘径','取得隐藏星核','全程零坠落','水下的星星，藏着回家的地图。'],
+    ['变异兽巢','血月中找到余烬护符并通关','四段未受伤、零失足','我收起爪子，把火光护在手心。'],
+    ['绯晶之怒','完成血月神殿','整场未受伤','晶甲碎成了满天星星。'],
+    ['逆行时刻','第一座星盘东侧开启逆行，正中两次金心','零坠落','时间倒流，铅笔回到第一根线。'],
+    ['未完的画','解开两道门锁后拾齐三张画页','护送全程未受伤','驿风画了一扇门，给我们一起回家。']
+  ];
+  const shelf=document.getElementById('star-book');
+  const total=document.getElementById('star-total'),hint=document.getElementById('star-hint');
+  const rows=pages.map(([name,find,master],i)=>{
+    const row=document.createElement('li');
+    const title=document.createElement('b'),line=document.createElement('span');
+    row.append(title,line);shelf.append(row);
+    return {row,title,line,name,find,master,i};
+  });
+  const marks=Array.from(levelOptions.children).slice(0,10).map(button=>{
+    const mark=document.createElement('span');mark.className='chapter-stars';
+    button.append(mark);return mark;
+  });
+  const relics=createRelics(),hazard=createMoonTrial();
+  let moon=false,hurt=false,fell=false,elapsed=0,reversed=false,awarded='',lasting=true;
+  const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+  const pagesFound=()=>book.filter(row=>row.found).length;
+  function read(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(key));
+      if(!Array.isArray(saved))return;
+      book.forEach((record,i)=>{
+        const best=saved[i]?.best;
+        if(!Number.isInteger(best)||best<1||best>3)return;
+        record.best=Math.max(record.best,best);
+        record.found||=best>=2&&saved[i].found===true;
+      });
+    }catch(error){if(!(error instanceof SyntaxError))lasting=false;}
+  }
+  function paint(){
+    total.textContent='远征手记　'+book.reduce((n,r)=>n+r.best,0)+'/30 ★　'+pagesFound()+'/10 页'+(lasting?'':' · 临时');
+    for(const {row,title,line,name,find,master,i} of rows){
+      const {best,found}=book[i];
+      title.textContent=(i+1)+'　'+name+'　'+stars(best);
+      row.classList.toggle('found',found);
+      line.textContent=find+'　·　'+master+(found?'\n「'+pages[i][3]+'」':'');
+      marks[i].textContent=stars(best)+(found?'　◆':'');
+      marks[i].classList.toggle('lit',best>0);
+    }
+    if(stage){
+      const [,find,master]=pages[stage-1];
+      hint.textContent=practicing()||stage===5&&!forgePrototype?'本模式不计星':(moon?'血月挑战　':'')+'本关加星　'+find+'　·　'+master;
+    }
+  }
+  function begin(enabled){
+    moon=enabled&&[4,7,8].includes(stage);
+    document.body.classList.toggle('blood-moon',moon);
+    hurt=fell=reversed=false;elapsed=0;awarded='';
+    hazard.reset();relics.hide();
+  }
+  function ready(){
+    relics.begin();paint();
+    if(moon)toast(['血月 · 双卫追斩','血月 · 兽巢裂地','血月 · 神殿交叉斩'][[4,7,8].indexOf(stage)]);
+  }
+  function tick(dt,now){
+    if(finished||afterStory||practicing()||levelMenu.open||forgePrototype)return;
+    elapsed+=dt;
+    if(stage===4||stage===7||stage===8){
+      if(moon)hazard.step(dt,now);
+      return;
+    }
+    if(stage===9&&deepRoom.astrolabe.crossed)relics.hide();
+    if(stage===9&&!deepRoom.astrolabe.crossed&&!reversed&&relics.tick(dt,now)){
+      reversed=true;toast('逆行开启 · 星盘会回摆，命中两次金心！');
+    }
+    if(stage===1||stage===2&&mirrorTemple.picture||stage===10&&deepRoom.way>=2)relics.tick(dt,now);
+  }
+  function goals(){
+    switch(stage){
+      case 1:return [relics.done,elapsed<=60];
+      case 2:return [relics.done,!hurt];
+      case 3:return [starEcho.stars===3,!starEcho.falls];
+      case 4:case 8:return [moon,!hurt];
+      case 5:return [forgePrototype.kingdom.count()===3,forgePrototype.state.elapsed<=300];
+      case 6:return [deepRoom.secret,!fell];
+      case 7:return [moon&&deepRoom.run.treasure,!hurt&&!fell];
+      case 9:return [reversed&&deepRoom.astrolabe.perfect>=2,!fell];
+      case 10:return [relics.done,!hurt];
+    }
+  }
+  function finish(){
+    if(awarded||practicing()||stage===5&&!forgePrototype)return awarded;
+    const [found,mastered]=goals();
+    const score=1+Number(found)+Number(mastered);
+    read();
+    const record=book[stage-1];
+    record.best=Math.max(record.best,score);record.found||=found;
+    try{localStorage.setItem(key,JSON.stringify(book));}catch{lasting=false;}
+    paint();hazard.reset();relics.hide();
+    awarded='　'+stars(score)+(found?' · 收录「'+pages[stage-1][0]+'」':'');
+    return awarded;
+  }
+  read();paint();
+  return {begin,ready,tick,finish,paint,hit(){hurt=true;},fall(){fell=true;},
+    cancel:hazard.reset,interrupt:hazard.interrupt,get moon(){return moon;},
+    get reversed(){return reversed;},get afterword(){return stage===10&&pagesFound()===10;},
+    get relics(){return relics;},get hazard(){return hazard;}};
+}
+
+// Shared geometry stays attached to the scene. Only the active beacon
+// accepts a landing. The ground pointer always faces the next one.
+function createRelics(){
+  const root=new THREE.Group();
+  scene.add(root);
+  const crystal=new THREE.OctahedronGeometry(.47),band=new THREE.RingGeometry(.81,.91,48);
+  const pale=new THREE.MeshBasicMaterial({color:0x80eaff});
+  const gold=new THREE.MeshBasicMaterial({color:0xffdb6c});
+  const halo=new THREE.MeshBasicMaterial({map:beamGlow,transparent:true,blending:THREE.AdditiveBlending,
+    color:0xffb535,depthWrite:false,side:THREE.DoubleSide});
+  const nodes=Array.from({length:3},()=>{
+    const group=new THREE.Group(),gem=new THREE.Mesh(crystal,gold),rim=new THREE.Mesh(band,gold);
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(4,4),halo);
+    glow.rotation.x=rim.rotation.x=-Math.PI/2;
+    group.add(gem,rim,glow);root.add(group);
+    return {group,gem,rim,glow};
+  });
+  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.24,.64,4),gold);
+  arrow.rotation.x=Math.PI/2;root.add(arrow);
+  let route=[],next=0,time=0,left=0;
+  function hide(){
+    root.visible=false;
+    delete progress.dataset.relay;
+  }
+  function begin(){
+    hide();next=time=left=0;
+    switch(stage){
+      case 1:route=[[-5,9],[8,5],[-8,-2]];break;
+      case 2:route=[[-7,-8],[7,-7],[0,5]];break;
+      case 9:route=[[4,-50]];break;
+      case 10:route=[[8,0],[-7,-4],[0,-8]];break;
+      default:route=[];return;
+    }
+    const flip=stage!==9&&Math.random()<.5?-1:1;
+    const z=stage===1?0:stage===2?-31.5:deepRoom.z;
+    nodes.forEach(({group},i)=>{
+      group.visible=i<route.length;
+      if(group.visible)group.position.set(flip*route[i][0],.126,z+route[i][1]);
+    });
+  }
+  function tick(dt,now){
+    if(next===route.length)return true;
+    root.visible=true;
+    if(!reduceHeroEffects.matches)time+=dt;
+    if(next&&left>0&&(left-=dt)<=0){
+      next=0;toast('星火熄灭 · 回到第一颗金星重试');
+    }
+    if(next){
+      const relay='✦ '+next+'/3'+(left>0?'　'+left.toFixed(1)+' 秒':'　收集画页');
+      if(progress.dataset.relay!==relay)progress.dataset.relay=relay;
+    }else if(progress.dataset.relay)delete progress.dataset.relay;
+    const p=hero.position;
+    for(const [i,{group,gem,rim,glow}] of nodes.entries()){
+      group.visible=i>=next&&i<route.length;
+      if(!group.visible)continue;
+      const active=i===next;
+      const a=time*1.8+i;
+      gem.position.y=1.15+.16*Math.sin(a);
+      gem.rotation.set(.23,a,.16);
+      gem.material=rim.material=active?gold:pale;
+      gem.scale.set(.72,active?1.43:.68,.72);glow.visible=active;
+    }
+    const goal=nodes[next].group.position;
+    const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
+    arrow.visible=d>2&&stage!==9;
+    if(arrow.visible){
+      arrow.position.set(p.x+dx*1.51/d,.24,p.z+dz*1.51/d);
+      arrow.rotation.order='YXZ';arrow.rotation.y=Math.atan2(dx,dz);
+    }
+    if(!grounded||Math.abs(p.y)>.32||d>1.1)return false;
+    nightLight.burst(goal.x,.81,goal.z,0xffb72e);cue('crystal');
+    nodes[next++].group.visible=false;
+    if(next===route.length){
+      hide();
+      if(stage!==9)toast('远征画页 · 通关后收入手记');
+      return true;
+    }
+    left=stage===1?7:stage===2?6:0;
+    toast(left?'追上下一颗金星 · '+left+' 秒':'画页 '+next+' / 3');
+    return false;
+  }
+  return {begin,tick,hide,get done(){return next>0&&next===route.length;},
+    get target(){return nodes[next]?.group.position;},get active(){return root.visible;}};
+}
+
+// Blood moon casts use the same simulation clock, armour, dodge windows
+// and hurt grace as normal attacks. Never chase after the warning locks.
+function createMoonTrial(){
+  const root=new THREE.Group(),lanes=new THREE.Group(),quake=new THREE.Group();
+  root.add(lanes,quake);scene.add(root);
+  const red=new THREE.MeshBasicMaterial({color:0xff1544,transparent:true,depthWrite:false,opacity:.38});
+  const edge=new THREE.MeshBasicMaterial({color:0xffb975});
+  const halfWidth=1.15,reach=6.4,radius=3.35;
+  // The approach to the guards has an open southern edge. Clip the warning
+  // to the actual floor without shortening the strike on playable ground.
+  const bounds={value:new THREE.Vector4()};
+  function floorMask(shader){
+    shader.uniforms.floorBounds=bounds;
+    shader.vertexShader='varying vec2 moonPoint;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n moonPoint=(modelMatrix*vec4(position,1.)).xz;');
+    shader.fragmentShader='varying vec2 moonPoint; uniform vec4 floorBounds;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>', `
+        #include <color_fragment>
+        if(abs(moonPoint.x)>floorBounds.x||abs(moonPoint.y-floorBounds.y)>floorBounds.z)discard;
+        if(floorBounds.w>0.&&diffuseColor.a<.96){
+          float line=abs(fract((moonPoint.x+moonPoint.y)*1.32)-.5);
+          diffuseColor.rgb+=vec3(.16,.055,.01)*(1.-smoothstep(.03,.085,line));
+        }`);
+  }
+  red.onBeforeCompile=edge.onBeforeCompile=floorMask;
+  function flat(parent,geo,mat,x=0){
+    const m=new THREE.Mesh(geo,mat);
+    m.rotation.x=-Math.PI/2;m.position.set(x,mat===edge?.027:0,0);
+    parent.add(m);return m;
+  }
+  flat(quake,new THREE.CircleGeometry(radius,60),red);
+  flat(quake,new THREE.RingGeometry(radius-.09,radius,60),edge);
+  const cuts=[0,1].map(i=>{
+    const g=new THREE.Group();lanes.add(g);g.rotation.y=i*Math.PI/2;
+    flat(g,new THREE.PlaneGeometry(2*halfWidth,2*reach),red);
+    for(const side of [-1,1])flat(g,new THREE.PlaneGeometry(.085,2*reach),edge,side*halfWidth);
+    return g;
+  });
+  const timer=flat(root,new THREE.RingGeometry(.93,1,40),edge);
+  timer.position.y=.09;
+  let wait=0,age=0,duration=0,angle=0,second=false;
+  function reset(){
+    wait=4;second=false;root.visible=false;
+  }
+  function interrupt(){
+    if(root.visible){reset();cue('counter');toast('血月攻势已打断');}
+  }
+  function canStrike(){
+    if(stage===4)return !guardOpen&&!eclipse&&!eclipseDelay&&guards.some(g=>g.hp&&g.mode!=='stun');
+    const r=deepRoom,e=r?.enemy;
+    if(!e?.hp||r.open||r.pass)return false;
+    if(stage===7)return !r.special.mode&&!r.special.core&&!r.lava.visible&&e.mode!=='stun';
+    return !r.show.intro&&!r.mirrors.active&&['move','warn','attack','echo'].includes(e.mode);
+  }
+  function step(dt,now){
+    if(!canStrike()){
+      if(root.visible)reset();
+      return;
+    }
+    const p=hero.position;
+    if(!root.visible){
+      if((wait-=dt)>0)return;
+      const source=stage===4?guards.find(g=>g.hp):deepRoom.enemy;
+      const s=source.body.position;
+      angle=Math.atan2(p.x-s.x,p.z-s.z-(stage===4?0:deepRoom.z))+(second?Math.PI/2:0);
+      if(stage===4)bounds.value.set(arena.wallX,arena.centerZ,arena.depth*.5,1);
+      else if(stage===8)bounds.value.set(sliceHalfWidth,deepRoom.z,14,1);
+      else bounds.value.set(30,deepRoom.z,30,0);
+      root.position.set(p.x,.16,p.z);root.rotation.y=angle;
+      root.visible=true;quake.visible=stage===7;lanes.visible=!quake.visible;
+      cuts[1].visible=stage===8;
+      duration=stage===4?1.13:stage===7?1.46:1.27;age=0;
+      cue('warn-shards');toast(stage===7?'血月裂地 · 跳过红圈！':stage===8?'血月交叉斩 · 逃出十字！':second?'追斩 · 再闪一次！':'血月双斩 · 侧移离开红线');
+    }
+    age+=dt;
+    const u=Math.min(1,age/duration);
+    timer.scale.setScalar((1-u)*2.65+.13);red.opacity=.22+u*.35;
+    if(u<1)return;
+    const dx=p.x-root.position.x,dz=p.z-root.position.z;
+    const x=Math.abs(dx*Math.cos(angle)-dz*Math.sin(angle));
+    const z=Math.abs(dx*Math.sin(angle)+dz*Math.cos(angle));
+    const hit=stage===7?Math.hypot(dx,dz)<=radius&&p.y<shockwaveHeight:
+      (x<=halfWidth&&z<=reach||stage===8&&z<=halfWidth&&x<=reach);
+    root.visible=false;
+    second=stage===4&&!second;wait=second?.38:stage===8?3.5:4.15;
+    combatContact('slam',root.position.x,root.position.z,now);cue('impact');
+    if(hit){if(stage===4)sentinelStrike(now);else nestAttack(now,false);}
+  }
+  reset();
+  return {step,interrupt,reset,get active(){return root.visible;}};
+}
+
+;
 // The deeper rooms share an on-demand scene. Its geometry and materials
 // are owned by the room and released whenever the lifecycle leaves it.
 const deepCenters={5:-130,6:-164,7:-198,8:-232,9:-290,10:-385};
@@ -4697,6 +5161,7 @@ function liftDepthGate(room,dt){
 
 function startDepthFall(){
   if(deepRoom.fall) return;
+  expedition.fall();
   deepRoom.fall={elapsed:0,y:hero.position.y};
   resetInput();
   depthAction.hidden=true;
@@ -5808,7 +6273,8 @@ function buildNestHazards(room){
         float f=sin(2.4*p.x+sin(p.y*2.+time))+cos(2.8*p.y+sin(p.x-time));
         float veins=pow(max(0.,1.-abs(f)),3.);
         float rim=smoothstep(.972,.99,r);
-        float heat=max(veins*erupted,rim);
+        float eddy=sin(9.*p.x+3.*f+time*1.4)*cos(8.*p.y-time);
+        float heat=max((veins+.38*smoothstep(.48,1.,eddy))*erupted,rim);
         vec3 color=mix(vec3(.67,.008,.008),vec3(1.,.45,.035),heat);
         gl_FragColor=vec4(color,max(rim,.26+.5*erupted));
         #include <colorspace_fragment>
@@ -6290,6 +6756,10 @@ function advanceNestCombat(dt,now){
         enemy.mode='recover';enemy.until=now+1150;
         monsterRelease(true,p.x,room.z+p.z,0,now,nestRadius.pulse);
         if(range<nestRadius.pulse&&hero.position.y<shockwaveHeight)nestAttack(now,false);
+        if(!finished&&enemy.hp<=4&&!room.special.core){
+          enemy.mode='cast';room.hunt.reset();room.special.cast('twins');
+          toast('震波后还有夹击 · 落地就离开红线！');
+        }
       }
     }
   }else if(enemy.mode==='charge'){
@@ -6311,7 +6781,7 @@ function advanceNestCombat(dt,now){
       enemy.mode='recover';enemy.until=now+1200;
       if(reached)nestAttack(now,true);
       if(wall)room.special.cast('rockfall');
-      if(enemy.hp<3&&!enemy.chain&&range>.01){
+      if(!enemy.chain&&range>.01&&(enemy.hp<3||!reached&&!wall)){
         enemy.chain=true;enemy.mode='pursue';enemy.until=now+180;
         toast('它要回头了！留意第二次冲撞');
       }else enemy.chain=false;
@@ -6321,7 +6791,7 @@ function advanceNestCombat(dt,now){
     const spell=cycle[enemy.turn%cycle.length];
     const trigger=enemy.kind==='ram'?5.55:spell==='pulse'?7.8:spell==='shards'?6.8:3.6;
     enemy.body.rotation.y=Math.atan2(x,z);
-    const pace=enemy.hp<=2?2.48:1.92;
+    const pace=enemy.hp<=2?2.88:2.22;
     if(range>trigger&&!enemy.chain)moveNestEnemy(enemy,x/range*pace*dt,z/range*pace*dt);
     else if(now>=enemy.until){
       enemy.vx=x/range;enemy.vz=z/range;
@@ -7039,7 +7509,7 @@ function runForgePrototype(practice=false){
     kingdom.step(dt,beforeY,firing);
     if(kingdom.boss.mode==='won'){
       state.done=true;
-      if(!practice)journey.complete(5);
+      if(!practice){journey.complete(5);expedition.finish();}
       clearForgeInput();
       const count=kingdom.count();
       const stars=1+Number(count===3)+Number(state.elapsed<=300);
