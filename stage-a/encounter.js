@@ -280,7 +280,7 @@ function enterCrystalback(restarting){
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V8.8 · 深渊神殿':selector==='title'?old:'08   深渊神殿';return [el,old];
+    el.textContent=selector==='#foot'?'V9.0 · 双镜逆光':selector==='title'?old:'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
@@ -304,6 +304,7 @@ function enterCrystalback(restarting){
   room.group.add(room.dust,new THREE.HemisphereLight(0xc2d7ff,0x54446c,1.1));
   const key=new THREE.DirectionalLight(0xb3dbff,1.35);key.position.set(-5,9,4);room.group.add(key,key.target);
   buildTempleShow(room);buildTempleSpells(room);
+  room.mirrors=templeMirrors(room);
   function load(name,attach){
     new window.NightGiantLoader.GLTFLoader().load('stage-a/assets/'+name+'.glb',g=>{
       if(deepRoom!==room||!room.acceptAssets){freeSliceTrees([g.scene]);return;}
@@ -438,7 +439,7 @@ function updateTempleSpell(room,now){
 
 function strikeCrystalback(damage,now,stun,shove,feedback){
   const room=deepRoom,e=room.enemy;
-  if(!e.hp||e.mode==='loading'||e.mode==='phase')return;
+  if(!e.hp||e.mode==='loading'||e.mode==='phase'||room.mirrors.active)return;
   if(shove||feedback==='slam'){
     // The third skill is control-only in the temple, including on a weak core.
     if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
@@ -464,10 +465,10 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     tip.textContent='晶核熄灭 · 星光正在解开北门封印。';
   }
   else if(e.hp<=5&&room.phase===1){
-    room.phase=2;room.turn=0;
+    room.phase=2;room.turn=0;room.recall=e.body.position.clone();
     templeCue(room,'phase',now);
     setBeastState(room,'phase',now+2000,'Phase');
-    tip.textContent='绯晶甲只在金核亮起时受伤 · 躲开连续三次红圈追猎。';
+    tip.textContent='绯晶甲共鸣 · 准备进入青环接住镜光！';
   }
   else if(exposed)templeCue(room,'break',now);
   else if(!['weak','warn','echo','attack','cast','erupt'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
@@ -487,7 +488,7 @@ function updateCrystalback(dt,now){
     fx.lastFrame=now;
     now=fx.start+fx.elapsed;
   }
-  room.hunt.update(dt,now);
+  if(!room.mirrors.active)room.hunt.update(dt,now);
   if(finished)return;
   advanceCrystalback(dt,now);
   if(deepRoom===room)updateTempleShow(room,now);
@@ -571,7 +572,15 @@ function advanceCrystalback(dt,now){
       }
       return;
     case 'stagger':if(now>=e.until)expose();return;
-    case 'weak':case 'hit':case 'idle':case 'phase':
+    case 'phase':{
+      // Draw the beast north, leaving both mirrors and the lane between them clear.
+      const travel=THREE.MathUtils.smoothstep(now,room.show.start,e.until);
+      p.copy(room.recall).multiplyScalar(1-travel);p.z-=4.6*travel;
+      if(now>=e.until)room.mirrors.begin(now);
+      return;
+    }
+    case 'mirror':room.mirrors.update(now);return;
+    case 'weak':case 'hit':case 'idle':
       if(now<e.until)return;
       if(e.mode==='weak')tip.textContent='晶核已收起 · 留意下一次蓄力';
       setBeastState(room,'move',now+580,'Move');break;
@@ -590,4 +599,181 @@ function advanceCrystalback(dt,now){
   setBeastState(room,'warn',now+(room.pulse?1250:970),'Windup');
   paintDepthWarning(room,room.pulse?'pulse':'charge',now);
   cue(room.pulse?'warn-pulse':'warn-charge');
+}
+
+// The mirrors belong to this visit. The scene, shield window and reflected
+// ray all use the same local target and the same paused combat clock.
+function templeMirrors(room){
+  const e=room.enemy,b=e.body.position;
+  const root=new THREE.Group();room.group.add(root);root.visible=false;
+  const ink=(color,opacity=1)=>depthMaterial(room,new THREE.MeshBasicMaterial({
+    color,toneMapped:false,transparent:opacity<1,opacity,depthWrite:opacity===1,side:THREE.DoubleSide
+  }));
+  const aqua=ink(0x55fff9),honey=ink(0xffcf74),white=ink(0xfff4d6),red=ink(0xff365f);
+  const glass=ink(0x39d9ff,.22),hot=ink(0xff5965,.24),shine=ink(0x97ffff,.46);
+  const brass=depthMaterial(room,new THREE.MeshStandardMaterial({
+    color:0xbd7f3c,metalness:.64,roughness:.26,emissive:0x4c230e
+  }));
+  function mesh(parent,geo,mat,x=0,y=0,z=0){
+    const m=new THREE.Mesh(geo,mat);parent.add(m);m.position.set(x,y,z);return m;
+  }
+  function band(parent,r,width,mat,y){
+    const o=mesh(parent,new THREE.RingGeometry(r-width,r,64),mat,0,y);
+    o.rotation.x=-Math.PI/2;return o;
+  }
+  function halo(parent,size,color){
+    const sprite=new THREE.Sprite(depthMaterial(room,new THREE.SpriteMaterial({
+      map:beamGlow,color,opacity:.82,depthWrite:false,blending:THREE.AdditiveBlending
+    })));
+    parent.add(sprite);sprite.scale.setScalar(size);
+    return sprite;
+  }
+  const radius=2.12;
+  function mirror(side){
+    const g=new THREE.Group(),dial=new THREE.Group(),base=new THREE.Group();
+    g.position.set(5.6*side,0,side*1.8+2);root.add(g);g.add(base,dial);
+    band(base,2.4,.22,brass,.083);
+    band(base,1.65,.035,honey,.09);
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI/12;
+      depthBox(base,.084,.055,i%3?.23:.61,2.39*Math.sin(a),.105,2.39*Math.cos(a),i%3?brass:white).rotation.y=a;
+    }
+    // A vertical, sun-shaped lens stands behind each reflecting pool.
+    dial.position.set(0,1.78,-2.32);
+    dial.rotation.y=-side*.33;
+    for(const r of [1.12,1.34])mesh(dial,new THREE.TorusGeometry(r,.074,6,48),brass);
+    mesh(dial,new THREE.CircleGeometry(1.07,48),glass);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      const prism=mesh(dial,new THREE.OctahedronGeometry(.18),honey,1.3*Math.sin(a),1.3*Math.cos(a),0);
+      prism.scale.y=i%3?1.7:3;prism.rotation.z=-a;
+    }
+    mergeByMaterial(dial,false,false);mergeByMaterial(base,false,false);
+    const lens=mesh(g,new THREE.OctahedronGeometry(.46),aqua,0,1.78,-2.32);
+    lens.scale.y=1.75;
+    const aura=halo(g,5,0x48edff);aura.position.copy(lens.position);
+    const rim=band(g,radius,.11,aqua,.116);
+    const pool=mesh(g,new THREE.CircleGeometry(radius,48),glass,0,.08);
+    pool.rotation.x=-Math.PI/2;
+    return {g,lens,rim,pool,aura};
+  }
+  const mirrors=[mirror(-1),mirror(1)];
+  const marker=new THREE.Group();root.add(marker);
+  for(const side of [-1,1])for(const dz of [0,.7])
+    depthBox(marker,.24,.08,1,side*.29,0,dz,dz?white:aqua).rotation.y=side*.71;
+  mergeByMaterial(marker,false,false);
+  const bolt=mesh(root,new THREE.OctahedronGeometry(.43),white);
+  const shell=mesh(bolt,new THREE.OctahedronGeometry(.67),hot);
+  const flare=halo(bolt,4,0xff345a);
+  const ray=depthBox(root,1,1,1,0,0,0,shine);
+  const ripple=band(root,1,.075,white,.17);
+  const sweep=new THREE.Group();root.add(sweep);
+  depthBox(sweep,19.3,.25,.19,0,.25,0,red);
+  depthBox(sweep,19.3,.05,.92,0,.13,0,hot);
+  for(let i=-8;i<=8;i+=2){
+    const shard=mesh(sweep,new THREE.OctahedronGeometry(.17),white,i,.28);
+    shard.scale.x=2;
+  }
+  mergeByMaterial(sweep,false,false);
+  const from=new THREE.Vector3(),to=new THREE.Vector3();
+  let count=0,state='',start=0,waveAt=0,passed=false;
+  const distance=()=>Math.hypot(hero.position.x-mirrors[count].g.position.x,
+    hero.position.z-room.z-mirrors[count].g.position.z);
+  function enter(next,now){
+    state=next;start=now;
+    ray.visible=bolt.visible=ripple.visible=marker.visible=false;
+    if(next==='aim'){cue('warn-charge');setBeastState(room,'mirror',Infinity,'Windup');}
+    if(next==='hold'){cue('counter');toast('接住了！在金环里用暗焰反射');}
+    if(next==='back'){cue('crystal');setBeastState(room,'mirror',Infinity,'Hit');}
+  }
+  function begin(now){
+    root.visible=true;sweep.visible=false;
+    room.hunt.reset();
+    setBeastState(room,'mirror',Infinity,'Idle');
+    enter('find',now);
+    tip.textContent='双镜锁住了晶核 · 跟随青色箭头';
+  }
+  function release(now){
+    if(state!=='hold'||now-start>=4200||distance()>radius||!grounded){
+      toast(state==='hold'?'回到金环内释放暗焰':'站进青环，用石甲接住光球');return;
+    }
+    hero.rotation.y=Math.atan2(hero.position.x-b.x,hero.position.z-room.z-b.z);
+    flameEffect(now);enter('back',now);
+  }
+  function update(now){
+    const active=mirrors[count],target=active.g.position,p=hero.position;
+    const t=now-start,inside=grounded&&distance()<=radius;
+    const reduced=reduceHeroEffects.matches;
+    const color=state==='hold'||state==='back'?honey:aqua;
+    for(const [i,item] of mirrors.entries()){
+      item.lens.material=item.rim.material=i<count?honey:i===count?color:brass;
+      item.pool.visible=item.aura.visible=i===count;
+      if(!reduced)item.lens.rotation.y=now*.0017;
+    }
+    active.aura.material.color.copy(color.color);
+    const label='双镜反击 · '+count+' / 2　晶背兽 '+e.hp+' / 10';
+    if(progress.textContent!==label)progress.textContent=label;
+    e.body.rotation.y=Math.atan2(target.x-b.x,target.z-b.z);
+    const angle=Math.atan2(target.x-p.x,target.z+room.z-p.z);
+    marker.visible=!inside&&state!=='back';
+    marker.rotation.y=angle+Math.PI;
+    marker.position.set(p.x+Math.sin(angle)*2.25,.42,p.z-room.z+Math.cos(angle)*2.25);
+    // The reflected blast crosses the floor once between the two mirrors.
+    if(waveAt){
+      const age=now-waveAt,z=Math.max(-3.5,-3.5+age*.0046);
+      sweep.position.z=z;sweep.visible=z<13.8;
+      sweep.scale.y=age<0?.28:1;
+      if(age>=0&&!passed&&p.z-room.z<=z+.32){
+        passed=true;
+        if(p.z-room.z>=-4&&p.y<shockwaveHeight)nestAttack(now,false);
+        if(finished)return;
+      }
+      if(!sweep.visible)waveAt=0;
+    }
+    if(state==='find'){
+      tip.textContent=waveAt&&!passed?'跳过红线，去第二座青环！':'进入青环 · 石甲接光，暗焰反击';
+      if(inside&&now>=cd.shield-1200)enter('aim',now);
+      else if(inside)tip.textContent='等石甲冷却 · 保持在青环中';
+      return;
+    }
+    from.set(b.x,2.02,b.z);to.set(target.x,1.24,target.z);
+    ray.visible=true;ray.position.lerpVectors(from,to,.5);
+    ray.lookAt(to.x,to.y,to.z+room.z);
+    const width=state==='back'?.23:.062;
+    ray.scale.set(width,width,from.distanceTo(to));
+    ray.material=shell.material=state==='aim'?hot:shine;
+    flare.material.color.setHex(state==='aim'?0xff345a:0xffcf74);
+    if(state==='aim'){
+      const u=Math.min(1,t/2550);
+      ripple.position.set(target.x,.17,target.z);ripple.visible=true;
+      ripple.scale.setScalar(radius*(1-u)+.01);
+      bolt.visible=true;bolt.position.lerpVectors(from,to,u*u);
+      tip.textContent='青环中开启石甲接光 · '+Math.max(0,2.55-t/1000).toFixed(1)+' 秒';
+      if(u<1)return;
+      if(inside&&nestAttack(now,false)){enter('hold',now);return;}
+      if(!finished){
+        enter('find',now);toast('光球散了 · 再进青环用石甲接光');
+      }
+    }else if(state==='hold'){
+      bolt.visible=true;bolt.position.copy(to);bolt.position.y=3.35;
+      tip.textContent='在金环里释放暗焰！剩 '+Math.max(0,4.2-t/1000).toFixed(1)+' 秒';
+      if(t>=4200){enter('find',now);toast('镜光散去 · 再接一次');}
+    }else{
+      tip.textContent='镜光逆转 · 绯晶甲正在碎裂';
+      bolt.visible=true;bolt.position.lerpVectors(to,from,Math.min(1,t/720));
+      if(t<720)return;
+      shatter(b.x,room.z+b.z,now,0xffdb83);cue('shatter');
+      if(++count===2){
+        state='';root.visible=false;
+        heroHp=Math.min(hpMax,heroHp+1);refreshHealth();
+        setBeastState(room,'weak',now+3250,'Stagger');
+        templeCue(room,'break',now);crystalStatus(room);
+        tip.textContent='双镜已破 · 靠近金核反击！';return;
+      }
+      waveAt=now+1000;passed=false;
+      enter('find',now);cue('warn-pulse');
+    }
+  }
+  return {begin,release,update,root,get active(){return !!state;},get state(){return state;},
+    get count(){return count;},get target(){return mirrors[count]?.g.position;}};
 }
