@@ -2758,7 +2758,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
     }
     art.clear();
     Object.assign(boss,{active:atThrone,phase:1,hp:3,hits:0,mode:'wake',timer:1.8,
-      x:center,combo:0,plates:[Infinity,Infinity],wave:-1,flash:0});
+      x:center,combo:0,plates:[Infinity,Infinity],wave:-1,waveX:center,flash:0});
     if(atThrone){
       state.powered=false;state.large=false;resetEffects();
       state.shield=1.4;
@@ -2864,12 +2864,13 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       shot.mode='off';nextRocket=1.3;
     }
   }
+  const hitsNeeded=()=>boss.phase===3?3:2;
   function hitBoss(){
     if(boss.phase===1)boss.plates[boss.hits]=state.elapsed;
     boss.hits++;boss.flash=.46;boss.wave=-1;boss.combo=0;
     burst(boss.phase===1?center:boss.x,boss.phase===1?5:1.3);
     cue('depth-roar');
-    if(boss.hits<2){setMode('recoil',1.3);return;}
+    if(boss.hits<hitsNeeded()){setMode('recoil',1.3);return;}
     if(boss.phase===3){
       setMode('defeat',2.4);cue('temple-death');
     }else{
@@ -2890,13 +2891,14 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       return;
     }
     if(boss.mode==='strike'&&boss.timer<=0){
-      // A decoy strike retargets once (or twice in the final round).
+      // In the final phase the first feint and the real slam both send out a wave.
+      if(boss.phase===3&&boss.combo===0){boss.wave=0;boss.waveX=boss.x;}
       const decoy=boss.combo<(boss.phase===2?1:1+boss.hits);
       if(decoy){
         boss.combo++;setMode('retract',.4);
       }else{
         setMode('open',boss.phase===2?2.04:2.11);boss.combo=0;
-        boss.wave=boss.phase===3?0:-1;
+        boss.wave=boss.phase===3?0:-1;boss.waveX=boss.x;
       }
       cue('beast-wave');burst(boss.x,.5);
       if(Math.abs(state.x-boss.x)<1.4){wound();return;}
@@ -2907,10 +2909,12 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
         state.stomps++;state.y=1.08;state.on=null;state.vy=5.4;state.grace=0;
         hitBoss();return;
       }
-      if(boss.wave>=0){
-        boss.wave+=dt*(boss.hits?5.3:4.5);
-        if(Math.abs(dx-boss.wave)<.36&&state.y<.58&&state.shield===0){wound();return;}
-      }
+    }
+    if(boss.wave>=0){
+      boss.wave+=dt*(boss.hits?5.3:4.5);
+      const dx=Math.abs(state.x-boss.waveX);
+      if(Math.abs(dx-boss.wave)<.36&&state.y<.58&&state.shield===0){wound();return;}
+      if(boss.mode!=='open'&&boss.wave>=6)boss.wave=-1;
     }
     if(boss.timer>0)return;
     if(boss.phase===1){
@@ -2920,7 +2924,8 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
     }else{
       // Aim ahead on the last feint. Stay locked during the visible marker.
       const lead=boss.combo&&boss.hits?Math.sign(state.x-boss.x)*1.12:0;
-      boss.x=clamp(state.x+lead,495,509);boss.wave=-1;
+      if(boss.mode==='open')boss.wave=-1;
+      boss.x=clamp(state.x+lead,495,509);
       setMode('mark',boss.combo?.74:1.14);cue('sky-alarm');
     }
   }
@@ -2967,7 +2972,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
   function title(){
     const x=state.x;
     if(boss.mode==='won')return '05 · 王座已解放';
-    return '05 · '+(secret?'地下宝库':boss.active?'蒸汽暴君 '+['','Ⅰ','Ⅱ','Ⅲ'][boss.phase]+'  '+(2-boss.hits)+'/2':
+    return '05 · '+(secret?'地下宝库':boss.active?'蒸汽暴君 '+['','Ⅰ','Ⅱ','Ⅲ'][boss.phase]+'  '+(hitsNeeded()-boss.hits)+'/'+hitsNeeded():
       x<78?'云端森林':x<156?'齿轮工厂':x<309?'断裂峡谷':'天空列车');
   }
   function hint(){
@@ -2976,7 +2981,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       if(boss.mode==='defeat')return '锅炉熄灭了！晶窟的入口正在打开…';
       if(boss.phase===1)return ready()?'现在按反弹！':'追踪炮弹 · 靠近时按反弹或 F，击碎两层胸甲';
       if(boss.mode==='break')return boss.phase===2?'胸甲碎裂 · 接下来躲开铁拳！':'最后的装甲脱落了 · 跳过冲击波，踩碎炉心！';
-      if(boss.mode==='retract')return '佯攻！马上换位，留意下一次锁定';
+      if(boss.mode==='retract')return boss.wave>=0?'佯攻震波 · 跳起，留意下一次锁定！':'佯攻！马上换位，留意下一次锁定';
       if(boss.mode==='open')return boss.phase===2?'铁拳卡住了！跳起来踩发光的铆钉':'迎着金色震波起跳，踩下炉心！';
       if(boss.mode==='recoil')return '命中！再来一次';
       const strikes=boss.phase===3?2+boss.hits:2;
@@ -3529,7 +3534,7 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
       weapon.scale.set(2.46,1.14+raised,1);
     }
     waves.forEach((s,i)=>{
-      s.visible=open&&boss.wave>=0;s.position.x=boss.x+(i?1:-1)*boss.wave;
+      s.visible=boss.active&&boss.wave>=0;s.position.x=boss.waveX+(i?1:-1)*boss.wave;
     });
     plates.forEach((s,i)=>{
       const drop=clamp((t-boss.plates[i])/.46,0,1);
@@ -3953,10 +3958,11 @@ function huntCreature(room,art,kind,pack,n){
   const edge=ring(target,red,0,.056,0,radius,.11),clock=ring(target,ivory,0,.069,0,radius);
   const shadow=ring(room.group,shell,homeX,base+.035,homeZ,.54,.47);
   const hp=group(body,0,1.93,0);
-  for(const s of [-1,1])gem(hp,color,s*.23,0,0,.14,.17,.14);
+  const maxHp=mutant?4:3;
+  for(let i=0;i<maxHp;i++)gem(hp,color,(i-(maxHp-1)/2)*.34,0,0,.14,.17,.14);
   const position=body.position,p=hero.position;
   let mode='watch',age=0,rest=.68+n*.83,startX=0,startZ=0;
-  const m={body,hp:2,timer:0,buried:false,mutant};
+  const m={body,hp:maxHp,timer:0,buried:false,mutant};
   const mark=(r,seconds)=>{
     target.position.set(p.x,base,p.z-room.z);
     target.visible=true;
@@ -3969,8 +3975,12 @@ function huntCreature(room,art,kind,pack,n){
   }
   m.hit=(damage,now)=>{
     m.hp=Math.max(0,m.hp-damage);
-    hp.children[1].visible=m.hp===2;
+    hp.children.forEach((pip,i)=>pip.visible=i<m.hp);
     combatContact(damage?'flame':'slam',position.x,position.z+room.z,now);
+    if(m.hp&&mode==='aim'&&m.timer<=.8&&damage===1){
+      toast('扑击已锁定 · 闪开、震地或第三拳打断');
+      return;
+    }
     recover(damage ? .68 : 1.95);
     if(m.hp){skin.rotation.x=.46;return;}
     body.visible=shadow.visible=false;
@@ -6455,6 +6465,21 @@ function buildHuntArena(room,queen){
   room.ring.rotation.x=-Math.PI/2;
   room.ring.position.y=.045;
   group.add(room.ring);
+  // The outer rim never moves. The inner ring reaches it on the impact frame.
+  const radius=expedition.moon?5.25:4.35;
+  const rim=depthMaterial(room,new THREE.MeshBasicMaterial({
+    color:0xff655b,transparent:true,opacity:.83,depthWrite:false,toneMapped:false
+  }));
+  const echo=new THREE.Group();
+  const edge=new THREE.Mesh(new THREE.RingGeometry(radius-.15,radius,48),rim);
+  edge.rotation.x=-Math.PI/2;
+  const inner=depthMaterial(room,new THREE.MeshBasicMaterial({
+    color:0xffce74,transparent:true,opacity:.94,depthWrite:false,toneMapped:false
+  }));
+  const timer=new THREE.Mesh(new THREE.RingGeometry(radius-.1,radius,48),inner);
+  timer.rotation.x=-Math.PI/2;timer.position.y=.02;
+  echo.add(edge,timer);group.add(echo);echo.visible=false;
+  room.reprisal={echo,timer,radius,elapsed:0};
   room.line.visible=room.ring.visible=false;
   room.warningMaterial=warningMaterial;
   addCounterMarker(room);
@@ -6545,6 +6570,16 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
   }
   if(feedback)combatContact(feedback,enemy.body.position.x,room.z+enemy.body.position.z,now);
   enemy.hp=Math.max(0,enemy.hp-damage);
+  const reply=room.reprisal;
+  if(!enemy.hp||(!ram&&enemy.hp%2===0))reply.echo.visible=false;
+  else if(damage){
+    reply.elapsed=0;
+    reply.echo.position.copy(enemy.body.position);
+    reply.echo.position.y=.09;
+    reply.echo.visible=true;reply.timer.scale.setScalar(.1);
+    cue('warn-pulse');
+    toast('碎晶反震 · 退出红圈，或金环追上红圈前跳起！');
+  }
   // A flame hit never shortens or renews the pillar's two-second window.
   const casting=enemy.mode==='warn'&&enemy.attack==='magma';
   if(casting){
@@ -6680,6 +6715,19 @@ function updateNestRoom(dt,now){
   const room=deepRoom;
   if(room.pass)return room.travel(dt,now);
   updateNestLava(room,now);
+  const {echo,timer,radius}=room.reprisal;
+  if(!finished&&echo.visible){
+    room.reprisal.elapsed+=dt;
+    const progress=Math.min(1,room.reprisal.elapsed/1.35);
+    timer.scale.setScalar(.1+.9*progress);
+    if(progress===1){
+      echo.visible=false;
+      const x=echo.position.x,z=room.z+echo.position.z;
+      combatContact('slam',x,z,now);cue('beast-wave');
+      if(Math.hypot(hero.position.x-x,hero.position.z-z)<radius&&hero.position.y<shockwaveHeight)
+        nestAttack(now,false);
+    }
+  }
   const special=!finished&&room.special.update(dt,now);
   if(!finished&&!special)room.hunt.update(dt,now);
   if(!finished&&!special)advanceNestCombat(dt,now);
@@ -6935,7 +6983,7 @@ function runForgePrototype(practice=false){
     shell.position.y=.89;
     group.add(shell);
     for(const n of [-1,1])depthBox(feet,.4,.29,.39,n*.38,.15,.05,dark);
-    foes.push({x,start:x,lo,hi,kind,dir:1,group,shell,feet,state:'patrol'});
+    foes.push({x,start:x,lo,hi,kind,dir:1,group,shell,feet,state:'patrol',rush:0});
   }
   function mushroom(x,y){
     const group=new THREE.Group(),stem=new THREE.Mesh(geometry.rod,brass);
@@ -7228,7 +7276,7 @@ function runForgePrototype(practice=false){
   }
   function retry(){
     Object.assign(state,{checkpoint:practice?checkpoints.length-1:0,elapsed:0,falls:0,stomps:0,done:false});
-    for(const foe of foes){foe.x=foe.start;foe.dir=1;foe.state='patrol';foe.group.visible=true;}
+    for(const foe of foes){foe.x=foe.start;foe.dir=1;foe.rush=0;foe.state='patrol';foe.group.visible=true;}
     for(const item of mushrooms){item.used=false;item.group.visible=true;}
     for(const beacon of beacons)beacon.material=lamp;
     barrier.visible=floorBarrier.visible=true;result.hidden=true;
@@ -7459,8 +7507,17 @@ function runForgePrototype(practice=false){
     for(const foe of foes){
       if(foe.state==='gone')continue;
       if(foe.state==='patrol'&&!state.frost){
-        foe.x+=foe.dir*.74*dt;
-        if(foe.x<foe.lo||foe.x>foe.hi){foe.x=THREE.MathUtils.clamp(foe.x,foe.lo,foe.hi);foe.dir*=-1;}
+        // Telegraph a short sprint by crouching. Never chase beyond the patrol ledge.
+        const ahead=(state.x-foe.x)*foe.dir;
+        if(foe.rush===0&&ahead>2.1&&ahead<5.4&&state.y<1.45){
+          foe.rush=1.06;kingdom.burst(foe.x,1.32);
+        }
+        foe.rush=Math.max(0,foe.rush-dt);
+        const speed=foe.rush>.48?0:foe.rush>0?3.35:.74;
+        foe.x+=foe.dir*speed*dt;
+        if(foe.x<foe.lo||foe.x>foe.hi){
+          foe.x=THREE.MathUtils.clamp(foe.x,foe.lo,foe.hi);foe.dir*=-1;foe.rush=0;
+        }
       }
       if(foe.state==='rolling'){
         foe.x+=foe.dir*9*dt;
@@ -7560,6 +7617,10 @@ function runForgePrototype(practice=false){
       foe.shell.position.y=walking ? .89+.055*Math.sin(foe.x*8):.43;
       foe.shell.scale.setScalar(walking?1:.62);
       foe.shell.rotation.z=walking ? .09*Math.sin(foe.x*5):foe.state==='rolling'?-foe.dir*foe.x*2:0;
+      if(walking&&foe.rush>.48){
+        foe.shell.scale.set(1.12,.78,1);
+        foe.shell.rotation.z=foe.dir*.28;
+      }
       foe.feet.rotation.z=.18*Math.sin(foe.x*8);
     }
     const target=kingdom.cameraTarget();

@@ -234,6 +234,7 @@ function exitCrystalback(room){
   fx.title.remove();fx.endButton.remove();
   fx.burst.dispose();
   progress.style.removeProperty('--boss-hp');
+  progress.style.removeProperty('--boss-step');
   progress.style.removeProperty('--boss-color');
   for(const [el,text] of room.labels)el.textContent=text;
   releaseCrystalbackAssets(room);
@@ -265,10 +266,11 @@ function setBeastState(room,mode,until,clip){
   }
 }
 function crystalStatus(room){
-  progress.style.setProperty('--boss-hp',room.enemy.hp*10+'%');
+  progress.style.setProperty('--boss-step',100/room.enemy.maxHp+'%');
+  progress.style.setProperty('--boss-hp',(100*room.enemy.hp/room.enemy.maxHp)+'%');
   progress.style.setProperty('--boss-color',room.open?'#82ffdb':room.phase===2?'#ff6999':'#67dfff');
   progress.textContent=room.open?'北门已开 · 穿过神殿出口':
-    '第 8 / 10 关 · 晶背兽 · 第 '+room.phase+' 阶段 · 生命 '+room.enemy.hp+' / 10';
+    '第 8 / 10 关 · 晶背兽 · 第 '+room.phase+' 阶段 · 生命 '+room.enemy.hp+' / '+room.enemy.maxHp;
 }
 const templeWidthFactor=1.23;
 const sliceHalfWidth=8*templeWidthFactor;
@@ -280,11 +282,12 @@ function enterCrystalback(restarting){
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V9.3 · 深渊远征':selector==='title'?old:'08   深渊神殿';return [el,old];
+    el.textContent=selector==='#foot'?'V9.4 · 破势反击':selector==='title'?old:'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
-  room.enemy={body:actor,hp:10,mode:'loading'};room.grace=battleClock.now()+1400;
+  const maxHp=expedition.moon?16:13;
+  room.enemy={body:actor,hp:maxHp,maxHp,retaliations:0,mode:'loading'};room.grace=battleClock.now()+1400;
   heroHp=hpMax;refreshHealth();hero.position.set(0,0,room.z+5.7);
   skills.style.display='';aimMarker.visible=true;tip.textContent='正在载入深渊神殿与晶背兽…';crystalStatus(room);
   const warning=depthMaterial(room,new THREE.MeshBasicMaterial({color:0xffae52,side:THREE.DoubleSide,transparent:true,opacity:.65,depthWrite:false}));
@@ -464,7 +467,7 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     setBeastState(room,'death',now+2650,'Death');
     tip.textContent='晶核熄灭 · 星光正在解开北门封印。';
   }
-  else if(e.hp<=5&&room.phase===1){
+  else if(e.hp<=e.maxHp-6&&room.phase===1){
     room.phase=2;room.turn=0;room.recall=e.body.position.clone();
     templeCue(room,'phase',now);
     setBeastState(room,'phase',now+2000,'Phase');
@@ -473,10 +476,11 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
   else if(exposed){
     templeCue(room,'break',now);
     if(room.phase===2){
-      // A surviving core closes immediately. The crossed tracks lock here,
-      // leaving time to step out, block or interrupt the retaliation.
-      castTempleSpell(room,'cross',now);
-      tip.textContent='绯晶反击 · 沿直线跑出斜十字，或用震地打断！';
+      // Alternate a player-locked cross with a boss-centred prison.
+      const cross=e.retaliations++%2===0;
+      castTempleSpell(room,cross?'cross':'prison',now);
+      tip.textContent=cross?'绯晶反击 · 直线跑出斜十字，或震地打断！':
+        '绯晶反击 · 冲入兽脚下的安全圈，或撤出冰环！';
     }
   }
   else if(!['weak','warn','echo','attack','cast','erupt'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
@@ -719,7 +723,7 @@ function templeMirrors(room){
       if(!reduced)item.lens.rotation.y=now*.0017;
     }
     active.aura.material.color.copy(color.color);
-    const label='双镜反击 · '+count+' / 2　晶背兽 '+e.hp+' / 10';
+    const label='双镜反击 · '+count+' / 2　晶背兽 '+e.hp+' / '+e.maxHp;
     if(progress.textContent!==label)progress.textContent=label;
     e.body.rotation.y=Math.atan2(target.x-b.x,target.z-b.z);
     const angle=Math.atan2(target.x-p.x,target.z+room.z-p.z);
