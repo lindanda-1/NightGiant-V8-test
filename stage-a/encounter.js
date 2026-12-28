@@ -246,6 +246,7 @@ function setBeastState(room,mode,until,clip){
   }
   const enemy=room.enemy;enemy.mode=mode;enemy.until=until;
   if(mode!=='attack')room.pendingEcho=false;
+  if(mode!=='erupt'&&mode!=='cast')room.followSpell=null;
   const action=room.actions?.[clip];
   if(action&&room.action!==action){
     if(room.action){
@@ -270,7 +271,7 @@ function crystalStatus(room){
   progress.style.setProperty('--boss-hp',(100*room.enemy.hp/room.enemy.maxHp)+'%');
   progress.style.setProperty('--boss-color',room.open?'#82ffdb':room.phase===2?'#ff6999':'#67dfff');
   progress.textContent=room.open?'北门已开 · 穿过神殿出口':
-    '第 8 / 10 关 · 晶背兽 · 第 '+room.phase+' 阶段 · 生命 '+room.enemy.hp+' / '+room.enemy.maxHp;
+    '第 8 / 10 关 · 晶背兽 · '+(room.enemy.eclipse?'逆月':('第 '+room.phase+' 阶段'))+' · 生命 '+room.enemy.hp+' / '+room.enemy.maxHp;
 }
 const templeWidthFactor=1.23;
 const sliceHalfWidth=8*templeWidthFactor;
@@ -282,7 +283,7 @@ function enterCrystalback(restarting){
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V9.5 · 暗影觉醒':selector==='title'?old:'08   深渊神殿';return [el,old];
+    el.textContent=selector==='#foot'?editionLabel:selector==='title'?old:'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
@@ -478,10 +479,17 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     templeCue(room,'break',now);
     if(room.phase===2){
       // Alternate a player-locked cross with a boss-centred prison.
+      if(edition>=96&&expedition.moon&&e.hp<=4&&!e.eclipse){
+        e.eclipse=true;cue('temple-phase');toast('隐藏阶段 · 逆月双咒');
+      }
       const cross=e.retaliations++%2===0;
       castTempleSpell(room,cross?'cross':'prison',now);
       tip.textContent=cross?'绯晶反击 · 直线跑出斜十字，或震地打断！':
         '绯晶反击 · 冲入兽脚下的安全圈，或撤出冰环！';
+      if(e.eclipse){
+        room.followSpell=cross?'prison':'cross';
+        tip.textContent='逆月 · '+(cross?'先避十字，再进内圈':'先进内圈，再避十字')+'。震地可中断连咒！';
+      }
     }
   }
   else if(!['weak','warn','echo','attack','cast','erupt'].includes(e.mode))setBeastState(room,'hit',now+340,'Hit');
@@ -547,7 +555,13 @@ function advanceCrystalback(dt,now){
     case 'loading':return;
     case 'cast':case 'erupt':
       updateTempleSpell(room,now);
-      if(e.mode==='erupt'&&now>=e.until)expose();
+      if(e.mode==='erupt'&&now>=e.until){
+        if(room.followSpell){
+          const next=room.followSpell;
+          room.followSpell=null;
+          castTempleSpell(room,next,now);
+        }else expose();
+      }
       return;
     case 'death':if(now>=e.until){room.open=true;cue('door');tip.textContent='沿金色路标穿过北门。';crystalStatus(room);}return;
     case 'warn':

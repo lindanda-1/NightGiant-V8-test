@@ -2926,7 +2926,8 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       const lead=boss.combo&&boss.hits?Math.sign(state.x-boss.x)*1.12:0;
       if(boss.mode==='open')boss.wave=-1;
       boss.x=clamp(state.x+lead,495,509);
-      setMode('mark',boss.combo?.74:1.14);cue('sky-alarm');
+      const delay=edition>=96&&boss.phase===3&&boss.hits>0&&boss.combo===1;
+      setMode('mark',delay?1.24:boss.combo?.74:1.14);cue('sky-alarm');
     }
   }
   function step(dt,oldY,firing){
@@ -2984,6 +2985,8 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       if(boss.mode==='retract')return boss.wave>=0?'佯攻震波 · 跳起，留意下一次锁定！':'佯攻！马上换位，留意下一次锁定';
       if(boss.mode==='open')return boss.phase===2?'铁拳卡住了！跳起来踩发光的铆钉':'迎着金色震波起跳，踩下炉心！';
       if(boss.mode==='recoil')return '命中！再来一次';
+      if(edition>=96&&boss.phase===3&&boss.hits&&boss.combo===1&&boss.mode==='mark'&&boss.timer>.74)
+        return '金色蓄力 · 先横移，等变红再起跳！';
       const strikes=boss.phase===3?2+boss.hits:2;
       return '追击 '+(boss.combo+1)+'/'+strikes+' · 离开红线，最后一击落地再踩';
     }
@@ -3522,6 +3525,12 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
     tint(king,boss.flash>0?'#ff8361':'#ffffff');
     const open=boss.mode==='open',strike=boss.mode==='strike',aim=boss.mode==='mark';
     mark.visible=aim||strike;mark.position.x=boss.x;
+    if(edition>=96){
+      const delay=aim&&boss.phase===3&&boss.hits&&boss.combo===1&&boss.timer>.74;
+      tint(mark,delay?'#ffda49':red);
+      if(delay)mark.material.rotation=.065*Math.sin(t*34);
+      else mark.material.rotation=0;
+    }
     const retract=boss.mode==='retract';
     const raised=retract?1-boss.timer/.4:strike?boss.timer/.32:open?0:1;
     const weapon=boss.phase===2?fist:core;
@@ -3568,6 +3577,10 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
 // owns GPU objects. Starting the level again creates a fresh expedition.
 function enterNestRoom(){
   const run={section:0,seals:new Set(),treasure:false,rocks:0};
+  // Retrying a section preserves the pack. Starting a new expedition rerolls it.
+  if(edition>=96)run.elites=Array.from({length:3},()=>({
+    slot:Math.random()<.5?1:2,trait:Math.random()<.5?'aegis':'ripper'
+  }));
   run.enter=section=>{
     if(stage!==7||deepRoom&&deepRoom.run!==run)return;
     if(deepRoom){
@@ -3777,7 +3790,7 @@ function buildHuntPass(room,mine){
       const [x,z,y]=locations[i],done=run.seals.has(i);
       const pad=ring(group,done?ice:gold,x,y+.055,z,2.28,.15);
       const relic=gem(group,done?ice:gold,x,y+2.8,z,.28,.58,.28);
-      const pack={x,z,y,i,pad,relic,list:[],done};
+      const pack={x,z,y,i,pad,relic,list:[],done,champion:run.elites?.[i]};
       packs.push(pack);
       if(!done)for(let n=0;n<3;n++){
         pack.list.push(huntCreature(room,art,(i+n)%3,pack,n));
@@ -3894,7 +3907,8 @@ function buildHuntPass(room,mine){
       }
       if(active){
         const n=active.list.filter(m=>m.hp).length;
-        hint=n?'剩 '+n+' 只 · 连拳或暗焰，震地逼出甲虫':'站进金环，震地重击点亮兽印';
+        const leader=active.list.find(m=>m.elite&&m.hp);
+        hint=leader?.protected?'金冠精英 · 震地或第三拳碎甲':leader?.elite==='ripper'?'青冠精英 · 残血扑击后会追震，出拳打断':n?'剩 '+n+' 只 · 连拳或暗焰，震地逼出甲虫':'站进金环，震地重击点亮兽印';
       }else if(chest.visible&&close(13,-9.63,1.86)&&grounded&&!blocks[0].g.visible){
         chest.visible=false;run.treasure=room.rescue=true;cue('crystal');
         toast('余烬护符 · 每段可抵消一次致命伤');
@@ -3926,6 +3940,7 @@ function huntCreature(room,art,kind,pack,n){
   // Each blood moon pack has one red-spined mutant. A second strike
   // follows the first landing. Hitting it cancels the pending strike.
   const mutant=expedition.moon&&n===0;
+  const elite=pack.champion?.slot===n?pack.champion.trait:null;
   const color=mutant?red:[gold,ice,ivory][kind],bat=kind===1,beetle=kind===2;
   const base=pack.y,homeX=pack.x+[-2.7,2.7,0][n],homeZ=pack.z+[1.3,1.3,-2.7][n];
   const body=group(room.group,homeX,base,homeZ),skin=group(body);
@@ -3954,17 +3969,22 @@ function huntCreature(room,art,kind,pack,n){
   }
   if(!kind)for(let i=0;i<4;i++)fang(skin,gold,0,1.32,-.04-i*.21,.21,.67,.2).rotation.x=-.43;
   if(beetle)for(let i=0;i<3;i++)chunk(skin,copper,0,1.1,.08-i*.33,.57,.33,.24);
+  if(elite){
+    for(const s of [-1,0,1])fang(skin,elite==='aegis'?gold:ice,s*.27,1.58,.12,.16,s?.38:.65,.16);
+    skin.scale.setScalar(1.12);
+  }
   mergeByMaterial(skin,false,false);
   const radius=[1.65,1.9,2][kind];
   const target=group(room.group);target.visible=false;
   const edge=ring(target,red,0,.056,0,radius,.11),clock=ring(target,ivory,0,.069,0,radius);
   const shadow=ring(room.group,shell,homeX,base+.035,homeZ,.54,.47);
   const hp=group(body,0,1.93,0);
-  const maxHp=mutant?4:3;
+  const maxHp=mutant||elite?4:3;
   for(let i=0;i<maxHp;i++)gem(hp,color,(i-(maxHp-1)/2)*.34,0,0,.14,.17,.14);
   const position=body.position,p=hero.position;
   let mode='watch',age=0,rest=.68+n*.83,startX=0,startZ=0;
-  const m={body,hp:maxHp,timer:0,buried:false,mutant};
+  const m={body,hp:maxHp,timer:0,buried:false,mutant,elite,protected:elite==='aegis'};
+  const armour=m.protected?ring(body,gold,0,.45,0,1.02,.11):null;
   const mark=(r,seconds)=>{
     target.position.set(p.x,base,p.z-room.z);
     target.visible=true;
@@ -3976,6 +3996,16 @@ function huntCreature(room,art,kind,pack,n){
     position.y=base;skin.rotation.x=0;
   }
   m.hit=(damage,now)=>{
+    if(!m.hp)return;
+    if(m.protected){
+      if(damage===1&&!awakening.active(now)){
+        combatContact('ward',position.x,position.z+room.z,now);
+        toast('金甲免疫轻击 · 震地或第三拳碎甲');
+        return;
+      }
+      m.protected=armour.visible=false;
+      cue('shatter');shatter(position.x,position.z+room.z,now,0xffce68);
+    }
     if(damage)awakening.hit(now);
     m.hp=Math.max(0,m.hp-damage);
     hp.children.forEach((pip,i)=>pip.visible=i<m.hp);
@@ -4044,12 +4074,13 @@ function huntCreature(room,art,kind,pack,n){
     skin.position.y=beetle?-1.78:bat?2.36*(1-a):Math.sin(a*Math.PI)*1.04;
     shadow.material=beetle?gold:shell;
     if(!t){
-      recover((pack.list.some(other=>other!==m&&other.hp)?1.86:1.28)+n*.15);skin.position.y=0;
+      const rage=edition>=96&&m.hp===1;
+      recover((pack.list.some(other=>other!==m&&other.hp)?1.86:1.28)*(rage?.68:1)+n*.15);skin.position.y=0;
       combatContact('slam',to.x,to.z+room.z,now);
       if(Math.hypot(to.x-p.x,to.z+room.z-p.z)<radius&&(bat||p.y<base+.64))nestAttack(now,false);
-      if(mutant&&!finished){
+      if((mutant||elite==='ripper'&&m.hp<=2)&&!finished){
         mode='aftershock';mark(2.42,1.36);target.position.set(position.x,base,position.z);
-        cue('warn-pulse');toast('红棘兽追震 · 跳起或出拳打断');
+        cue('warn-pulse');toast(mutant?'红棘兽追震 · 跳起或出拳打断':'青冠追震 · 跳起或出拳打断');
       }
     }
   };
