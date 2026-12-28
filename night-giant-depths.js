@@ -496,6 +496,7 @@ function dressCourt(level,hall=1){
   const relief=weatherStone(new THREE.MeshStandardMaterial({
     map,roughness:level===2?.42:.75,metalness:.09,emissiveMap:map,emissive:0x51566c
   }),.072);
+  radiance?.floor(relief,width,depth,center);
   const paving=new THREE.Mesh(new THREE.PlaneGeometry(width,depth),relief);
   paving.receiveShadow=true;
   paving.rotation.x=-Math.PI/2;paving.position.set(0,.016,center);group.add(paving);
@@ -503,6 +504,7 @@ function dressCourt(level,hall=1){
   const brass=basic(metal),lit=basic(fire),stone=mat(level===2?0x245370:0x343253,.15);
   weatherStone(stone);
   const black=mat(0x171931),gold=mat(0xd98e47,.31);
+  radiance?.polish(gold);
   const halo=new THREE.SpriteMaterial({map:beamGlow,color:fire,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   function lamp(x,y,z,size){
     const spark=new THREE.Sprite(halo);spark.position.set(x,y,z);spark.scale.setScalar(size);
@@ -639,6 +641,12 @@ function dressCourt(level,hall=1){
       for(const {shadow,target} of shadows){
         shadow.visible=target.visible;
         shadow.position.set(target.position.x,.029,target.position.z+.1);
+        if(radiance){
+          const air=Math.max(0,target.position.y);
+          shadow.scale.set(1+.07*air,.81+.12*air,1);
+          shadow.material.opacity=.92/(1+.78*air);
+          shadow.position.x+=.13+.14*air;
+        }
       }
     },
     dispose(){
@@ -3080,6 +3088,19 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
     r(middle,x,y,n,5);r(light,x-4,y-1,n,2);
     for(let i=0;i<6;i++)r(light,x+rand(n)-8,y+rand(11),rand(19)+3,1);
   }
+  // Keep the skyline periodic without advancing the island/cloud layout seed.
+  const aurora=edition>=97?layer(512,128,-24.5,8,8,.045,0,r=>{
+    const ribbon=['#ddffffcc','#8ff6ece0','#73eedb99','#67e8e672','#6acbf651','#9ba5ff39','#bb8bf625','#dc74f614'];
+    for(let x=0;x<512;x++){
+      const a=x*Math.PI/256,y=Math.round(62+11*Math.sin(3*a)+6*Math.sin(7*a));
+      const step=2+Math.round(1+Math.sin(a*6+.8*Math.cos(a*18)));
+      for(let j=0;j<ribbon.length;j++)r(ribbon[j],x,y-j*step,1,step);
+      if(x%23===7){
+        const k=y-6-(x*7)%31;
+        r('#ffefbdd0',x-1,k,3,1);r('#ffffff',x,k-1,1,3);
+      }
+    }
+  },true):null;
   const clouds=layer(768,240,-24,12,8,.072,.28,r=>{
     for(let i=0;i<17;i++)cloud(r,rand(768),rand(178)+26,27+rand(45),'#ebbcbb','#ffeed6','#fff9e7');
     for(let i=0;i<140;i++)r('#fffdcf',rand(768),rand(155),1,1);
@@ -3445,6 +3466,11 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
       s.position.set(cameraX,3.1+s.position.z*.195,s.position.z);s.scale.set(2*hw+.1,2*hh+.1,1);
     }
     evening.material.opacity=dusk;
+    if(aurora){
+      aurora.visible=!secret&&graphics.tier>0;
+      aurora.material.opacity=.29+.54*dusk;
+      aurora.position.y=3.1+hh*.58+aurora.position.z*.195+(reduced?0:.22*Math.sin(t*.48));
+    }
     airship.visible=!secret&&graphics.tier>0;
     airship.position.x=cameraX+((cameraX*.23+(reduced?0:t*.48)+hw*.6)%(2*hw+6))-hw-3;
     airship.position.y=3.1+hh*.52+airship.position.z*.195+(reduced?0:.26*Math.sin(t));
@@ -4832,6 +4858,155 @@ function createAwakening(){
 }
 
 ;
+// V9.7. Keep world-space highlights anchored to the room when the camera orbits.
+function createRadiance(){
+  const accent={value:new THREE.Color()},detail={value:0},time=nightInk.nightTime;
+  const palette=[0,0xff9745,0x66f8ff,0xb281ff,0xff5731,0xffce79,0x49e7ff,0xff853a,0x798aff,0xffc66d,0xffb376];
+  const skies=[0,0xe1dfef,0xa7efff,0xe0c5ff,0xfed7c2,0xffeed9,0xb0dfff,0xd8c7ff,0xc2d0ff,0xffedcd,0xffedd4];
+  const hemi=scene.children.find(o=>o.isHemisphereLight);
+  const shade=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,depthTest:false,uniforms:{accent,detail},
+    vertexShader:`varying vec2 st;
+      void main(){st=position.xy;gl_Position=vec4(st,0.,1.);}`,
+    fragmentShader:`varying vec2 st; uniform vec3 accent;uniform float detail;
+      void main(){
+        float edge=smoothstep(.22,2.,dot(st,st));
+        float veil=smoothstep(.22,1.,st.y)*(.5+.5*st.x);
+        gl_FragColor=vec4(vec3(.013,.018,.06)+accent*veil*.22,edge*(.21+.075*detail));
+        #include <colorspace_fragment>
+      }`
+  }));
+  shade.renderOrder=90;shade.frustumCulled=false;scene.add(shade);
+  const inks={accent,detail,duskTime:time};
+  let last=0,crystalPass=null;
+  function enter(){
+    const blood=expedition.moon;
+    accent.value.setHex(blood?0xff325e:palette[stage]);
+    sun.color.setHex(blood?0xffab9e:skies[stage]);
+    hemi.color.setHex(stage===6||stage===8?0x9ec5ff:0xc0cbff);
+    hemi.groundColor.setHex(blood?0x713349:stage===1||stage===7||stage===10?0x714034:0x473366);
+    hemi.intensity=stage===8?1.04:1.38;
+    shade.visible=!forgePrototype;
+    detail.value=graphics.tier*.5;
+    last=0;
+  }
+  // Mirror the viewing ray below the cavern lake. Project each fragment into
+  // the last reflected camera, so cached frames stay still during motion.
+  const reflection=new THREE.PerspectiveCamera();
+  const ray=new THREE.Vector3();
+  function release(){
+    if(!crystalPass)return;
+    crystalPass.target.dispose();
+    crystalPass.uniforms.mirror.value=null;
+    crystalPass.uniforms.reflectivity.value=0;
+    crystalPass=null;
+  }
+  function frame(now){
+    detail.value=graphics.tier*.5;
+    if(stage!==6||graphics.tier!==2||!deepRoom?.lakeMesh){
+      release();return;
+    }
+    if(crystalPass&&now>=last&&now-last<115)return;
+    last=now;
+    const surface=deepRoom.lakeMesh,uniforms=surface.material.uniforms;
+    if(!crystalPass){
+      const target=new THREE.WebGLRenderTarget(256,256,{generateMipmaps:false,depthBuffer:true});
+      crystalPass={target,uniforms};uniforms.mirror.value=target.texture;
+    }
+    const y=surface.position.y;
+    reflection.position.copy(camera.position);reflection.position.y=2*y-camera.position.y;
+    camera.getWorldDirection(ray);ray.y*=-1;
+    reflection.up.set(0,-1,0);
+    reflection.lookAt(ray.add(reflection.position));
+    reflection.projectionMatrix.copy(camera.projectionMatrix);
+    reflection.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    reflection.updateMatrixWorld();
+    uniforms.reflectedView.value.multiplyMatrices(reflection.projectionMatrix,reflection.matrixWorldInverse);
+    const prev=renderer.getRenderTarget(),shadows=renderer.shadowMap.autoUpdate;
+    try{
+      renderer.shadowMap.autoUpdate=false;
+      surface.visible=shade.visible=false;
+      renderer.setRenderTarget(crystalPass.target);
+      renderer.render(scene,reflection);
+      uniforms.reflectivity.value=.48;
+    }finally{
+      renderer.setRenderTarget(prev);surface.visible=shade.visible=true;
+      renderer.shadowMap.autoUpdate=shadows;
+    }
+  }
+  function water(room){
+    const pool=room.pool;
+    Object.assign(pool.uniforms,{mirror:{value:null},reflectivity:{value:0},reflectedView:{value:new THREE.Matrix4()}});
+    pool.vertexShader='varying vec4 reflected;uniform mat4 reflectedView;\n'+pool.vertexShader.replace(
+      'p=position.xy;','p=position.xy;reflected=reflectedView*modelMatrix*vec4(position,1.);');
+    pool.fragmentShader='uniform sampler2D mirror;uniform float reflectivity;varying vec4 reflected;\n'+pool.fragmentShader.replace(
+      '#include <colorspace_fragment>',`
+        vec2 uv=.5+.5*reflected.xy/max(.001,reflected.w);
+        vec2 ripple=vec2(b,sin(15.*q.y+t+2.*a));
+        if(reflectivity>0.&&reflected.w>0.){
+          vec2 safe=smoothstep(vec2(0.),vec2(.065),min(uv,1.-uv));
+          vec3 lake=texture2D(mirror,clamp(uv+ripple*.006,.001,.999)).rgb;
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,lake*vec3(.65,.94,1.22),reflectivity*safe.x*safe.y);
+        }
+        gl_FragColor.rgb+=vec3(.095,.41,.58)*pow(abs(b),12.)*(.2+.8*line);
+        #include <colorspace_fragment>`);
+  }
+  function stone(shader){
+    Object.assign(shader.uniforms,inks);
+    shader.fragmentShader='uniform vec3 accent;uniform float detail,duskTime;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>',`
+        vec3 sight=normalize(vViewPosition);
+        float edge=pow(1.-clamp(dot(sight,normal),0.,1.),3.);
+        vec3 r=reflect(-sight,normal);
+        float sky=pow(max(0.,dot(r,normalize(vec3(-.44,.73,.38)))),9.);
+        float lineNoise=sin(ruin.y*21.+ruin.z*.55+ruin.x*1.6);
+        float strata=.53+.47*cos(4.*lineNoise+ruin.z*1.1);
+        outgoingLight*=.96+.09*strata;
+        outgoingLight+=accent*(sky*.095+edge*(.052+.14*strata))*(.55+.45*detail);
+        #include <opaque_fragment>`);
+  }
+  function floor(material,width,depth,center){
+    material.customProgramCacheKey=()=> 'lantern-mosaic';
+    material.onBeforeCompile=shader=>{
+      patina(shader);
+      shader.uniforms.courtSize={value:new THREE.Vector3(width*.5+.64,depth*.187,center)};
+      shader.fragmentShader='uniform vec3 courtSize;\n'+shader.fragmentShader.replace(
+        '#include <opaque_fragment>',`
+          vec3 viewRay=normalize(ruin-cameraPosition);
+          float reach=max(.12,-viewRay.y);
+          vec2 streak=ruin.xz+viewRay.xz*(3.95/reach);
+          vec2 dist=vec2(abs(streak.x)-courtSize.x,streak.y-courtSize.z);
+          dist.y-=courtSize.y*clamp(floor(dist.y/courtSize.y+.5),-2.,2.);
+          float flare=1./(1.+dot(dist,dist)*.27);
+          float fleck=.74+.26*sin(ruin.x*18.+ruin.z*52.+sin(ruin.z*26.));
+          float halo=exp(-.17*abs(abs(ruin.x)-courtSize.x));
+          outgoingLight+=accent*(.23*flare*fleck+.038*halo)*(.89+.11*sin(duskTime*2.3));
+          #include <opaque_fragment>`);
+    };
+  }
+  function polish(mat,gem=false){
+    if(!mat?.isMeshStandardMaterial||mat.userData.lacquer)return;
+    mat.userData.lacquer=true;
+    mat.customProgramCacheKey=()=>gem?'garnet':'cast-metal';
+    mat.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,inks);
+      shader.fragmentShader='uniform vec3 accent;uniform float detail,duskTime;\n'+shader.fragmentShader.replace(
+        '#include <opaque_fragment>',`
+          vec3 V=normalize(vViewPosition);
+          vec3 R=reflect(-V,normal);
+          float glint=pow(max(0.,dot(R,normalize(vec3(.6,.8,.32)))),36.);
+          float edge=pow(1.-clamp(dot(normal,V),0.,1.),3.);
+          float strip=pow(.5+.5*sin(R.y*6.+R.x*2.),12.);
+          outgoingLight+=vec3(1.,.91,.74)*glint*.5+diffuseColor.rgb*(strip*.42+edge*.32);
+          outgoingLight+=accent*edge*.12;
+          ${gem?'outgoingLight+=vec3(.17,.47,.93)*(.08+.58*edge+.25*strip)*(.92+.08*sin(duskTime*2.8));':''}
+          #include <opaque_fragment>`);
+    };
+  }
+  return {enter,frame,water,stone,floor,polish,release,shade,get reflecting(){return !!crystalPass;}};
+}
+
+;
 // Shared across rooms. Particle storage is bounded even when many targets are hit together.
 const nightInk={awaken:{value:0},nightTime:{value:0},nightSurge:{value:0},nightDanger:{value:0}};
 
@@ -4855,6 +5030,7 @@ function patina(shader){
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.054,.161,.121),moss*.53);
       diffuseColor.rgb*=.92+.28*chips-.42*seam;
     #endif`);
+  radiance?.stone(shader);
 }
 
 function createNightLight(){
@@ -5273,6 +5449,7 @@ function buildDepthRoom(level){
   room.stone=depthMaterial(room,new THREE.MeshStandardMaterial({color:palette[0],roughness:.86}));
   weatherStone(room.stone,.038);
   room.trim=depthMaterial(room,new THREE.MeshStandardMaterial({color:palette[1],roughness:.44,metalness:.32}));
+  radiance?.polish(room.trim);
   room.light=depthMaterial(room,new THREE.MeshBasicMaterial({color:palette[2],toneMapped:false}));
   room.dark=depthMaterial(room,new THREE.MeshStandardMaterial({color:0x161d32,roughness:.91}));
   const wash=new THREE.PointLight(palette[2],26,21,2);
@@ -5290,6 +5467,7 @@ function releaseDepthRoom(){
   depthAction.hidden=true;
   scene.fog=deepRoom.fog;
   deepRoom.maps?.forEach(map=>map.dispose());
+  if(deepRoom.lakeMesh)radiance?.release();
   if(deepRoom.slice)exitCrystalback(deepRoom);
   scene.remove(deepRoom.group);
   deepRoom.group.traverse(object=>object.geometry?.dispose());
@@ -5643,6 +5821,7 @@ function enterCrystalRoom(){
     `);
     shader.fragmentShader='varying float vLustre;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       outgoingLight+=vec3(0.65,0.95,1.0)*vLustre;
+      ${edition>=97?'outgoingLight+=vec3(.18,.31,.55)*smoothstep(.14,.47,vLustre)+vec3(.56,.29,.79)*vLustre*vLustre;':''}
       #include <opaque_fragment>
     `);
   };
@@ -5709,7 +5888,10 @@ function enterCrystalRoom(){
         #include <colorspace_fragment>
       }`}));
   room.pool=pool;
-  put(group,new THREE.PlaneGeometry(80,90),pool,0,-5.7,0).rotation.x=-Math.PI/2;
+  room.lakeMesh=put(group,new THREE.PlaneGeometry(80,90),pool,0,-5.7,0);
+  room.lakeMesh.rotation.x=-Math.PI/2;
+  radiance?.water(room);
+  radiance?.polish(gold);
   for(let i=0;i<62;i++){
     const a=i*2.4,r=6+random()*12,x=Math.cos(a)*r,z=Math.sin(a)*r*1.26-2;
     const height=1.5+random()*(r>14?6:3.3);
@@ -5971,7 +6153,7 @@ function updateCrystalRoom(dt){
   const room=deepRoom,p=hero.position;
   room.elapsed+=dt;
   const t=room.elapsed;
-  room.pool.uniforms.t.value=t;
+  room.pool.uniforms.t.value=reduceHeroEffects.matches?0:t;
   room.dust.position.y=.47*Math.sin(t*.7);
   room.dust.position.x=.6*Math.sin(t*.32);
   room.relic.rotation.y=t*1.4;
@@ -6227,6 +6409,14 @@ function nestCaldera(room,random){
         float heat=.5+.5*sin(f*2.+sin(p.x*3.1+p.y)+cos(p.y*3.-time));
         vec3 bright=mix(vec3(1.,.24,.022),vec3(.29,.35,1.),phase);
         vec3 col=vec3(.067,.018,.04)+bright*(.24*heat+.72*pow(heat,6.));
+        ${edition>=97?`
+        vec2 drift=p+vec2(time*.36,.33*sin(.46*p.y+time*.45));
+        float ridges=sin(drift.x*3.7+f)+cos(drift.y*4.2-.81*f);
+        float seams=pow(max(0.,1.-abs(ridges)),5.);
+        float crust=smoothstep(.16,.56,abs(ridges));
+        col*=1.-.61*crust;
+        col+=seams*bright*(.53+.67*heat)+vec3(1.,.78,.25)*pow(heat,11.)*seams;
+        `:''}
         gl_FragColor=vec4(col*clamp((33.-length(p))/14.,0.,1.),1.);
         #include <colorspace_fragment>
       }`}));

@@ -332,7 +332,11 @@ function enterCrystalback(restarting){
   }
   load('temple',g=>{
     g.scene.scale.x*=templeWidthFactor;
-    g.scene.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});
+    g.scene.traverse(o=>{
+      if(!o.isMesh)return;
+      o.receiveShadow=true;
+      if(o.material?.metalness>.12)radiance?.polish(o.material);
+    });
     room.group.add(g.scene);
   });
   load('beast',g=>{
@@ -346,7 +350,10 @@ function enterCrystalback(restarting){
     g.scene.traverse(o=>{
       if(o.isMesh)o.castShadow=true;
       if(o.material?.name==='Exposed_Core')room.core.add(o.material);
-      if(o.material?.name==='Iolite crystal')room.show.crystals.add(o.material);
+      if(o.material?.name==='Iolite crystal'){
+        room.show.crystals.add(o.material);
+        radiance?.polish(o.material,true);
+      }
     });
   });
 }
