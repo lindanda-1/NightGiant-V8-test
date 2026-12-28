@@ -282,7 +282,7 @@ function enterCrystalback(restarting){
   room.acceptAssets=true;room.fadingActions=new Set();
   room.labels=['title','#hud h1','#foot'].map(selector=>{
     const el=document.querySelector(selector),old=el.textContent;
-    el.textContent=selector==='#foot'?'V9.4 · 破势反击':selector==='title'?old:'08   深渊神殿';return [el,old];
+    el.textContent=selector==='#foot'?'V9.5 · 暗影觉醒':selector==='title'?old:'08   深渊神殿';return [el,old];
   });
   scene.fog=new THREE.FogExp2(0x172442,.027);
   const actor=new THREE.Group();actor.visible=false;actor.position.z=-3.8;room.group.add(actor);
@@ -459,6 +459,7 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     return;
   }
   if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
+  if(damage)awakening.hit(now,exposed?28:16);
   e.hp=Math.max(0,e.hp-damage*(exposed?3:1));
   if(!e.hp){
     room.hunt.reset();

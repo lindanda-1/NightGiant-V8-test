@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="icon" type="image/jpeg" href="chapter-1.jpg"><link rel="apple-touch-icon" href="chapter-1.jpg"><title>夜巨人 V9.4 · 破势反击</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="icon" type="image/jpeg" href="chapter-1.jpg"><link rel="apple-touch-icon" href="chapter-1.jpg"><title>夜巨人 V9.5 · 暗影觉醒</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
 #temple-skip{position:fixed;right:15px;top:110px;z-index:15;border:1px solid #efcf85;border-radius:8px;padding:10px;background:#191729ed;color:#ffdf98}
 #temple-title{position:fixed;pointer-events:none;z-index:12;top:62%;left:50%;width:min(70vw,350px);transform:translateX(-50%);text-align:center;color:#fff0c2;text-shadow:0 2px 6px #020514,0 0 14px #152445;font-family:serif;background:radial-gradient(ellipse,#08112bbf,transparent 72%);padding:12px 0}
 #temple-title span,#temple-title small{display:block;color:#cdf4ff;font:12px sans-serif}
@@ -54,6 +54,10 @@ body:is([data-level="1"],[data-level="2"],[data-level="4"],[data-level="7"],[dat
 #brawl:not([hidden]){display:flex;gap:9px;position:absolute;right:max(80px,calc(env(safe-area-inset-right) + 80px));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));z-index:14}
 #brawl button{position:relative;touch-action:none;font:700 12px sans-serif;letter-spacing:1px;color:#ffefc8;background:radial-gradient(ellipse at 50% 20%,#92522e,#11182e 72%);border:1px solid #ffcf85;border-radius:50%;width:56px;height:56px;box-shadow:0 4px 15px #0008,inset 0 0 0 3px #101327,inset 0 0 0 4px #f0ce9b69}
 #brawl #dodge{color:#c3faff;background:radial-gradient(ellipse at 50% 20%,#206785,#101831 72%);border-color:#9cfeff}
+#brawl #awaken{position:absolute;bottom:calc(100% + 18px);right:0;width:116px;height:38px;border-radius:20px;color:#f3eaff;border:1px solid #b9b0ef;background:linear-gradient(110deg,#7548d1,#3779d8) left center/var(--power,0%) 100% no-repeat,#14162fea;box-shadow:0 3px 9px #0008;letter-spacing:2px;text-shadow:0 1px 2px #000}
+#brawl #awaken[data-lit="true"]{color:#fff2bb;box-shadow:0 0 13px #ae72fc,inset 0 0 7px #ffe6a4;border-color:#ffe8aa}
+#brawl #punch[data-charged]{box-shadow:0 0 18px #ff9745,inset 0 0 12px #ffc678}
+@media(max-height:480px){#brawl #awaken{width:82px;right:calc(100% + 6px);bottom:6px;letter-spacing:0}}
 #brawl svg{display:block;margin:0 auto 1px;width:22px;height:22px;fill:currentColor}
 #brawl button>*{pointer-events:none}
 #brawl button:disabled{filter:grayscale(.66);opacity:.62}
@@ -154,7 +158,7 @@ body[data-level="9"] #depth-action[data-aligned="true"]{color:#222033;background
 .blood-moon #hud{background:linear-gradient(#240915ee,transparent)}
 .blood-moon #choose-level{border-color:#ff8f88}
 .blood-moon #hud h1{color:#ffc3b2}
-</style></head><body><div id="hud"><h1>夜巨人 V9.4 · 破势反击</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-label="选关、存档和画质" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">破势反击 <small>V9.4</small></h2>
+</style></head><body><div id="hud"><h1>夜巨人 V9.5 · 暗影觉醒</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-label="选关、存档和画质" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">暗影觉醒 <small>V9.5</small></h2>
 <div id="save-caption"></div>
 <button type="button" id="resume-journey" hidden>继续冒险</button>
 <div id="graphics-heading">画质 <span id="quality-caption"></span></div>
@@ -170,13 +174,14 @@ body[data-level="9"] #depth-action[data-aligned="true"]{color:#222033;background
 <button type="button" data-moon="4">血月双卫</button><button type="button" data-moon="7">变异兽巢</button><button type="button" data-moon="8">绯晶之怒</button>
 </div>
 <div id="level-options"></div><form method="dialog"><button id="close-level-menu" type="submit">返回游戏</button></form></dialog><div id="brawl" hidden>
+<button hidden id="awaken" type="button" aria-keyshortcuts="L" aria-label="暗夜巨神觉醒"><span></span></button>
 <button type="button" id="punch" aria-keyshortcuts="J" aria-label="连拳">
 <svg viewBox="0 0 32 32"><path d="M3 13L5 7L10 6L10 14L12 14L12 4L17 4L17 14L19 14L19 5L24 6L24 14L26 14L26 8L30 10L29 19L24 25L21 30H10L5 24L1 19L3 15L14 16L17 19L12 22L16 24L21 19L16 14Z"/></svg>
 <span>连拳</span><i id="combo" aria-hidden="true"></i></button>
 <button type="button" id="dodge" aria-keyshortcuts="K" aria-label="闪避">
 <svg viewBox="0 0 32 32"><path d="M1 5L18 16L1 27L9 16ZM13 3L31 16L13 29L21 16Z"/></svg>闪避</button>
 </div>
-<div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><button id="echo-action" type="button" aria-keyshortcuts="E" hidden>✦ 留下回声</button><button type="button" id="mirror-action" aria-keyshortcuts="E" hidden></button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 失落的镜之神殿</h2><p id="puzzle-desc">转动镜面，给冰镜解封，沿轨道推动第三面镜。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V9.4 · 破势反击</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script>
+<div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><button id="echo-action" type="button" aria-keyshortcuts="E" hidden>✦ 留下回声</button><button type="button" id="mirror-action" aria-keyshortcuts="E" hidden></button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 失落的镜之神殿</h2><p id="puzzle-desc">转动镜面，给冰镜解封，沿轨道推动第三面镜。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V9.5 · 暗影觉醒</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script>
 // V8.2. Classic scripts share the scene; initialise only after the level registry exists.
 function createJourney(){
   const key='nightGiant.journey.1';
@@ -290,10 +295,16 @@ function loadMeleeActions(model,bank){
      {body:[.17,.72,.21],armR:[-1.46,-.27,.11],armL:[.68,0,-.42],legL:[-.32,0,0]}],
     [{body:[.38,-.38,.1],head:[-.24,0,0],armR:[.55,0,.47],legR:[-.48,0,0]},
      {body:[-.2,.4,-.17],armR:[-2.39,0,.12],armL:[-.48,0,-.63],legL:[-.48,0,0]}],
-    [curl,curl]
+    [curl,curl],
+    [{body:[.33,.61,0],armL:[-.95,0,-.5],armR:[.94,0,.4]},
+     {body:[.52,-.25,0],armL:[-.4,0,-.25],armR:[-1.84,0,.05],legR:[-.5,0,0]}],
+    [{body:[-.32,0,0],armL:[-2.7,0,-.26],armR:[-2.7,0,.26]},
+     {body:[.84,0,0],armL:[-1.08,0,-.12],armR:[-1.08,0,.12],legR:[-1,0,0]}],
+    [{body:[.35,-.54,0],armL:[-.68,0,-.3],armR:[-.85,0,.35]},
+     {body:[.58,-.82,0],armL:[.62,0,-.48],armR:[-1.06,0,.27],legL:[-.7,0,0]}]
   ];
   poses.forEach(([windup,impact],i)=>{
-    const duration=[.31,.34,.49,.36][i];
+    const duration=[.31,.34,.49,.36,.44,.42,.4][i];
     const tracks=[];
     for(const name of rig){
       const bone=model.getObjectByName(name);
@@ -304,7 +315,7 @@ function loadMeleeActions(model,bank){
       });
       tracks.push(new THREE.QuaternionKeyframeTrack(name+'.quaternion',[0,duration*.24,duration*.55,duration],values));
     }
-    const name=['Jab','Hook','Uppercut','Roll'][i];
+    const name=['Jab','Hook','Uppercut','Roll','Crush','Dive','Tackle'][i];
     bank[name]=mixer.clipAction(new THREE.AnimationClip(name,duration,tracks));
   });
 }
@@ -322,13 +333,20 @@ function createBrawl(){
   const panel=document.getElementById('brawl');
   const dodge=document.getElementById('dodge');
   const fist=document.getElementById('punch');
-  const meter=document.getElementById('combo');
+  const meter=document.getElementById('combo'),caption=fist.querySelector('span');
   let roll=null,pending=null,queued=false,chain=0,recover=0,expires=0,ready=0,perfect=false;
+  let held=null,follow=0,blockEnd=0;
+  function release(){held=null;delete fist.dataset.charged;}
+  function block(now){
+    awakening.defend(now);blockEnd=now+1250;
+    if(!eclipse)toast('完美防御 · 接拳引爆岩甲！');
+  }
   function available(){
     return (stage===2?mirrorTemple.hall>1:stage===4?!guardOpen&&!eclipse?.locked:stage===7&&deepRoom.pass?!deepRoom.fall:stage===7||stage===8?deepRoom?.enemy.hp>0&&deepRoom.enemy.mode!=='loading':false)
       &&!finished&&!afterStory&&!levelMenu.open&&!deepRoom?.show?.finale;
   }
   function reset(){
+    release();follow=blockEnd=0;
     if(roll)finishRoll();
     pending=null;queued=false;chain=recover=expires=ready=0;
     perfect=false;panel.hidden=true;
@@ -346,6 +364,7 @@ function createBrawl(){
     if(!roll||now<roll.start||now-roll.start>275)return false;
     if(!perfect&&precise(now)){
       perfect=true;
+      awakening.defend(now,true);
       if(stage===7)deepRoom.counterUntil=now+1650;
       battleClock.slow(560,.35);
       cue('perfect');
@@ -362,13 +381,32 @@ function createBrawl(){
     const length=Math.hypot(x,z);
     const yaw=length>.1?orbitYaw+Math.atan2(-x,-z):hero.rotation.y;
     hero.rotation.y=yaw;
+    release();follow=0;
     roll={start:now,x:-Math.sin(yaw),z:-Math.cos(yaw),progress:0};
     pending=null;queued=false;perfect=false;chain=0;ready=now+1380;jumpBuffer=0;
     nightLight.dodge();playMotion('Roll',true);cue('dodge');
     slashArc(now,0,0x6bfaff);
   }
+  function special(kind,now){
+    const dive=kind==='dive';
+    release();follow=blockEnd=0;queued=false;chain=0;
+    if(dive)jumpSpeed=-13;
+    const stride=kind==='dash'?1.65:kind==='blink'?1.12:0;
+    pending={kind,step:3,at:now+(dive?0:kind==='blink'?90:185),stride,start:now,moved:0};
+    recover=now+720;expires=0;
+    playMotion(dive?'Dive':kind==='dash'?'Tackle':'Crush',true);
+    cue('swing3');
+  }
   function punch(now){
-    if(stage===2||!available()||!grounded||roll)return;
+    if(stage===2||!available())return;
+    if(roll){follow=roll.start+660;return;}
+    if(!grounded){
+      if(!pending&&now>=recover&&jumpSupport()!==null)special('dive',now);
+      return;
+    }
+    if(!pending&&now>=recover&&(now<blockEnd||now<follow)){
+      special(now<blockEnd?'armour':'blink',now);return;
+    }
     // Buffer one late tap during recovery so a quick child-sized double tap
     // can still chain a hook. Never queue across a dodge or an interrupted punch.
     if(pending||now<recover){
@@ -382,31 +420,49 @@ function createBrawl(){
     playMotion(['','Jab','Hook','Uppercut'][chain],true);
     cue('swing'+chain);
   }
-  function connect(step,now){
+  function press(id,now){
+    if(held||stage===2||!available())return;
+    punch(now);
+    if(!roll&&grounded&&pending&&!pending.kind)held={id,start:now};
+  }
+  function lift(id,now){
+    if(held?.id!==id)return;
+    const charged=now-held.start>=540;
+    release();
+    if(!charged||!available()||!grounded||roll||pending||now<recover)return;
+    const moving=Math.hypot(dx,dy)>.15||keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright;
+    special(moving?'dash':'crush',now);
+  }
+  function connect(step,now,kind){
     const p=hero.position,fx=-Math.sin(hero.rotation.y),fz=-Math.cos(hero.rotation.y);
-    const heavy=step===3;
+    const heavy=step===3,boosted=awakening.active(now);
+    const radial=boosted||kind==='dive'||kind==='armour';
+    if(kind||boosted)awakening.shock(now,boosted?0xae87ff:kind==='armour'?0x91fffa:0xffb444);
+    if(kind==='dive')slamEffect(now);
+    if(kind)toast(({dive:'俯冲重击',armour:'岩甲爆裂',blink:'瞬身反击',dash:'肩撞',crush:'蓄力破甲'})[kind]);
     const hunt=stage===7&&deepRoom.pass;
     const actors=hunt?[]:stage===4?guards:[deepRoom.enemy];
     slashArc(now,step,heavy?0xffc060:0x92faff);
-    let landed=hunt?deepRoom.strike('punch',now,step):eclipse?eclipse.strike(heavy,now):false;
+    let landed=hunt?deepRoom.strike(radial?'burst':'punch',now,step):eclipse?eclipse.strike(heavy,now):false;
     for(const actor of actors){
       if(!actor.hp||!actor.body.visible)continue;
       const x=actor.body.position.x,z=actor.body.position.z+(stage===4?0:deepRoom.z);
       const dist=Math.hypot(x-p.x,z-p.z);
-      if(dist>(heavy?3.15:2.66)||(x-p.x)*fx+(z-p.z)*fz<dist*.22)continue;
+      if(dist>(radial?3.85:heavy?3.15:2.66)||(!radial&&(x-p.x)*fx+(z-p.z)*fz<dist*.22))continue;
       if(stage===7&&actor.kind==='ram'){toast('岩甲免疫拳击 · 撞柱后用暗焰');continue;}
       if(stage===8&&actor.mode!=='weak'){toast('等待晶核暴露再近战');continue;}
-      if(stage===4&&guardParries(actor,now,'punch'))continue;
+      if(stage===4&&!kind&&!boosted&&guardParries(actor,now,'punch'))continue;
       landed=true;
-      if(heavy){
+      if(heavy||boosted&&stage===4){
         if(stage===4){
           const counter=now<actor.counterUntil;
-          hitGuard(actor,counter?2:1,now,700);
+          hitGuard(actor,counter||kind==='armour'||kind==='crush'?2:1,now,heavy?700:225);
           if(counter)toast('破势重拳 · 双倍伤害！');
-          knockGuardBack(actor,guards.indexOf(actor));
+          if(heavy)knockGuardBack(actor,guards.indexOf(actor));
         }else if(stage===7)hitNestEnemy(1,now,540,false,'flame');
         else strikeCrystalback(1,now,0,false,'flame');
       }
+      if(!heavy&&!boosted)awakening.hit(now,7);
       if(!heavy||stage===4)combatContact(heavy?'slam':'ward',x,z,now);
     }
     if(landed){
@@ -417,8 +473,17 @@ function createBrawl(){
   }
   function step(now){
     panel.hidden=!available();
-    if(pending&&now>=pending.at){
-      if(available())connect(pending.step,now);
+    if(held&&now-held.start>=540)fist.dataset.charged='';
+    if(pending?.stride&&available()&&grounded){
+      const amount=pending.stride*THREE.MathUtils.clamp((now-pending.start)/(pending.at-pending.start),0,1);
+      while(amount-pending.moved>.001){
+        const d=Math.min(.1,amount-pending.moved);
+        levels[stage].move(-Math.sin(hero.rotation.y)*d,-Math.cos(hero.rotation.y)*d);
+        pending.moved+=d;
+      }
+    }
+    if(pending&&now>=pending.at&&(pending.kind!=='dive'||grounded||!available())){
+      if(available())connect(pending.step,now,pending.kind);
       pending=null;
     }
     if(queued&&now>=recover){
@@ -426,8 +491,11 @@ function createBrawl(){
       if(now<=expires)punch(now);
     }
     showCountdown(dodge,ready-now);
-    fist.disabled=Boolean(roll)||!grounded||now<recover-145;
-    meter.textContent=now<expires&&chain?['','◆◇◇','◆◆◇','◆◆◆'][chain]:'';
+    fist.disabled=!held&&!roll&&now<recover-145;
+    const label=fist.hasAttribute('data-charged')?'松拳':!grounded?'俯冲':now<blockEnd?'爆裂':roll||now<follow?'反击':'连拳';
+    if(caption.textContent!==label)caption.textContent=label;
+    const combo=now<expires&&chain?['','◆◇◇','◆◆◇','◆◆◆'][chain]:'';
+    if(meter.textContent!==combo)meter.textContent=combo;
     if(!roll)return false;
     const t=THREE.MathUtils.clamp((now-roll.start)/360,0,1);
     const progress=1-(1-t)**2;
@@ -439,7 +507,12 @@ function createBrawl(){
       dist-=d;
     }
     roll.progress=progress;
-    if(t>=1||!available()){finishRoll();return false;}
+    if(t>=1||!available()){
+      finishRoll();
+      if(follow>now&&available())special('blink',now);
+      else follow=now+300;
+      return false;
+    }
     const model=mixer?.getRoot();
     if(model&&!reduceHeroEffects.matches){
       const a=-2*Math.PI*THREE.MathUtils.smoothstep(t,0,1);
@@ -452,17 +525,24 @@ function createBrawl(){
   for(const [button,action] of [[fist,punch],[dodge,startDodge]]){
     button.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;
-      e.preventDefault();action(battleClock.now());
+      e.preventDefault();
+      if(button===fist){
+        if(fist.isConnected&&e.isTrusted)fist.setPointerCapture(e.pointerId);
+        press(e.pointerId,battleClock.now());
+      }else action(battleClock.now());
     });
     button.addEventListener('click',e=>{if(!e.detail)action(battleClock.now());});
   }
+  fist.addEventListener('pointerup',e=>lift(e.pointerId,battleClock.now()));
+  for(const name of ['pointercancel','lostpointercapture'])fist.addEventListener(name,e=>{if(held?.id===e.pointerId)release();});
+  window.addEventListener('keyup',e=>{if(e.code==='KeyJ')lift('J',battleClock.now());});
   window.addEventListener('keydown',e=>{
     if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||!available()||e.target.closest?.('select,input,textarea'))return;
-    if(e.code==='KeyJ')punch(battleClock.now());
+    if(e.code==='KeyJ')press('J',battleClock.now());
     if(e.code==='KeyK')startDodge(battleClock.now());
   });
-  return {step,evade,precise,reset,punch,startDodge,get rolling(){return Boolean(roll);},
-    cancelStrike(){pending=null;queued=false;chain=0;},show(){panel.hidden=!available();}};
+  return {step,evade,precise,reset,punch,block,release,startDodge,get rolling(){return Boolean(roll);},
+    cancelStrike(){release();follow=blockEnd=0;pending=null;queued=false;chain=0;},show(){panel.hidden=!available();}};
 }
 
 // Four duelists and two specialists. All displacement goes through moveGuard.
@@ -480,6 +560,7 @@ function assignTactics(guard,kind){
 }
 function guardParries(guard,now,attack){
   const p=guard.body.position;
+  if(attack==='flame'&&awakening.active(now))return false;
   if(attack==='flame'&&now<guard.emberUntil){
     combatContact('ward',p.x,p.z,now);
     toast('橙环挡住暗焰 · 震地、第三拳或换目标');
@@ -795,7 +876,7 @@ function clearSight(eye){
   eye.y=Math.min(height,eye.y+length*.83);
 }
 
-</script><script src="stage-a/encounter.js?v=94-c5de9255"></script><script src="night-giant-depths.js?v=94-c5de9255"></script><script>
+</script><script src="stage-a/encounter.js?v=95-323e0ad2"></script><script src="night-giant-depths.js?v=95-323e0ad2"></script><script>
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1428);scene.fog=new THREE.Fog(0x0b1428,22,51);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,115);
 function makeRenderer() {
@@ -1154,7 +1235,7 @@ function loadHero() {
         Object.assign(shader.uniforms,nightInk);
         shader.uniforms.heroPulse=heroPulse;
         shader.uniforms.heroHurtTint=heroHurtTint;
-        shader.fragmentShader='uniform float heroPulse,heroHurtTint,nightTime,nightSurge,nightDanger;\nvarying vec3 restStone;\n'+shader.fragmentShader;
+        shader.fragmentShader='uniform float awaken,heroPulse,heroHurtTint,nightTime,nightSurge,nightDanger;\nvarying vec3 restStone;\n'+shader.fragmentShader;
         // Keep the reference-derived paint as the dominant color in every scene.
         const patch = `#include <opaque_fragment>`;
         shader.fragmentShader = shader.fragmentShader.replace(patch, `
@@ -1181,6 +1262,7 @@ function loadHero() {
           outgoingLight+=vec3(.065,.31,.85)*(blue*(arc*.49+nightSurge*1.3)+edge*(.26+nightSurge*.7));
           outgoingLight=mix(outgoingLight,vec3(1.+eye,.018+.07*eye,.009),red*.94);
           outgoingLight+=edge*nightDanger*vec3(.42,.032,.011)*eye;
+          outgoingLight+=awaken*(vec3(.38,.08,1.38)*(edge+.92*vein+.62*blue)+vec3(1.5,.09,.012)*red);
           outgoingLight = mix(outgoingLight, vec3(0.97, 0.045, 0.045) * (0.42 + 0.58 * dot(grade, vec3(0.2126, 0.7152, 0.0722))), heroHurtTint);
           ${patch}
         `);
@@ -2530,6 +2612,10 @@ function cue(name){
   if(at-(effectsLast.get(name)??-Infinity)<(cueIntervals[name]??.35)) return;
   effectsLast.set(name,at);
   if(telegraphNotes[name])for(const [hz,offset] of telegraphNotes[name])tone(fxGain,at+offset,hz,.19,.11,'triangle');
+  if(name==='awaken'){
+    grit(at,.62,.25,950);tone(fxGain,at,58,.88,.27,'triangle',315);
+    tone(fxGain,at+.24,275,.66,.13,'sine',880);
+  }
   if(name==='temple-awake'||name==='temple-phase'){
     const rising=name==='temple-phase';
     tone(fxGain,at,rising?65:135,.83,.21,'triangle',rising?260:48);
@@ -3122,7 +3208,7 @@ function flameEffect(now) {
 
 function wardEffect(now) {
   const group = new THREE.Group();
-  wardCharges=3;
+  wardCharges=awakening.active(now)?4:3;
   shieldUntil=now+5000;
   for(let i=0;i<9;i++){
     const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(.26+(i%3)*.04,0),
@@ -3150,7 +3236,8 @@ function wardEffect(now) {
 function slamEffect(now) {
   const group = new THREE.Group();
   group.position.copy(hero.position);
-  group.position.y = .11;
+  group.position.y += .11;
+  if(awakening.active(now))group.scale.setScalar(1.36);
   const waves = [];
   for (let i = 0; i < 3; i++) {
     const ring = visual(new THREE.TorusGeometry(1, .042, 8, 60), i === 0 ? 0xb5faff : 0x208dff);
@@ -3448,6 +3535,7 @@ function refreshHealth(){
 }
 function damageHero(now){
   expedition.hit();
+  awakening.hurt();
   brawl.cancelStrike();
   heroHp--;
   heroHurtAt=now;
@@ -3474,6 +3562,7 @@ function clearSentinelCast(delay){
 function sentinelStrike(now){
   if(brawl.evade(now))return;
   if(now<shieldUntil&&wardCharges>0){
+    if(shieldUntil-now>=4640)brawl.block(now);
     if(--wardCharges===0)shieldUntil=0;
     combatContact('ward',hero.position.x,hero.position.z,now);cue('impact');
   }else if(now>=hitGrace){
@@ -3690,6 +3779,7 @@ function updateGuardKnockback(guard,dt){
 function hitGuard(guard,damage,now,stun){
   if(!guard.hp) return;
   if(sentinelCast?.caster===guard)clearSentinelCast(2.8);
+  if(damage)awakening.hit(now);
   guard.hp=Math.max(0,guard.hp-damage);
   guard.blessing=guard.rushes=guard.emberUntil=guard.counterUntil=0;
   guard.aegis.visible=false;guard.orb.scale.setScalar(1);
@@ -3706,6 +3796,7 @@ function hitGuard(guard,damage,now,stun){
   showGuardStatus();
   if(guards.every(g=>!g.hp)){
     if(eclipseDelay||eclipse)return;
+    battleClock.slow(400,.38);
     eclipseDelay=1.35;
     clearSentinelCast(0);
     tip.textContent='守卫已退。天上的眼睛睁开了。';
@@ -3742,14 +3833,14 @@ function useGuardSkill(type,now){
   if(type==='shield'){
     
     wardEffect(now);
-    toast('岩甲环绕 · 五秒内可格挡三次');
+    toast('岩甲环绕 · 五秒内可格挡'+wardCharges+'次');
     return;
   }
   if(type==='slam'){
     slamEffect(now);
     let hit=0;
     for(const [index,guard] of guards.entries()){
-      if(guard.hp&&Math.hypot(hero.position.x-guard.body.position.x,hero.position.z-guard.body.position.z)<3.75){
+      if(guard.hp&&Math.hypot(hero.position.x-guard.body.position.x,hero.position.z-guard.body.position.z)<awakening.range(now)){
         hitGuard(guard,0,now,1800);
         combatContact('slam',guard.body.position.x,guard.body.position.z,now);
         knockGuardBack(guard,index);
@@ -3762,7 +3853,7 @@ function useGuardSkill(type,now){
   flameEffect(now);
   const forwardX=-Math.sin(hero.rotation.y);
   const forwardZ=-Math.cos(hero.rotation.y);
-  let target=null,closest=7.15;
+  let target=null,closest=awakening.active(now)?9.3:7.15;
   for(const guard of guards){
     if(!guard.hp) continue;
     const x=guard.body.position.x-hero.position.x;
@@ -3776,8 +3867,8 @@ function useGuardSkill(type,now){
   if(target){
     if(guardParries(target,now,'flame'))return;
     const counter=now<target.counterUntil;
-    hitGuard(target,counter?2:1,now,530);
-    if(target.hp)target.emberUntil=now+3200;
+    hitGuard(target,counter||awakening.active(now)?2:1,now,530);
+    if(target.hp&&!awakening.active(now))target.emberUntil=now+3200;
     combatContact('flame',target.body.position.x,target.body.position.z,now);
     if(counter){toast('破势反击 · 双倍暗焰！');return;}
   }
@@ -3839,6 +3930,7 @@ function updateGuardRoom(dt,now){
         }
         if(now<shieldUntil && wardCharges>0){
           const parry=shieldUntil-now>=4640;
+          if(parry)brawl.block(now);
           if(--wardCharges===0) shieldUntil=0;
           haptic([20,30,35]);
           hitGuard(guard,parry?2:1,now,1450);
@@ -4031,6 +4123,7 @@ const levelMenu=document.getElementById('level-menu');
 const levelOptions=document.getElementById('level-options');
 const levelNames=['熔炉遗迹','失落的镜之神殿','星海回声','日蚀双卫','天空机械王国','幻晶潮汐','深渊狩猎','深渊神殿','星钟回廊','归途圣殿'];
 const journey=createJourney();
+const awakening=createAwakening();
 const brawl=createBrawl();
 for(const value of Object.keys(levels)){
   const button=document.createElement('button');
@@ -4131,6 +4224,7 @@ function syncLevelUrl(level,classic,practice){
 }
 
 function resetInput(){
+  brawl.release();
   forgePrototype?.clearForgeInput();
   activeGameTap=lastGameTap=null;
   jumpBuffer=0;
@@ -4165,6 +4259,7 @@ function exitLevel(level){
 function clearLevelActions(){
   expedition.cancel();
   nightLight.reset();
+  awakening.restore();
   updateEffects(Infinity);
   for(const animation of shakeAnimations) animation.cancel();
   shakeAnimations.clear();
@@ -4184,6 +4279,7 @@ function enterLevel(level,classic=false,practice=false,moon=false){
   const restarting=stage===level;
   exitLevel(stage);
   stage=level;
+  awakening.reset();
   document.body.dataset.level=level;
   jumpSpeed=coyoteTime=0;
   grounded=true;
@@ -4224,7 +4320,7 @@ function restartCurrentLevel(){
 function completeLevel(level){
   if(level!==stage||finished) return;
   if(!practicing())journey.complete(level);
-  const rating=expedition.finish();
+  const rating=expedition.finish()+awakening.result();
   const {chapter,next,chapterNote,victory}=levels[level];
   finished=true;
   if(victory){
@@ -4345,6 +4441,7 @@ status.textContent=now<shieldUntil?'石甲 · 剩余 '+wardCharges+' 次 · '+Ma
 for(const [type,button] of skillButtons)showCountdown(button,cd[type]-now);
 let dt=Math.min(frameSeconds,.05)*battleClock.scale();
 const playing=!finished&&!afterStory&&!deepRoom?.fall;
+awakening.render(dt,now);
 const rolling=brawl.step(now);
 if(playing&&!rolling)prepareJump(dt);
 let movement=0;

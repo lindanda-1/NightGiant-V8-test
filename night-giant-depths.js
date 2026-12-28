@@ -3829,9 +3829,11 @@ function buildHuntPass(room,mine){
       if(!m.hp)continue;
       const v=m.body.position,x=v.x-p.x,z=v.z+room.z-p.z;
       const len=Math.hypot(x,z),dot=x*fx+z*fz;
-      if(impact?len>3.75:kind==='flame'?len>7.15||dot<0||Math.abs(x*fz-z*fx)>1.44:len>3.12||dot<len*.04)continue;
+      const boosted=awakening.active(now);
+      if(impact?len>awakening.range(now):kind==='flame'?len>(boosted?9.3:7.15)||dot<0||Math.abs(x*fz-z*fx)>(boosted?2.25:1.44):
+        boosted||kind==='burst'?len>3.85:len>3.12||dot<len*.04)continue;
       if(m.buried&&!impact){toast('地底有动静 · 用震地逼它现身');continue;}
-      m.hit(impact?0:step===3?2:1,now);hit=true;
+      m.hit(impact?0:step===3||kind==='flame'&&boosted?2:1,now);hit=true;
     }
     return hit;
   };
@@ -3974,6 +3976,7 @@ function huntCreature(room,art,kind,pack,n){
     position.y=base;skin.rotation.x=0;
   }
   m.hit=(damage,now)=>{
+    if(damage)awakening.hit(now);
     m.hp=Math.max(0,m.hp-damage);
     hp.children.forEach((pip,i)=>pip.visible=i<m.hp);
     combatContact(damage?'flame':'slam',position.x,position.z+room.z,now);
@@ -4690,8 +4693,116 @@ function buildHomeward(r){
 }
 
 ;
+// V9.5. Power follows the combat clock. Closing a room always restores the rig.
+function createAwakening(){
+  const button=document.getElementById('awaken');
+  const title=button.querySelector('span'),color=nightInk.awaken;
+  let fury=0,until=0,focus=0,stats,lastHit=0,streak=0,display='';
+  const active=now=>until>now;
+  function fighting(){
+    if(finished||afterStory||levelMenu.open||deepRoom?.fall)return false;
+    if(stage===4)return !eclipse&&!eclipseDelay&&guards.some(g=>g.hp);
+    if(stage===7)return deepRoom.pass?deepRoom.run.section===0:deepRoom.enemy.hp>0;
+    return stage===8&&deepRoom.enemy.hp>0&&!deepRoom.show?.intro&&!deepRoom.show?.finale&&
+      !deepRoom.mirrors?.active&&deepRoom.enemy.mode!=='loading';
+  }
+  function restore(){
+    color.value=0;
+    if(mixer)mixer.getRoot().scale.setScalar(1.13);
+    camera.zoom=1;camera.updateProjectionMatrix();
+    focus=until=0;button.hidden=true;
+  }
+  function reset(){
+    restore();
+    stats={seconds:0,hurt:0,hits:0,combo:0,dodges:0,blocks:0};
+    fury=streak=lastHit=0;display='';
+  }
+  function earn(points,now){
+    if(active(now)||fury===100)return;
+    fury=Math.min(100,fury+points);
+    if(fury===100){cue('crystal');toast('怒气已满 · 点觉醒，或按 L');}
+  }
+  function hit(now,points=14){
+    stats.hits++;
+    streak=lastHit&&now-lastHit<2300?streak+1:1;
+    stats.combo=Math.max(stats.combo,streak);
+    lastHit=now;
+    earn(points,now);
+  }
+  function defend(now,roll=false){
+    if(![4,7,8].includes(stage))return;
+    if(roll)stats.dodges++;
+    else stats.blocks++;
+    earn(30,now);
+  }
+  function activate(){
+    const now=battleClock.now();
+    if(!fighting()||active(now))return;
+    if(fury<100){toast('命中、精准闪避和完美防御可积攒怒气');return;}
+    fury=0;until=now+12000;focus=now+640;
+    cue('awaken');nightLight.cast();haptic([35,48,95]);
+    shock(now,0xa871ff);
+    toast('暗夜巨神 · 范围拳、穿甲焰、四重盾、广域震地');
+    render(0,now);
+  }
+  function shock(now,tint=0xffba61){
+    const ring=visual(new THREE.RingGeometry(.92,1,48),tint);
+    ring.rotation.x=-Math.PI/2;
+    ring.position.copy(hero.position);ring.position.y+=.12;
+    animateEffect(ring,now,390,t=>{
+      ring.scale.setScalar(.5+3.45*Math.sqrt(t));ring.material.opacity=.94*(1-t);
+    });
+    nightLight.burst(hero.position.x,hero.position.y+.1,hero.position.z,tint);
+  }
+  function render(dt,now){
+    const live=fighting();
+    if(live||stage===4&&eclipse&&!finished&&!levelMenu.open)stats.seconds+=dt;
+    if(until&&(!active(now)||finished||deepRoom?.show?.finale))restore();
+    if(focus){
+      const zoom=now<focus&&!reduceHeroEffects.matches?.092*Math.sin((focus-now)*Math.PI/640):0;
+      camera.zoom=1+zoom;camera.updateProjectionMatrix();
+      if(now>=focus)focus=0;
+    }
+    if(active(now)){
+      color.value=reduceHeroEffects.matches?1:Math.min(1,(until-now)/400,(now+12000-until)/250);
+      if(mixer)mixer.getRoot().scale.setScalar(1.13*(1+.17*color.value));
+      if(!reduceHeroEffects.matches&&Math.floor(now/135)!==Math.floor((now-dt*1000)/135)){
+        const p=hero.position,d=Math.sin(hero.rotation.y),c=Math.cos(hero.rotation.y);
+        for(const sign of [-1,1])nightLight.burst(p.x+sign*c,2.13+p.y,p.z-sign*d,sign>0?0x995fff:0x468aff);
+      }
+    }
+    button.hidden=!live;
+    if(!live)return;
+    const left=Math.ceil((until-now)/1000);
+    const next=left>0?'巨神 '+left+'s':fury===100?'觉 醒':'怒气 '+fury;
+    if(next!==display){
+      title.textContent=display=next;
+      button.dataset.lit=String(left>0||fury===100);
+      button.style.setProperty('--power',(left>0?left/12*100:fury)+'%');
+    }
+  }
+  function result(){
+    if(![4,7,8].includes(stage))return '';
+    restore();
+    const {seconds,hurt,combo,dodges,blocks}=stats;
+    const limit=stage===7?215:stage===4?110:130;
+    const points=55+Math.min(18,combo*3)+Math.min(22,(dodges+blocks)*6)+
+      (seconds<=limit?12:seconds<=limit*1.5?6:0)-Math.min(40,hurt*8);
+    const grade=points>=96&&!hurt?'S+':points>=84?'S':points>=70?'A':points>=52?'B':'C';
+    return '\n战评 '+grade+' · '+Math.ceil(seconds)+' 秒 · 受伤 '+hurt+' · 连击 '+combo+' · 闪避 '+dodges+' · 格挡 '+blocks;
+  }
+  button.addEventListener('click',activate);
+  window.addEventListener('keydown',e=>{
+    if(e.code==='KeyL'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)activate();
+  });
+  return {reset,hit,defend,activate,render,active,shock,result,restore,
+    hurt(){stats.hurt++;streak=0;},get fury(){return fury;},
+    range(now){return active(now)?5.1:3.75;}};
+}
+
+;
 // Shared across rooms. Particle storage is bounded even when many targets are hit together.
-const nightInk={nightTime:{value:0},nightSurge:{value:0},nightDanger:{value:0}};
+const nightInk={awaken:{value:0},nightTime:{value:0},nightSurge:{value:0},nightDanger:{value:0}};
 
 function patina(shader){
   shader.vertexShader='varying vec3 ruin;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`
@@ -6569,6 +6680,7 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
     if(damage){room.counterUntil=0;battleClock.slow(105,.24);}
   }
   if(feedback)combatContact(feedback,enemy.body.position.x,room.z+enemy.body.position.z,now);
+  if(damage)awakening.hit(now,26);
   enemy.hp=Math.max(0,enemy.hp-damage);
   const reply=room.reprisal;
   if(!enemy.hp||(!ram&&enemy.hp%2===0))reply.echo.visible=false;
@@ -6594,6 +6706,7 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
     showCounterWindow(room,false);
   }
   if(!enemy.hp){
+    battleClock.slow(370,.38);
     room.hunt.reset();
     room.dizzy.visible=room.lava.visible=false;room.lavaTick=0;
     shatter(enemy.body.position.x,room.z+enemy.body.position.z,now,0xa0edff);
@@ -6635,14 +6748,14 @@ function useNestSkill(type,now){
   if(type==='slam'){
     slamEffect(now);
     if(room.special?.core){room.special.breakCore(now);return;}
-    if(room.special?.mode==='cage'&&Math.hypot(x,z)>=nestCombat.slamRange){
+    if(room.special?.mode==='cage'&&Math.hypot(x,z)>=awakening.range(now)){
       room.special.cancel();enemy.mode='recover';enemy.until=now+1550;cue('shatter');
-    }else if(Math.hypot(x,z)<nestCombat.slamRange)hitNestEnemy(0,now,nestCombat.slamStun,true);
+    }else if(Math.hypot(x,z)<awakening.range(now))hitNestEnemy(0,now,nestCombat.slamStun,true);
     return;
   }
   flameEffect(now);
   const fx=-Math.sin(hero.rotation.y),fz=-Math.cos(hero.rotation.y),ahead=x*fx+z*fz;
-  if(ahead>.23&&ahead<nestCombat.flameRange&&Math.abs(x*fz-z*fx)<1.1){
+  if(ahead>.23&&ahead<(awakening.active(now)?9.3:nestCombat.flameRange)&&Math.abs(x*fz-z*fx)<(awakening.active(now)?1.9:1.1)){
     hitNestEnemy(nestCombat.damage,now,nestCombat.flameStun);
   }
 }
@@ -6650,8 +6763,10 @@ function nestAttack(now,contact,lava=false){
   if(finished||brawl.evade(now))return;
   const room=deepRoom;
   if(now<shieldUntil&&wardCharges>0){
+    const timely=shieldUntil-now>=4640;
     if(--wardCharges===0)shieldUntil=0;
-    if(stage===7&&shieldUntil-now>=4640){
+    if(timely)brawl.block(now);
+    if(stage===7&&timely){
       room.counterUntil=now+1800;
       battleClock.slow(510,.4);cue('perfect');toast('完美防御 · 立即反击！');
     }
@@ -7576,6 +7691,8 @@ function runForgePrototype(practice=false){
         result.querySelector('strong').textContent='蒸汽暴君 · 练习获胜';
         score.textContent=Math.floor(state.elapsed)+' 秒 · 重试 '+state.falls+' 次\n练习不计入主线进度';
       }
+      const quality=(practice?53:240)-state.elapsed-12*state.falls-8*(3-kingdom.boss.hp);
+      score.textContent+='\n战评 '+(quality>=8?'S+':quality>=0?'S':quality>=-25?'A':quality>=-65?'B':'C');
       result.hidden=false;
       cue('door');
     }
