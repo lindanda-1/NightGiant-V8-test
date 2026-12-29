@@ -441,6 +441,8 @@ function updateTempleSpell(room,now){
     const d=Math.hypot(dx,dz);
     const hit=cross?Math.min(x,z)<=w&&Math.max(x,z)<=r:d>=inner&&d<=outer;
     if(hit)nestAttack(now,false);
+    impact?.emit('storm',s.group.position.x,room.z+s.group.position.z,now,780,0xb694ff,4);
+    impact?.crash(s.group.position.x,room.z+s.group.position.z,now,0x57eaff);
     cue(cross?'crystal':'impact');
   }
   const u=THREE.MathUtils.clamp(1-(e.until-now)/540,0,1);
@@ -470,6 +472,8 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
   if(damage)awakening.hit(now,exposed?28:16);
   e.hp=Math.max(0,e.hp-damage*(exposed?3:1));
   if(!e.hp){
+    room.seal=null;
+    impact?.down(e,now);
     room.hunt.reset();
     battleClock.slow(920,.42);
     templeCue(room,'death',now);
@@ -516,7 +520,9 @@ function updateCrystalback(dt,now){
     fx.lastFrame=now;
     now=fx.start+fx.elapsed;
   }
-  if(!room.mirrors.active)room.hunt.update(dt,now);
+  if(edition>=99)impact.lordTick(room,now);
+  impact?.tick(now);
+  if(!room.mirrors.active&&!finished)room.hunt.update(dt,now);
   if(finished)return;
   advanceCrystalback(dt,now);
   if(deepRoom===room)updateTempleShow(room,now);
@@ -577,7 +583,7 @@ function advanceCrystalback(dt,now){
       setBeastState(room,'attack',now+(room.pulse?450:650),'Attack');
       crystalAttackEffect(room,now);
       if(room.pulse){
-        if(d<4.05&&hero.position.y<shockwaveHeight)nestAttack(now,false);
+        if(!impact&&d<4.05&&hero.position.y<shockwaveHeight)nestAttack(now,false);
         room.pendingEcho=!finished&&room.phase===2;
       }
       return;
@@ -586,7 +592,7 @@ function advanceCrystalback(dt,now){
       if(now<e.until)return;
       setBeastState(room,'attack',now+430,'Attack');
       crystalAttackEffect(room,now,5.15);
-      if(d<5.15&&hero.position.y<shockwaveHeight)nestAttack(now,false);
+      if(!impact&&d<5.15&&hero.position.y<shockwaveHeight)nestAttack(now,false);
       return;
     case 'attack':
       if(!room.pulse){
