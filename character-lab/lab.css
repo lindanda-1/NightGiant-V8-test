@@ -68,3 +68,54 @@ footer{bottom:6px;display:flex;gap:6px}.context{margin:0}.transport{flex:1;paddi
 #stick,#jump{bottom:60px}
 }
 @media(max-width:620px) and (max-height:590px){.brand,.tools select,#time{display:none}#monitor{margin-left:auto}nav{left:0;transform:none}nav button{min-width:56px}#views{top:49%}}
+#fight,#wake{background:linear-gradient(135deg,#ffedb7,#cea059);color:#1b1424;font-weight:650}
+#battle{position:fixed;inset:0;pointer-events:none;z-index:1}
+#readout,#commands,#message{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#readout{top:calc(env(safe-area-inset-top) + 94px);display:flex;gap:20px;padding:9px 16px;white-space:nowrap;font-size:13px}
+#readout b{color:#ff9373;letter-spacing:3px}#guard{color:#8de3ff}#target{color:#f1cb88}
+#message{top:calc(env(safe-area-inset-top) + 142px);color:#ffe5a2;white-space:nowrap;text-shadow:0 1px 4px black,0 2px 8px #02020c}
+#commands{bottom:calc(113px + env(safe-area-inset-bottom));width:min(540px,95vw);padding:6px;pointer-events:auto}
+#commands div{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#commands button,#commands select{padding:0;min-width:0;font-size:13px;text-align:center}
+#commands .actionbar button{font-weight:650;background-color:#242e47}
+#commands .setup{margin-top:5px;color:#d5cfbf}
+#commands .setup>*{font-size:12px}
+#commands button:disabled{opacity:.64;font-variant-numeric:tabular-nums}
+#commands #flame{color:#e8afff}#commands #slam{color:#ffba75}#commands #shield{color:#8aefed}
+body.battle .transport,body.battle .names,body.battle #train,body.battle #views,body.battle #mode,body.training #fight{display:none}
+body.battle .context{justify-content:center}
+body.battle #perf{z-index:2}
+@media(max-width:780px){
+  nav button{min-width:0}
+  #variant{max-width:85px}
+  .tools button{padding:0 6px}
+  #readout{top:calc(72px + env(safe-area-inset-top));font-size:12px;gap:12px}
+  #message{top:calc(121px + env(safe-area-inset-top));font-size:13px}
+  #commands{bottom:calc(99px + env(safe-area-inset-bottom))}
+}
+@media(max-height:590px){
+  body.battle footer{width:auto;left:9px;transform:none}
+  body.battle .tools select{display:none}
+  #commands{bottom:5px;width:min(560px,76vw);padding:3px}
+  #commands button,#commands select{min-height:32px}
+  #readout{top:8px;padding:5px 9px;gap:10px}
+  #message{top:43px;font-size:12px}
+  body.battle #monitor{margin-left:auto}
+}
+@media(max-width:375px){.tools select{font-size:11px;padding:0}.tools button{padding:0 5px}#variant{font-size:11px;max-width:69px}}
+
+@media(max-width:780px){
+  #variant{max-width:100px;font-size:11px;white-space:nowrap}
+  #clip{width:76px}
+  #commands .setup select{font-size:11px}
+}
+@media(max-width:375px){.names{display:none}.context{justify-content:center}}
+@media(max-height:590px) and (max-width:720px){body.battle #monitor{font-size:10px;padding:0 4px}body.battle .brand{display:none}}
+
+#duo{border:1px solid #ebcd8659;background:#101826d9;color:var(--metal);padding:0 10px;min-height:38px}
+@media(max-width:780px){#duo{font-size:11px;padding:0 5px}}
+@media(max-width:375px),(max-height:590px){
+  .names:has(#duo:not([hidden])){display:block}
+  #duo{font-size:10px;padding:0 3px}
+  .names:has(#duo:not([hidden]))+.tools #train{display:none}
+}

@@ -85,6 +85,17 @@ function buildTemple(scene){
   for(const [g,y,w,h,c] of [[faceted,.82,.42,2,0x89593a],[cube,1.4,1.68,.3,0xaa784a],[crystal,2.03,.63,.67,0xdda45a]]){
     const o=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c}));o.position.y=y;o.scale.set(w,h,.44);dummy.add(o);
   }
+  // A gilded training construct. Its mask carries the attack telegraph.
+  const obsidian=new THREE.MeshStandardMaterial({color:0x28314a,metalness:.46,roughness:.42});
+  const gilding=new THREE.MeshStandardMaterial({color:0xe99d55,metalness:.58,roughness:.41});
+  for(const [g,m,x,y,z,w,h,d] of [
+    [faceted,obsidian,0,.13,0,1.25,.28,1.25],[faceted,gilding,0,.26,0,1.06,.08,1.06],
+    [faceted,obsidian,0,1.15,0,.82,.88,.76],[faceted,gilding,0,1.53,0,1,.12,.88],
+    [faceted,gilding,0,1,0,.86,.09,.8],[crystal,gilding,0,1.25,.41,.31,.46,.18],
+    ...[-1,1].flatMap(s=>[[faceted,obsidian,s*.69,1.45,0,.54,.48,.54],[faceted,gilding,s*.69,1.33,0,.59,.1,.59]])
+  ]){
+    const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(w,h,d);dummy.add(o);
+  }
   training.visible=false;
   for(const {geo,m,items} of blocks.values()){
     const mesh=new THREE.InstancedMesh(geo,m,items.length);
