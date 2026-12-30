@@ -25,6 +25,7 @@ async function createCampaignGiant(loader,legacy){
   group.name='RebirthEffects';
   root.name='RebirthHero';
   scene.add(group);hero.add(root);
+  const force=edition>=101?createGiantForce(root,group,enabled):null;
   const motionMap={
     JumpRise:'JumpStart',JumpFall:'JumpLoop',JumpLand:'Land',
     Jab:'LightAttack1',Hook:'LightAttack2',Uppercut:'HeavyAttack',
@@ -49,13 +50,13 @@ async function createCampaignGiant(loader,legacy){
     button.disabled=stage===5;
     button.textContent=stage===5?'第五关 · 像素角色':selected?'当前 · 重生巨人　切换为原版':'当前 · 原版巨人　切换为重生';
     button.setAttribute('aria-pressed',String(enabled()));
-    if(!enabled()){fx.clear();plate=bolt=null;return;}
+    if(!enabled()){force?.resetMotion();fx.clear();plate=bolt=null;return;}
     const now=battleClock.now();
     if(now<shieldUntil&&wardCharges)ward(shieldUntil-5000);
     update(0,now);
   }
   function clear(){
-    fx.clear();anim.stopAllAction();transform(0);
+    force?.clear();fx.clear();anim.stopAllAction();transform(0);
     base='Idle';previousHp=hpMax;
     action=pose=started=previousYaw=plate=bolt=null;
     lastTrail=0;
@@ -89,6 +90,7 @@ async function createCampaignGiant(loader,legacy){
     const power=awakening.active(now);
     if(kind==='slam'){
       const r=stage===1?4.5:stage===2?3.85:stage===10?nestCombat.slamRange:awakening.range(now);
+      force?.rupture(r);
       emit(kind,now,1.04,power?0xffcc65:0xff682c,{r});
     }else{
       const dx=-Math.sin(hero.rotation.y),dz=-Math.cos(hero.rotation.y),p=hero.position;
@@ -115,7 +117,7 @@ async function createCampaignGiant(loader,legacy){
     const c=kind==='flame'?0xc56aff:awakening.active(now)?0xffcb46:0x8beaff;
     emit('burst',now,.36,c,{x,y:kind==='slam'?.14:1.28,z,r:1.13});
   }
-  function update(dt,now){
+  function update(dt,now,movement=0){
     if(stage===5)return;
     if(!action)play(base);
     const awake=awakening.active(now),quiet=reduceHeroEffects.matches;
@@ -133,11 +135,12 @@ async function createCampaignGiant(loader,legacy){
       else if(grounded&&base==='Walk'&&loop.has(pose)){
         const fast=Math.hypot(dx,dy)>.84||keys.a||keys.d||keys.s||keys.w||
           keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright;
-        if(previousYaw!=null&&Math.cos(yaw-previousYaw)<-.2)play('Turn');
+        if(!force&&previousYaw!=null&&Math.cos(yaw-previousYaw)<-.2)play('Turn');
         else play(fast?'Run':'Walk');
       }
     }
     previousHp=heroHp;previousYaw=yaw;
+    force?.restorePose();
     anim.update(dt);
     if(!enabled())return;
     const phase=action.time/action.getClip().duration;
@@ -146,13 +149,16 @@ async function createCampaignGiant(loader,legacy){
     transform(amount*fold);
     root.scale.copy(legacy.scale);
     root.position.y=.015;
+    force?.applyPose(dt,pose,phase,movement,awake,quiet);
     if(pose==='Walk'||pose==='Run')plant(hero.position.y);
+    force?.render(dt,pose,phase,awake,quiet);
     const u=skin.uniforms;
     skin.inkClock.value=quiet?0:now/1000;
     u.hurt.value=heroHurtTint.value;
     u.wounds.value=(hpMax-heroHp)*.5;
     u.extinct.value=pose==='Death'?phase:0;
     u.surge.value=['DarkFlame','ChargedAttack','GroundSlam','StoneArmor'].includes(pose)?Math.max(0,1-phase*1.6):0;
+    if(force)u.surge.value=Math.max(u.surge.value,force.glow);
     if(awake&&!quiet&&base==='Walk'&&now-lastTrail>110){
       emit('trail',now,.29,0xaa6bff,{angle:yaw});lastTrail=now;
     }
@@ -167,6 +173,6 @@ async function createCampaignGiant(loader,legacy){
     }
     fx.render(now/1000,graphics.tier,quiet);
   }
-  return {motion,enter,clear,update,cast,ward,parry,contact,root,fx,
+  return {motion,enter,clear,update,cast,ward,parry,contact,root,fx,force,
     get enabled(){return enabled();},get pose(){return pose;},get form(){return skin.uniforms.form.value;}};
 }

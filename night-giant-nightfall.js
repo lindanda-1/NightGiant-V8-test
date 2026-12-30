@@ -291,6 +291,7 @@ function createBrawl(){
       if(!heavy&&!boosted)awakening.hit(now,7);
       if(!heavy||stage===4)combatContact(heavy?'slam':'ward',x,z,now,true);
     }
+    rebirth?.force?.strike(step,kind,landed);
     if(landed){
       cue(heavy?'finisher':'punch'+step);
       haptic(heavy?[20,25,32]:10);
