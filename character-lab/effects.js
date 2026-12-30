@@ -152,20 +152,20 @@ function createLabEffects(scene,camera){
     }
   }
   function ward(e,t){
-    const {x,z,power,charges,max}=e;
+    const {x,y=0,z,power,charges,max}=e;
     const k=Math.min(1,t/.38),fade=Math.min(1,(e.life-t)/.38);
     const radius=1.56+.44*(1-k);
     for(let j=0;j<max*3;j++){
       if(j%max>=charges)continue;
       const a=j*tau/(max*3)+k*3.2+t*.82;
-      const h=k*(.71+.57*(j%3)+.1*sin(t*4+j))*fade;
+      const h=y+k*(.71+.57*(j%3)+.1*sin(t*4+j))*fade;
       const w=fade*(power ? .215 : .168);
       const px=x+sin(a)*radius,pz=z+cos(a)*radius;
       put(rock,power?0x96652c:0x50798f,px,h,pz,w,w*1.88,w*.64,.28,a,.29);
       put(spark,power?0xffcc65:0x52f5ff,px,h+w*1.87,pz,.06*fade,.125*fade,.056,0,a);
       halo(e.c,px,h,pz,.79,fade*.36);
     }
-    circle(e.c,x,.15,z,radius,.6*fade);
+    circle(e.c,x,y+.15,z,radius,.6*fade);
   }
   function render(clock,quality,quiet){
     reduced=quiet;q=quiet?0:quality;

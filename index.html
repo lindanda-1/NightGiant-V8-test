@@ -346,6 +346,7 @@ function createBrawl(){
   function release(){held=null;delete fist.dataset.charged;}
   function block(now){
     impact?.deflect(now);awakening.defend(now);blockEnd=now+1250;
+    rebirth?.parry(now);
     if(!eclipse)toast('完美防御 · 接拳引爆岩甲！');
   }
   function available(){
@@ -401,7 +402,7 @@ function createBrawl(){
     const stride=kind==='dash'?1.65:kind==='blink'?1.12:0;
     pending={kind,step:3,at:now+(dive?0:kind==='blink'?90:185),stride,start:now,moved:0};
     recover=now+720;expires=0;
-    playMotion(dive?'Dive':kind==='dash'?'Tackle':'Crush',true);
+    playMotion(dive?'Dive':kind==='dash'?'Tackle':'Crush',true,kind);
     cue('swing3');
   }
   function punch(now){
@@ -1253,7 +1254,8 @@ Object.assign(loading.style, {
 });
 document.body.append(loading);
 
-function playMotion(name, once = false) {
+let rebirth=null;
+function playMotion(name, once = false, variant) {
   const next = actions[name]??jumpActions[name]??meleeActions[name];
   const stopAtEnd=once||Boolean(jumpActions[name]);
   if (!next || (!once && (oneShot || activeAction === next))) return;
@@ -1266,6 +1268,7 @@ function playMotion(name, once = false) {
   next.fadeIn(0.13).play();
   activeAction = next;
   oneShot = once ? next : null;
+  rebirth?.motion(name,variant);
 }
 
 function loadHero() {
@@ -1342,6 +1345,23 @@ function loadHero() {
     });
     playMotion('Idle');
     loading.remove();
+    if(new URL(location.href).searchParams.get('rebirth')==='1'){
+      // Keep the original playable while the optional rig streams in.
+      Promise.all(['skin','motion','effects','campaign'].map(name=>new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='character-lab/'+name+'.js?v=6';
+        script.onload=resolve;
+        script.onerror=()=>reject(Error(script.src));
+        document.head.append(script);
+      }))).then(()=>createCampaignGiant(loader,model)).then(adapter=>{
+        rebirth=adapter;
+        rebirth.enter();
+      }).catch(error=>{
+        console.warn('Rebirth unavailable',error);
+        model.visible=true;
+        toast('重生角色未能加载，继续使用原版');
+      });
+    }
   }, error => {
     console.error(error);
     loading.textContent = '夜巨人模型载入失败。请完整解压游戏包，再打开 index.html。';
@@ -1499,7 +1519,8 @@ function resetOrbit(){
   const view=currentView();
   orbitYaw=inspectSide?hero.rotation.y+Math.PI-.31:0;
   orbitPitch=inspectSide?.22:view.pitch;
-  orbitDistance=inspectSide?5.3:Math.max(view.distance,view.portraitFit/camera.aspect);
+  const closeUp=rebirth?Math.max(5.3,3.28/camera.aspect):5.3;
+  orbitDistance=inspectSide?closeUp:Math.max(view.distance,view.portraitFit/camera.aspect);
 }
 function zoomOrbit(factor){
   const view=currentView();
@@ -3167,6 +3188,7 @@ function updateEffects(now) {
 }
 
 function combatContact(kind,x,z,now){
+  rebirth?.contact(kind,x,z,now);
   impact?.contact(kind,x,z,now);
   const color={flame:0x70caff,slam:0xffad60,ward:0x8dffe3}[kind];
   nightLight.burst(x,kind==='slam'?.12:1.1,z,color);
@@ -3240,6 +3262,7 @@ function monsterRelease(pulse,x,z,yaw,now,radius=4.05){
 }
 
 function flameEffect(now) {
+  if(rebirth?.enabled)return rebirth.cast('flame',now);
   const group = new THREE.Group();
   group.position.copy(hero.position);
   group.position.y += 1.5;
@@ -3288,6 +3311,8 @@ function wardEffect(now) {
   const group = new THREE.Group();
   wardCharges=awakening.active(now)?4:3;
   shieldUntil=now+5000;
+  // Preserve the legacy shell for mid-block skin changes. Both follow the same clock.
+  rebirth?.ward(now);
   for(let i=0;i<9;i++){
     const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(.26+(i%3)*.04,0),
       new THREE.MeshStandardMaterial({color:0x506071,emissive:0x16304a,roughness:.84,metalness:.19,flatShading:true}));
@@ -3299,6 +3324,7 @@ function wardEffect(now) {
   const rocks=group.children.slice();
   const shell=wardShell(group,now);
   animateEffect(group,now,5000,age=>{
+    group.visible=!rebirth?.enabled;
     shell(age);
     group.position.copy(hero.position);
     rocks.forEach((rock,i)=>{
@@ -3312,6 +3338,7 @@ function wardEffect(now) {
 }
 
 function slamEffect(now) {
+  if(rebirth?.enabled)return rebirth.cast('slam',now);
   impact?.emit('crater',hero.position.x,hero.position.z,now,1330,0x5accff,awakening.range(now));
   const group = new THREE.Group();
   group.position.copy(hero.position);
@@ -4365,6 +4392,7 @@ function exitLevel(level){
 }
 
 function clearLevelActions(){
+  rebirth?.clear();
   impact?.reset();
   expedition.cancel();
   nightLight.reset();
@@ -4405,6 +4433,7 @@ function enterLevel(level,classic=false,practice=false,moon=false){
   document.querySelector('#hud h1').textContent=String(level).padStart(2,'0')+'   '+levelNames[level-1];
   expedition.begin(moon&&!practice);
   levels[level].enter(restarting,classic,practice);
+  rebirth?.enter();
   expedition.ready();
   atmosphere.enter();
   radiance?.enter();
@@ -4573,6 +4602,7 @@ updateHeroHurt(now);
 heroPulse.value=reduceHeroEffects.matches?1:1+.23*Math.sin(now*.0037);
 refreshJump();
 if(mixer)mixer.update(dt);
+rebirth?.update(dt,now);
 const level=levels[stage];
 if(!finished||(afterStory&&level.updateDuringStory)) level.update(dt,now);
 expedition.tick(dt,now);
