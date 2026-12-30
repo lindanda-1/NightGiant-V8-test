@@ -10,6 +10,25 @@ function createPractice(temple,fx,motion){
   const cd={},s={};
   let next=Infinity,notice=0,until=0,ward=null,hitAt=-10,held=null,pending=null,chain=0,recover=0;
   const awake=()=>s.time<s.end;
+  // Practice has its own opt-in effects bus. Never write the campaign preferences.
+  let context,ear,listen=false;
+  const monitor=$('listen');
+  monitor.onclick=async()=>{
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if(!Context||!window.createNightSound)return;
+    if(!context){
+      context=new Context();
+      const gain=context.createGain();gain.gain.value=.46;gain.connect(context.destination);
+      ear=createNightSound(context,context.createGain(),gain);ear.prime();
+    }
+    listen=!listen;
+    monitor.setAttribute('aria-pressed',String(listen));
+    if(listen){
+      await context.resume().catch(()=>{});
+      say('已开启演武音效');
+    }else ear.stopEffects();
+  };
+  function hear(kind){if(listen)ear.play(kind,4,awake());}
   function say(msg,seconds=1.16){$('message').textContent=msg;notice=s.time+seconds;}
   function swing(name,length,start=0){
     motion(name,start);until=s.time+length;
@@ -21,7 +40,7 @@ function createPractice(temple,fx,motion){
     next=+$('pace').value?s.time+Number($('pace').value):Infinity;
   }
   function reset(){
-    fx.clear();
+    fx.clear();ear?.stopEffects();
     Object.assign(s,{time:0,hp:3,end:0,fury:0,ward:0,charges:0,hits:0,damage:0,
       stun:0,stagger:false,push:0,blink:0,block:0,rate:1,fall:0,attack:0,range:+$('range').value,impact:0,slowUntil:0});
     ward=pending=held=null;
@@ -32,6 +51,7 @@ function createPractice(temple,fx,motion){
     dummy.rotation.set(0,0,0);motion('Idle');
   }
   function enable(active){
+    monitor.hidden=!active;
     s.active=active;reset();
     if(!active){
       dummy.position.copy(home);dummy.children[2].material.emissive.setHex(0);
@@ -47,7 +67,7 @@ function createPractice(temple,fx,motion){
   function cast(kind){
     if(!s.active||s.hp<=0||cd[kind]>s.time)return;
     const power=awake(),x=-s.range/2;
-    cd[kind]=s.time+timings[kind];
+    cd[kind]=s.time+timings[kind];hear('cast-'+kind);
     pending=held=null;chain=0;
     if(kind==='shield'){
       swing('StoneArmor',.737);
@@ -60,7 +80,7 @@ function createPractice(temple,fx,motion){
       swing('GroundSlam',.674);
       add('slam',x,.05,0,power?0xffcc65:0xff682c,r,1.04,{power});
       if(s.range<r){
-        impact(0,1.8);s.push=s.time+.4;s.stagger=true;
+        hear('skill-slam');impact(0,1.8);s.push=s.time+.4;s.stagger=true;
         say('打断 · 眩晕 1.8 秒 · 无伤害');
       }else say('超出震地范围');
     }else{
@@ -68,7 +88,7 @@ function createPractice(temple,fx,motion){
       const range=power?9.3:7.15,hit=s.range<range;
       add('flame',x+1.1,1.55,0,0xb34aff,Math.min(range,s.range),1.56,{dx:1,dz:0,power});
       if(hit){
-        impact(power?2:1,.53);
+        hear('skill-flame');impact(power?2:1,.53);
         add('burst',-x,1.45,0,0xcd6fff,.91,.32);
         say(power?'穿甲暗焰 · 2 点':'暗焰命中 · 1 点');
       }else say('超出暗焰射程');
@@ -78,6 +98,7 @@ function createPractice(temple,fx,motion){
     if(!s.active||s.hp<=0||s.time<recover||pending)return;
     chain=s.time-recover>.74?1:chain%3+1;
     const block=s.time<s.block;
+    hear('swing'+(block||charged?3:chain));
     const name=block?'ArmorCounter':charged?'ChargedAttack':['','LightAttack1','LightAttack2','HeavyAttack'][chain];
     const delay=block||charged ? .185 : [0,.135,.15,.222][chain];
     const length=block ? .54 : charged ? .62 : [0,.265,.29,.55][chain];
@@ -93,6 +114,7 @@ function createPractice(temple,fx,motion){
     const reach=power||block?3.85:heavy?3.15:2.66;
     if(s.range>reach){say('距离太远');return;}
     const damage=strong?2:heavy||power?1:0;
+    hear(heavy?'finisher':'punch'+chain);
     impact(damage,heavy ? .7 : 0);
     if(!damage)gain(7);
     add('punch',s.range/2-.34,1.4,0,power?0xffc966:0xa7dbff,heavy?1.2:.66,.32);
@@ -106,6 +128,7 @@ function createPractice(temple,fx,motion){
       const perfect=s.ward-s.time>=4.64-1e-7;
       ward.charges=--s.charges;
       if(!s.charges){s.ward=0;ward.life=s.time-ward.at;}
+      hear(perfect?'perfect':'skill-ward');
       if(perfect){
         gain(30);s.block=s.time+1.25;s.slowUntil=s.time+.204;
         add('counter',x,.25,0,0xffdd72,3.85,.56);
@@ -113,7 +136,7 @@ function createPractice(temple,fx,motion){
       }else say('格挡 · 岩甲碎裂');
       add('burst',x+1.26,1.4,0,perfect?0xffde53:0x55faff,1.34,.39);
     }else{
-      s.hp--;s.blink=s.time+.34;
+      s.hp--;s.blink=s.time+.34;hear(s.hp?'pain':'defeat');
       if(!s.hp){
         held=pending=null;s.fall=s.time;s.end=0;swing('Death',1.55);say('训练结束 · 稍后恢复',2);
       }else if(!pending)swing('Hit',.318);
@@ -122,7 +145,7 @@ function createPractice(temple,fx,motion){
   function wake(){
     if(!s.active||s.hp<=0||awake())return;
     if(s.fury<100){say('击中木人积攒怒气，或点「满怒」');return;}
-    s.fury=0;s.end=s.time+12;
+    s.fury=0;s.end=s.time+12;hear('awaken');
     if(!pending)swing('Awakening',1.2);
     add('wake',-s.range/2,0,0,0xc477ff,3.7,1.2);
     say('巨神觉醒 · 可立即施法');

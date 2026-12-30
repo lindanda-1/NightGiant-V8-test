@@ -1,0 +1,36 @@
+Night Giant / 夜巨人 · Sound credits
+
+"Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0. Files renamed to the UCS naming convention; OGG previews transcoded from the original WAVs.
+https://creativecommons.org/licenses/by/4.0/ (see CC-BY-4.0.txt)
+https://github.com/facebookincubator/Meta-open-sound/tree/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg
+
+Night Giant edits: trim, mono resampling, filtering, fades, leveling and packing into combat.wav. In-game layering and pitch variation. No endorsement implied.
+
+Clip / original filename / source SHA-256
+rush  SWSH_Swoosh_OS_01.ogg  58e7a47c12e8035c96cb487899cb267b6dffbc82c76a12c8ced3bc42eb40640f
+dash  SWSH_Swoosh_OS_02.ogg  520af0821772da27e2d9bdcea8cb9d150118d07aee44480c76656cbd7300b1c8
+fist  FGHTImpt_PunchRegular_OS_01.ogg  49d29256ef8b1d21abb64dfe65f45bcd37129f8accd0c5dab44e6233843cf68c
+hook  FGHTImpt_PunchHarder_OS_01.ogg  ab79b248016e029fea2db5520dccf1b80c53cc3fdcb3687e1d5dc78ebffa1261
+crush  FGHTImpt_PunchHardest_OS_01.ogg  5a72d4b3af9f0b241863a63e91d08b21be34ffa13c58270cbdaa1d4da529caf3
+boot  FGHTImpt_Kick_OS_01.ogg  b13800e625a5530ba1977f5fabc2deeca3cc8edc772cee0804584e029e36ce9e
+spell  MAGSpel_MagicSpell_OS_01.ogg  106ea90c550a0be42daf18982cc232d7547c8d15ca24a92db078d68735121fd7
+shimmer  MAGSpel_MagicSpell_OS_02.ogg  5010da73a7d4982ceeb44d364c1b61ea4971db9d7db8d9f2474a4292f29f6170
+hurt  CREAHmn_GiantHurt_OS_01.ogg  65db766b3babfeeeec3e5ec1713a378ecddb91bcadcf03d2f09313195f3249e0
+voice  CREAHmn_GiantEffort_OS_01.ogg  9b54dfbb0c6f882f487a902f2287fad97d236630733ecef787533b989c633b16
+ogre  CREAHmn_OgreEffort_OS_01.ogg  fbd585f7f1be2e40085c3ecb3d5fedaa5098e582486086e794c5a20af9656b10
+grunt  CREAHmn_OgreHurt_OS_01.ogg  b3c1c50d73f93bad66e7a867f7c823354bfd3f3c5c165f044615474767706b96
+fall  CREAHmn_OgreDeath_OS_01.ogg  48f6623764b532867b06568eac552e93c30dd03af02a07fa8760733d6a2d0164
+troll  CREAHmn_TrollEffort_OS_01.ogg  eabf4b7ef110d58c05a90701a49636592deec6129b70def6060acd5f98c42ab0
+yelp  CREAHmn_TrollHurt_OS_01.ogg  f417ddc3f89303de137d9db795a5b6f19f4615fb2624477bc71d04f76c84cd8e
+down  CREAHmn_TrollDeath_OS_01.ogg  681d7dc7c8ce1ddf557a23f2c525ea50895254f27ba7ae98d2c2d966dc71f19a
+beast  CREAMnstr_CreatureCreepy_OS_01.ogg  b73e8cda8eaea10ec32975491822a156388cd74de3ab10816009333132f74463
+death  CREAHmn_GiantDeath_OS_01.ogg  3b97e6a7f69444fbee0adbfac825537fbf7372932b8c987817ac141a252d220b
+glass  GLASBrk_WindowPaneSmallBreak_OS_01.ogg  1077f1eae7c5f51004f190f145cab6a017c143d0b38685f65bf3b5463fa83612
+stone  CERMImpt_CeramicSmallImpact_OS_01.ogg  4b4d289c15d60caebc4e81db35abe5693c4d75e69c1930865b483854c6c7f690
+iron  METLImpt_HammerAnvil_OS_01.ogg  27b6333e7a5bd02ee64878829b4fdd31e8e09e1d8419d18f56c417bae9d1231d
+steam  MACHInd_Hydraulic_OS_01.ogg  d3681dba4f6a82f0d78da38136804f92def00847ca7b846f6eb0dac669802117
+chain  CHAINMvmt_ChainsCreepy_OS_01.ogg  d265393167a860222bc6641274f00808f45b5e8d939546b9875478327ab7241a
+quake  DSGNImpt_ImpactCreepyReverb_OS_01.ogg  01a4c4206e785b99964c76e7cc6a2ee903e2d9f287c7f4637747b233bfd15fd6
+dirt  FEETHmn_ShoeDirtLand_OS_01.ogg  94889a17f114935f18f795878cba597c09a1efd46f2ce6f152148a2dceaed38c
+
+Original Night Giant audio: sub, fire, lava and all seven music cues.

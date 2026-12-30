@@ -347,6 +347,7 @@ function createBrawl(){
   function block(now){
     impact?.deflect(now);awakening.defend(now);blockEnd=now+1250;
     rebirth?.parry(now);
+    if(soundscape)cue('perfect');
     if(!eclipse)toast('完美防御 · 接拳引爆岩甲！');
   }
   function available(){
@@ -472,7 +473,7 @@ function createBrawl(){
         else strikeCrystalback(1,now,0,false,'flame');
       }
       if(!heavy&&!boosted)awakening.hit(now,7);
-      if(!heavy||stage===4)combatContact(heavy?'slam':'ward',x,z,now);
+      if(!heavy||stage===4)combatContact(heavy?'slam':'ward',x,z,now,true);
     }
     if(landed){
       cue(heavy?'finisher':'punch'+step);
@@ -924,7 +925,11 @@ function clearSight(eye){
   eye.y=Math.min(height,eye.y+length*.83);
 }
 
-</script><script src="stage-a/encounter.js?v=99-d897a51a"></script><script src="night-giant-depths.js?v=99-d897a51a"></script><script>
+</script><script src="stage-a/encounter.js?v=981"></script><script src="night-giant-depths.js?v=981"></script><script>
+// End of dependency list.
+</script>
+<script src="audio/sound.js?v=981"></script>
+<script>
 // Keep the earlier trial selectable when a new combat layer ships.
 const editions={95:'暗影觉醒',96:'魔物进化',97:'光影重塑',98:'战斗视觉重塑',99:'深渊领主'};
 const requestedEdition=new URL(location.href).searchParams.get('edition');
@@ -1349,7 +1354,7 @@ function loadHero() {
       // Keep the original playable while the optional rig streams in.
       Promise.all(['skin','motion','effects','campaign'].map(name=>new Promise((resolve,reject)=>{
         const script=document.createElement('script');
-        script.src='character-lab/'+name+'.js?v=6';
+        script.src='character-lab/'+name+'.js?v=981';
         script.onload=resolve;
         script.onerror=()=>reject(Error(script.src));
         document.head.append(script);
@@ -2584,6 +2589,16 @@ function updateGravityRoom(dt,now=performance.now()){
   }
 }
 
+// Do not replace the original soundtrack on the legacy edition URLs.
+const enhancedAudio=new URL(location.href).searchParams.get('rebirth')==='1'&&!!window.createNightSound;
+let soundscape=null;
+if(enhancedAudio){
+  const credit=document.createElement('a');
+  credit.href='audio/CREDITS.txt';credit.target='_blank';credit.rel='noopener';
+  credit.textContent='音效来源与授权';
+  credit.style.cssText='display:block;text-align:center;padding:12px;color:#a5dbea;font-size:12px';
+  document.getElementById('level-menu').append(credit);
+}
 const audioMusic=document.getElementById('audio-music');
 const audioFx=document.getElementById('audio-fx');
 function audioPreference(key){
@@ -2620,6 +2635,7 @@ function enableAudio(){
         rough=rough*.72+(Math.random()*2-1)*.28;
         data[i]=rough;
       }
+      if(enhancedAudio)soundscape=createNightSound(audio,musicGain,fxGain);
       setAudioGains();
     }
     if(audio.state==='running') return null;
@@ -2629,6 +2645,11 @@ function enableAudio(){
 }
 function setAudioGains(){
   if(!audio||!musicGain||!fxGain) return;
+  if(soundscape){
+    if(fxOn)soundscape.prime();
+    else soundscape.stopEffects();
+    if(!musicOn)soundscape.score(null);
+  }
   musicGain.gain.setTargetAtTime(musicOn?.22:0,audio.currentTime,.035);
   fxGain.gain.setTargetAtTime(fxOn?.49:0,audio.currentTime,.018);
 }
@@ -2650,6 +2671,16 @@ audioFx.addEventListener('click',()=>{
 });
 paintAudioButtons();
 // A user gesture is needed before the Web Audio context can emit sound on phones.
+if(enhancedAudio){
+  addEventListener('pointerdown',()=>{if(musicOn||fxOn)enableAudio();},{capture:true,passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(!audio)return;
+    if(document.hidden){
+      soundscape?.stopEffects();
+      audio.suspend().catch(()=>{});
+    }else if(musicOn||fxOn)enableAudio();
+  });
+}
 for(const name of ['pointerup','keydown','click']){
   addEventListener(name,()=>{if(musicOn||fxOn) enableAudio()},{capture:true,passive:true});
 }
@@ -2691,7 +2722,17 @@ const telegraphNotes={
 };
 const cueIntervals={push:.22,mirror:.13,impact:.22,plate:.23,crystal:.6,door:.72,'depth-gear':.48,'depth-chime':.4,'depth-fall':.5,'depth-roar':.35,'beast-charge':.25,'beast-wave':.25,'skill-flame':.12,'skill-slam':.12,'skill-ward':.12};
 function cue(name){
-  if(!audio||audio.state!=='running'||!fxOn) return;
+  if(!audio||!fxOn)return;
+  if(audio.state!=='running'){
+    // First touch can be the attack itself, while Safari is still resuming.
+    if(enhancedAudio&&audioActivation){
+      const level=stage,start=performance.now();
+      audioActivation.then(()=>{
+        if(stage===level&&audio.state==='running'&&performance.now()-start<160)cue(name);
+      });
+    }
+    return;
+  }
   const at=audio.currentTime+.012;
   if(at-(effectsLast.get(name)??-Infinity)<(cueIntervals[name]??.35)) return;
   effectsLast.set(name,at);
@@ -2705,6 +2746,13 @@ function cue(name){
   if(name==='fault'){
     tone(fxGain,at,123,.46,.31,'sine',31);grit(at,.38,.35,930);
     grit(at+.08,.29,.135,2800);
+  }
+  if(soundscape){
+    const sampled=soundscape.play(name,stage,awakening.active(battleClock.now()));
+    // Warning pitches above remain audible, including when the effects bank is unavailable.
+    if(sampled&&!['perfect','awaken','temple-phase','temple-death','temple-break'].includes(name))return;
+    if(name.startsWith('cast-'))name=name==='cast-shield'?'skill-ward':'skill-'+name.slice(5);
+    if(name==='pain'||name==='defeat')name='impact';
   }
   if(name==='awaken'){
     grit(at,.62,.25,950);tone(fxGain,at,58,.88,.27,'triangle',315);
@@ -2816,6 +2864,7 @@ function updateMusic(){
     musicStep=0;
   }
   if(!musicOn) return;
+  if(soundscape?.score(mode))return;
   if(nextNote<now-.18) nextNote=now+.02;
   while(nextNote<now+.16){
     if(mode==='rescue'){
@@ -3187,7 +3236,7 @@ function updateEffects(now) {
   }
 }
 
-function combatContact(kind,x,z,now){
+function combatContact(kind,x,z,now,melee=false){
   rebirth?.contact(kind,x,z,now);
   impact?.contact(kind,x,z,now);
   const color={flame:0x70caff,slam:0xffad60,ward:0x8dffe3}[kind];
@@ -3218,7 +3267,7 @@ function combatContact(kind,x,z,now){
       spark.material.opacity=1-age;
     }
   });
-  cue('skill-'+kind);
+  if(!melee||!soundscape)cue('skill-'+kind);
 }
 
 function monsterRelease(pulse,x,z,yaw,now,radius=4.05){
@@ -3644,6 +3693,7 @@ function damageHero(now){
   awakening.hurt();
   brawl.cancelStrike();
   heroHp--;
+  if(soundscape)cue(heroHp?'pain':'defeat');
   heroHurtAt=now;
   updateHeroHurt(now);
   refreshHealth();
@@ -3893,6 +3943,10 @@ function hitGuard(guard,damage,now,stun){
   if(sentinelCast?.caster===guard)clearSentinelCast(2.8);
   if(damage)awakening.hit(now);
   guard.hp=Math.max(0,guard.hp-damage);
+  if(soundscape&&damage){
+    const deep=guard.kind%2===0;
+    cue(deep?(guard.hp?'growlHit':'growlEnd'):(guard.hp?'hiss':'hissEnd'));
+  }
   if(!guard.hp)impact?.down(guard,now);
   else if(damage)guard.flinch=now;
   guard.feintAt=guard.blessing=guard.rushes=guard.emberUntil=guard.counterUntil=0;
@@ -4108,6 +4162,7 @@ function useSkill(type){
  nightLight.cast();
  if(type==='slam')expedition.interrupt();
  haptic(type==='slam'?[35,35,85]:type==='shield'?30:18);
+ if(soundscape)cue('cast-'+type);
  playMotion({flame:'Flame', shield:'Shield', slam:'Slam'}[type], true);
  if(stage===2){mirrorTemple.cast(type,now);return}
  if(stage===10){useSanctumSkill(type,now);return}
@@ -4392,6 +4447,7 @@ function exitLevel(level){
 }
 
 function clearLevelActions(){
+  if(soundscape){soundscape.stopEffects();effectsLast.clear();}
   rebirth?.clear();
   impact?.reset();
   expedition.cancel();

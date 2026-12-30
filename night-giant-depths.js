@@ -4106,6 +4106,7 @@ function huntCreature(room,art,kind,pack,n){
     }
     if(damage)awakening.hit(now);
     m.hp=Math.max(0,m.hp-damage);
+    if(soundscape&&damage)cue(m.hp?'hiss':'hissEnd');
     hp.children.forEach((pip,i)=>pip.visible=i<m.hp);
     combatContact(damage?'flame':'slam',position.x,position.z+room.z,now);
     if(m.hp&&mode==='aim'&&m.timer<=.8&&damage===1){
@@ -7622,6 +7623,7 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
   if(feedback)combatContact(feedback,enemy.body.position.x,room.z+enemy.body.position.z,now);
   if(damage)awakening.hit(now,26);
   enemy.hp=Math.max(0,enemy.hp-damage);
+  if(soundscape&&damage)cue(ram?(enemy.hp?'growlHit':'growlEnd'):(enemy.hp?'hiss':'hissEnd'));
   if(!enemy.hp)impact?.down(enemy,now);else if(damage)enemy.flinch=now;
   const reply=room.reprisal;
   if(!enemy.hp||(!ram&&enemy.hp%2===0))reply.echo.visible=false;
@@ -7847,16 +7849,19 @@ function advanceNestCombat(dt,now){
         enemy.mode='recover';enemy.until=now+1120;
         impact?.crash(room.lava.position.x,room.z+room.lava.position.z,now,0xff511e,6);
         room.lavaStart=now;room.lavaTick=1;room.special.spread();
+        if(soundscape)cue('eruption');
         room.lava.material.uniforms.erupted.value=1;
         cue('impact');toast('地核岩浆 · 快离开红区！');
       }else if(enemy.attack==='shards'){
         enemy.mode='recover';enemy.until=now+1120;
         impact?.crash(room.zone.position.x,room.z+room.zone.position.z,now,0x57eaff,4.98);
         nestShardEffect(room.zone.position.x,room.z+room.zone.position.z,now);
+        if(soundscape)cue('hail');
         if(Math.hypot(hero.position.x-room.zone.position.x,hero.position.z-room.z-room.zone.position.z)<nestRadius.shards)nestAttack(now,false);
       }else if(enemy.attack==='sweep'){
         enemy.mode='recover';enemy.until=now+1250;
         nestSweepEffect(p.x,room.z+p.z,enemy.body.rotation.y,now);
+        if(soundscape)cue('sweep');
         if(range<2.65&&(range<.6||(x*enemy.vx+z*enemy.vz)/range>.16))nestAttack(now,true);
       }else if(enemy.kind==='ram'){
         enemy.mode='charge';enemy.until=now+530;

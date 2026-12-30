@@ -471,6 +471,7 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
   if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
   if(damage)awakening.hit(now,exposed?28:16);
   e.hp=Math.max(0,e.hp-damage*(exposed?3:1));
+  if(soundscape&&damage&&e.hp)cue('bossHit');
   if(!e.hp){
     room.seal=null;
     impact?.down(e,now);
