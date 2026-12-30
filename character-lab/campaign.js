@@ -37,10 +37,10 @@ async function createCampaignGiant(loader,legacy){
   button.type='button';button.id='switch-giant';
   button.style.cssText='width:100%;min-height:42px;margin:8px 0;color:#ffdc9b;border:1px solid #cc9a53;border-radius:9px;background:linear-gradient(110deg,#231a42,#173253);font:600 14px system-ui';
   heading.after(button);
-  document.title='夜巨人 · V9.8.1 角色重生';
+  document.title='夜巨人 · V9.8.2 角色重生';
   heading.firstChild.textContent='角色重生 ';
-  heading.querySelector('small').textContent='V9.8.1';
-  document.getElementById('foot').textContent='V9.8.1 · 角色重生';
+  heading.querySelector('small').textContent='V9.8.2';
+  document.getElementById('foot').textContent='V9.8.2 · 角色重生';
   button.onclick=()=>{
     if(stage===5)return;
     selected=!selected;

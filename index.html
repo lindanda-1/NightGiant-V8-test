@@ -48,6 +48,8 @@ body:is([data-level="1"],[data-level="2"],[data-level="4"],[data-level="7"],[dat
   #skills button{width:53px;height:56px;font-size:10px;padding:0 2px;white-space:nowrap}
   #skills{gap:4px}
   #joy{width:100px;height:100px}
+  #audio-tools{gap:3px;right:max(10px,env(safe-area-inset-right))}
+  #audio-tools button{padding-inline:4px}
   #nub{left:22px;top:22px}
   #hud h1{font-size:15px}
 }
@@ -928,7 +930,7 @@ function clearSight(eye){
 </script><script src="stage-a/encounter.js?v=981"></script><script src="night-giant-depths.js?v=981"></script><script>
 // End of dependency list.
 </script>
-<script src="audio/sound.js?v=981"></script>
+<script src="audio/sound.js?v=982"></script>
 <script>
 // Keep the earlier trial selectable when a new combat layer ships.
 const editions={95:'暗影觉醒',96:'魔物进化',97:'光影重塑',98:'战斗视觉重塑',99:'深渊领主'};
@@ -1354,7 +1356,7 @@ function loadHero() {
       // Keep the original playable while the optional rig streams in.
       Promise.all(['skin','motion','effects','campaign'].map(name=>new Promise((resolve,reject)=>{
         const script=document.createElement('script');
-        script.src='character-lab/'+name+'.js?v=981';
+        script.src='character-lab/'+name+'.js?v=982';
         script.onload=resolve;
         script.onerror=()=>reject(Error(script.src));
         document.head.append(script);
@@ -2605,24 +2607,43 @@ function audioPreference(key){
   try{return localStorage.getItem(key)!=='off'}catch{return true}
 }
 let musicOn=audioPreference('nightGiantMusic'),fxOn=audioPreference('nightGiantFx');
-let audio=null,audioActivation=null,musicGain,fxGain,noiseBuffer;
+let audio=null,musicGain,fxGain,noiseBuffer;
+const pendingCues=new Map();
+const audioCheck=document.createElement('button');
+audioCheck.id='audio-check';audioCheck.type='button';
+audioCheck.style.cssText='min-width:48px;color:#ffe1a2;border-color:#cea464';
+document.getElementById('audio-tools').prepend(audioCheck);
+function audioStatus(){
+  audioCheck.textContent=(musicOn||fxOn)&&audio?.state==='running'?'试音':'开声音';
+}
+function audioStarted(){
+  audioStatus();
+  if(audio?.state!=='running'||document.hidden)return;
+  const now=performance.now();
+  for(const [name,time] of pendingCues)if(now-time<350)cue(name);
+  pendingCues.clear();
+}
 let nextNote=0,musicStep=0;
 let previousNoteMode='';
 const effectsLast=new Map();
 
 function paintAudioButtons(){
+  audioStatus();
   audioMusic.textContent=musicOn?'音乐 开':'音乐 关';
   audioFx.textContent=fxOn?'音效 开':'音效 关';
   audioMusic.setAttribute('aria-pressed',String(musicOn));
   audioFx.setAttribute('aria-pressed',String(fxOn));
 }
 function enableAudio(){
-  if(audioActivation) return audioActivation;
+  if(document.hidden||(!musicOn&&!fxOn))return null;
+  window.nightPlayback?.(true);
   const Context=window.AudioContext||window.webkitAudioContext;
   if(!Context) return null;
   try{
-    if(!audio){
+    if(!audio||audio.state==='closed'){
       audio=new Context();
+      audio.onstatechange=audioStarted;
+      previousNoteMode='';
       musicGain=audio.createGain();
       fxGain=audio.createGain();
       musicGain.connect(audio.destination);
@@ -2639,11 +2660,13 @@ function enableAudio(){
       setAudioGains();
     }
     if(audio.state==='running') return null;
-    audioActivation=audio.resume().catch(()=>{}).finally(()=>{audioActivation=null});
-    return audioActivation;
+    const ctx=audio;
+    const attempt=window.wakeNightAudio?window.wakeNightAudio(ctx):ctx.resume().catch(()=>{});
+    return attempt.then(()=>{if(audio===ctx)audioStarted();});
   }catch{return null}
 }
 function setAudioGains(){
+  if(!musicOn&&!fxOn)window.nightPlayback?.(false);
   if(!audio||!musicGain||!fxGain) return;
   if(soundscape){
     if(fxOn)soundscape.prime();
@@ -2670,20 +2693,56 @@ audioFx.addEventListener('click',()=>{
   if(fxOn) Promise.resolve(ready).then(()=>cue('mirror'));
 });
 paintAudioButtons();
-// A user gesture is needed before the Web Audio context can emit sound on phones.
-if(enhancedAudio){
-  addEventListener('pointerdown',()=>{if(musicOn||fxOn)enableAudio();},{capture:true,passive:true});
-  document.addEventListener('visibilitychange',()=>{
-    if(!audio)return;
-    if(document.hidden){
-      soundscape?.stopEffects();
-      audio.suspend().catch(()=>{});
-    }else if(musicOn||fxOn)enableAudio();
-  });
+// touchstart can consume click on the joystick and skill controls. Listen before
+// their handlers, and retry on release even when the initial request is pending.
+function unlockGameAudio(){
+  if((musicOn||fxOn)&&audio?.state!=='running')enableAudio();
 }
-for(const name of ['pointerup','keydown','click']){
-  addEventListener(name,()=>{if(musicOn||fxOn) enableAudio()},{capture:true,passive:true});
+for(const name of ['touchstart','pointerdown','touchend','pointerup','keydown','click']){
+  addEventListener(name,unlockGameAudio,{capture:true,passive:true});
 }
+function pauseGameAudio(){
+  pendingCues.clear();
+  soundscape?.stopEffects();
+  if(audio&&audio.state!=='closed')audio.suspend().catch(()=>{});
+  window.nightPlayback?.(false);
+}
+function restoreGameAudio(){
+  if(audio&&(musicOn||fxOn)&&!document.hidden)enableAudio();
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pauseGameAudio():restoreGameAudio());
+addEventListener('pagehide',pauseGameAudio);
+addEventListener('pageshow',restoreGameAudio);
+
+let probeTimer;
+audioCheck.onclick=()=>{
+  if(!musicOn&&!fxOn){
+    musicOn=fxOn=true;
+    storeAudioPreference('nightGiantMusic',true);
+    storeAudioPreference('nightGiantFx',true);
+  }
+  enableAudio();
+  if(!audio){toast('浏览器不支持音频，请使用 Safari 打开');return;}
+  const ctx=audio,start=ctx.currentTime;
+  const bus=fxOn?fxGain:musicGain;
+  if(window.nightSoundCheck)nightSoundCheck(ctx,bus);
+  else tone(bus,start,660,.4,.48);
+  if(fxOn)soundscape?.prime();
+  if(musicOn)updateMusic();
+  clearTimeout(probeTimer);
+  probeTimer=setTimeout(()=>{
+    if(document.hidden||audio!==ctx||(!musicOn&&!fxOn))return;
+    if(ctx.state==='running'&&ctx.currentTime>start){
+      toast('听不到两声提示？请检查静音键、媒体音量和蓝牙输出');
+    }else{
+      // Some interrupted iOS contexts report running but their clock never advances.
+      soundscape?.stopEffects();soundscape?.score(null);soundscape=null;
+      ctx.onstatechange=null;ctx.close().catch(()=>{});
+      audio=null;pendingCues.clear();effectsLast.clear();audioStatus();
+      toast('声音未启动，请再点一次「开声音」');
+    }
+  },950);
+};
 
 function tone(bus,at,freq,duration,volume,wave='sine',endFreq=freq){
   const oscillator=audio.createOscillator(), gain=audio.createGain();
@@ -2722,15 +2781,9 @@ const telegraphNotes={
 };
 const cueIntervals={push:.22,mirror:.13,impact:.22,plate:.23,crystal:.6,door:.72,'depth-gear':.48,'depth-chime':.4,'depth-fall':.5,'depth-roar':.35,'beast-charge':.25,'beast-wave':.25,'skill-flame':.12,'skill-slam':.12,'skill-ward':.12};
 function cue(name){
-  if(!audio||!fxOn)return;
+  if(!audio||!fxOn||document.hidden)return;
   if(audio.state!=='running'){
-    // First touch can be the attack itself, while Safari is still resuming.
-    if(enhancedAudio&&audioActivation){
-      const level=stage,start=performance.now();
-      audioActivation.then(()=>{
-        if(stage===level&&audio.state==='running'&&performance.now()-start<160)cue(name);
-      });
-    }
+    pendingCues.set(name,performance.now());
     return;
   }
   const at=audio.currentTime+.012;
@@ -4447,6 +4500,7 @@ function exitLevel(level){
 }
 
 function clearLevelActions(){
+  pendingCues.clear();
   if(soundscape){soundscape.stopEffects();effectsLast.clear();}
   rebirth?.clear();
   impact?.reset();

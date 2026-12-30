@@ -11,22 +11,39 @@ function createPractice(temple,fx,motion){
   let next=Infinity,notice=0,until=0,ward=null,hitAt=-10,held=null,pending=null,chain=0,recover=0;
   const awake=()=>s.time<s.end;
   // Practice has its own opt-in effects bus. Never write the campaign preferences.
-  let context,ear,listen=false;
+  let context,ear,output,listen=false;
   const monitor=$('listen');
-  monitor.onclick=async()=>{
+  function wakePractice(){
+    if(!listen||!s.active||document.hidden)return;
+    nightPlayback(true);
+    if(context.state!=='running')wakeNightAudio(context);
+  }
+  for(const event of ['touchend','pointerup','keydown','click']){
+    addEventListener(event,wakePractice,{capture:true,passive:true});
+  }
+  function pausePractice(){
+    ear?.stopEffects();
+    if(context)context.suspend().catch(()=>{});
+    window.nightPlayback?.(false);
+  }
+  document.addEventListener('visibilitychange',()=>document.hidden?pausePractice():wakePractice());
+  addEventListener('pagehide',pausePractice);
+  addEventListener('pageshow',wakePractice);
+  monitor.onclick=()=>{
     const Context=window.AudioContext||window.webkitAudioContext;
     if(!Context||!window.createNightSound)return;
     if(!context){
+      nightPlayback(true);
       context=new Context();
-      const gain=context.createGain();gain.gain.value=.46;gain.connect(context.destination);
-      ear=createNightSound(context,context.createGain(),gain);ear.prime();
+      output=context.createGain();output.gain.value=.46;output.connect(context.destination);
+      ear=createNightSound(context,context.createGain(),output);
     }
     listen=!listen;
     monitor.setAttribute('aria-pressed',String(listen));
     if(listen){
-      await context.resume().catch(()=>{});
-      say('已开启演武音效');
-    }else ear.stopEffects();
+      wakePractice();ear.prime();nightSoundCheck(context,output);
+      say('演武音效 · 两声试音');
+    }else pausePractice();
   };
   function hear(kind){if(listen)ear.play(kind,4,awake());}
   function say(msg,seconds=1.16){$('message').textContent=msg;notice=s.time+seconds;}
@@ -53,6 +70,7 @@ function createPractice(temple,fx,motion){
   function enable(active){
     monitor.hidden=!active;
     s.active=active;reset();
+    if(listen)active?wakePractice():pausePractice();
     if(!active){
       dummy.position.copy(home);dummy.children[2].material.emissive.setHex(0);
     }

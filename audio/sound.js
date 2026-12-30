@@ -1,4 +1,49 @@
 'use strict';
+// Safari can route a Web Audio graph as ambient sound even when its clock runs.
+// Release our playback request on mute or background, leaving other sessions alone.
+window.nightPlayback=(()=>{
+  let previous;
+  return enabled=>{
+    try{
+      const session=navigator.audioSession;
+      if(!session)return;
+      if(enabled&&session.type!=='playback'){
+        previous=session.type;
+        session.type='playback';
+      }else if(!enabled&&previous!==undefined){
+        if(session.type==='playback')session.type=previous;
+        previous=undefined;
+      }
+    }catch{} // The API is optional in embedded browsers.
+  };
+})();
+
+// Start a buffer synchronously in the gesture. A prior resume can stay pending
+// until a qualifying touchend, so it must never lock out later attempts.
+window.wakeNightAudio=ctx=>{
+  try{
+    const result=ctx.resume();
+    const source=ctx.createBufferSource();
+    source.buffer=ctx.createBuffer(1,1,ctx.sampleRate);
+    source.connect(ctx.destination);
+    source.onended=()=>source.disconnect();
+    source.start();
+    return Promise.resolve(result).catch(()=>{});
+  }catch{return Promise.resolve();}
+};
+window.nightSoundCheck=(ctx,bus)=>{
+  const now=ctx.currentTime;
+  for(const [offset,hz] of [[0,523.25],[.17,783.99]]){
+    const wave=ctx.createOscillator(),amp=ctx.createGain();
+    wave.frequency.value=hz;
+    amp.gain.setValueAtTime(0,now+offset);
+    amp.gain.linearRampToValueAtTime(.45,now+offset+.012);
+    amp.gain.exponentialRampToValueAtTime(.001,now+offset+.36);
+    wave.connect(amp);amp.connect(bus);
+    wave.onended=()=>{wave.disconnect();amp.disconnect();};
+    wave.start(now+offset);wave.stop(now+offset+.38);
+  }
+};
 // Original scores and the credited PCM atlas are same-origin, with no third-party player.
 window.createNightSound=(()=>{
   const assets=new URL('.',document.currentScript.src);
@@ -57,7 +102,7 @@ window.createNightSound=(()=>{
         fetchAsset('clips.json').then(r=>r.json()),
         fetchAsset('combat.wav').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b))
       ]).then(([map,buf])=>{offsets=map;bank=buf;})
-        .catch(err=>console.warn('Using synthesized effects',err.message));
+        .catch(err=>{loading=false;console.warn('Using synthesized effects',err.message);});
     }
     function stopEffects(){
       for(const s of voices)s.stop();
