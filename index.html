@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="apple-touch-icon.png"><title>夜巨人 V10.1 · 巨人之力</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0b1326"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="apple-touch-icon.png"><title>夜巨人 V10.3 · 深渊连战</title><style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0b1326;color:white;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}html{touch-action:none;overscroll-behavior:none}canvas{display:block;touch-action:none}#game-controls{position:fixed;inset:0;overflow:visible;pointer-events:none;transform-origin:0 0;z-index:14}#game-controls>*{pointer-events:auto;touch-action:none}#game-controls button,#game-controls input{touch-action:none}#game-controls #joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));left:max(14px,env(safe-area-inset-left))}#game-controls #skills{bottom:max(51px,calc(env(safe-area-inset-bottom) + 39px));right:max(12px,env(safe-area-inset-right))}#game-controls #skill-status{pointer-events:none}#jump{position:absolute;z-index:14;right:max(14px,env(safe-area-inset-right));bottom:max(155px,calc(env(safe-area-inset-bottom) + 144px));width:56px;height:56px;border:1px solid #8ee6ff;border-radius:50%;background:#15344dec;color:#ecfbff;font:inherit;font-size:15px;font-weight:700;touch-action:manipulation}body[data-level="2"] #jump,body[data-level="5"] #jump,body[data-level="6"] #jump{bottom:max(193px,calc(env(safe-area-inset-bottom) + 182px))}#jump[hidden]{display:none}#skill-status{margin-right:61px}button,select,dialog{touch-action:manipulation}#hud{position:absolute;top:0;left:0;right:0;padding:17px 18px;background:linear-gradient(#09152abb,transparent);pointer-events:none}h1{font-size:19px;margin:0 0 5px}#tip{font-size:13px;color:#b9dcff;max-width:85%}#progress{margin-top:8px;font-size:14px;color:#84f3ff}#joy{position:absolute;bottom:32px;left:26px;width:125px;height:125px;border-radius:50%;border:2px solid #87c7ff66;background:#5578aa22;touch-action:none}#nub{position:absolute;width:54px;height:54px;border-radius:50%;background:#81dbff99;left:34px;top:34px;box-shadow:0 0 15px #17baff55}#puzzle{display:none;position:absolute;z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,410px);padding:22px;background:#10213df2;border:1px solid #61e6ff;border-radius:18px;box-shadow:0 10px 80px #0009;text-align:center}#puzzle h2{margin:0 0 12px;font-size:20px}#puzzle p{line-height:1.5;font-size:15px;color:#dcf5ff}.choices{display:flex;gap:9px;justify-content:center}.choices button{min-width:70px;padding:13px 8px;background:#174e72;border:1px solid #55d9ee;border-radius:10px;color:white;font-size:19px}#puzzle-result{margin-top:14px;min-height:24px;color:#8ffde4}#notice{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#091728dc;padding:12px 20px;border:1px solid #4fe5ff;border-radius:14px;max-width:85%;text-align:center;display:none}#restart{position:absolute;right:15px;top:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#152f52;padding:6px 10px;font-size:12px}#foot{position:absolute;bottom:8px;right:12px;color:#bfd5ea;font-size:10px;opacity:.8;pointer-events:none}#skills{position:absolute;right:12px;bottom:16px;display:flex;gap:7px;z-index:10}#skills button{width:65px;height:66px;border:1px solid #68dfff;border-radius:15px;color:#fff;background:#102d52d9;font-size:11px;font-weight:700;touch-action:manipulation}#skills button b{display:block;font-size:23px}#skills button:disabled{opacity:.5}#joy{bottom:24px;left:14px;width:112px;height:112px}#nub{left:28px;top:28px}#skill-status{position:absolute;bottom:160px;right:12px;color:#9ef9ff;font-size:12px;text-shadow:0 1px 4px #000;z-index:10}#inspect-hero{position:absolute;top:99px;right:15px;border:1px solid #779bb7;color:white;border-radius:8px;background:#142b4dde;padding:6px 10px;font-size:12px;touch-action:manipulation}#hud #tip{max-width:calc(100% - 78px)}@media(max-width:600px){#hud #tip{max-width:calc(100% - 135px)}}#turn-mirror{position:absolute;right:13px;bottom:max(27px,env(safe-area-inset-bottom));width:clamp(174px,55vw,310px);padding:10px 13px;color:#e9fdff;background:#0a2339ed;border:1px solid #72dcff;border-radius:13px;z-index:12}#turn-mirror[hidden],.choices button[hidden]{display:none}#story{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#030811e8}#story[hidden],#orbit-tools[hidden]{display:none}.story-card{width:min(94vw,480px);max-height:96dvh;overflow:auto;border:1px solid #709fcc;border-radius:18px;background:#122039;box-shadow:0 12px 48px #0009;animation:story-enter .45s ease both}.story-art{overflow:hidden;max-height:58vh;aspect-ratio:1.16;background:#172743}.story-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;animation:story-pan 8s ease-out both}.story-caption{padding:16px 18px 18px}.story-caption h2{margin:0 0 7px;color:#fff0c8;font-size:21px}.story-caption p{margin:0 0 14px;color:#dfeeff;line-height:1.5;font-size:15px}.story-caption button,#orbit-tools button{color:#eafaff;border:1px solid #7cc8ee;background:#173e5b;border-radius:9px;padding:8px 11px;min-height:36px;font:inherit}.story-caption button{min-height:43px;font-weight:700}.story-caption button:focus-visible,#orbit-tools button:focus-visible{outline:2px solid #ffdb95;outline-offset:2px}@keyframes story-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes story-pan{from{transform:scale(1.015)}to{transform:scale(1.095)}}@media (prefers-reduced-motion:reduce){.story-art img,.story-card{animation:none}}#orbit-tools{z-index:13;position:absolute;top:55px;right:14px;display:flex;gap:4px}#orbit-tools button{min-width:38px;touch-action:manipulation}#orbit-tools button:last-child{font-size:12px}#mirror-slider{display:block;width:100%;height:38px;margin:3px 0 0;accent-color:#71e7ff;touch-action:none}#mirror-slider:focus-visible{outline:2px solid #ffdb95}#mirror-angle{float:right;color:#abedff;font-size:13px}#mirror-slider-name{font-size:14px;font-weight:700}#mirror-help{margin:0;color:#b5cde3;font-size:11px}#audio-tools{position:absolute;right:14px;bottom:max(11px,env(safe-area-inset-bottom));display:flex;gap:5px;z-index:13}#audio-tools button{font-size:11px;padding:5px 8px;min-height:28px;border:1px solid #6c92b4;border-radius:7px;color:#dff8ff;background:#122740f0;touch-action:manipulation}#audio-tools button[aria-pressed=false]{color:#aab9c9}#skills{bottom:51px}#skill-status{bottom:124px}#turn-mirror{bottom:max(54px,calc(env(safe-area-inset-bottom) + 45px))}#foot{left:15px;right:auto;bottom:8px}#encounter{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#030916d6;padding:17px}#encounter[hidden]{display:none}.encounter-card{width:min(430px,91vw);background:#16253c;border:1px solid #ba986a;border-radius:18px;padding:22px;text-align:center}.encounter-card h2{color:#ffe2a6;margin:0 0 12px}.encounter-card p{color:#d9ecff;line-height:1.5}.encounter-card button{background:#235271;color:white;font-size:15px;font-weight:700;border:1px solid #89cbe1;border-radius:9px;padding:10px 17px}#hearts{display:flex;gap:4px;margin:5px 0}#hearts i{display:block;width:23px;height:8px;border-radius:3px;background:linear-gradient(#ffb492,#e85454);border:1px solid #ffd5b9}#hearts i.empty{background:#302932;border-color:#766475}#pair{display:block;pointer-events:auto;background:#182635;color:#f8dda9;border:1px solid #73644d;border-radius:5px;padding:3px;margin-top:4px;max-width:100%}#pair[hidden]{display:none}#hud{pointer-events:auto}#depth-action{position:absolute;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 42px));z-index:14;min-height:44px;padding:9px 15px;border:1px solid #ffcf84;border-radius:12px;color:#fff3d9;background:#31233cf0;font:inherit;font-weight:700;touch-action:manipulation}#encounter-continue{margin:4px}#encounter-continue:not([hidden]){display:inline-block}#choose-level{position:absolute;right:92px;top:15px;min-height:32px;border:1px solid #7599c4;border-radius:8px;color:#eef7ff;background:#172b46;padding:5px 10px;font:inherit;font-size:13px;touch-action:manipulation}#level-menu{width:min(88vw,360px);box-sizing:border-box;max-height:85dvh;color:#eef7ff;background:#101d33;border:1px solid #78a8d5;border-radius:14px;padding:16px}#level-menu::backdrop{background:#050a14bd}#level-menu h2{margin:0 0 12px;font-size:18px}#level-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#level-menu button{min-height:44px;border:1px solid #5682ae;border-radius:8px;background:#203a59;color:inherit;font:inherit;touch-action:manipulation}#level-menu button[aria-current=true]{border-color:#72e3ff;background:#195170}#level-menu button:focus-visible,#choose-level:focus-visible{outline:2px solid #a6eaff;outline-offset:2px}#close-level-menu{width:100%;margin-top:12px}
 #temple-skip{position:fixed;right:15px;top:110px;z-index:15;border:1px solid #efcf85;border-radius:8px;padding:10px;background:#191729ed;color:#ffdf98}
 #temple-title{position:fixed;pointer-events:none;z-index:12;top:62%;left:50%;width:min(70vw,350px);transform:translateX(-50%);text-align:center;color:#fff0c2;text-shadow:0 2px 6px #020514,0 0 14px #152445;font-family:serif;background:radial-gradient(ellipse,#08112bbf,transparent 72%);padding:12px 0}
 #temple-title span,#temple-title small{display:block;color:#cdf4ff;font:12px sans-serif}
@@ -160,9 +160,59 @@ body[data-level="9"] #depth-action[data-aligned="true"]{color:#222033;background
 .blood-moon #hud{background:linear-gradient(#240915ee,transparent)}
 .blood-moon #choose-level{border-color:#ff8f88}
 .blood-moon #hud h1{color:#ffc3b2}
-</style></head><body><div id="hud"><h1>夜巨人 V10.1 · 巨人之力</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-label="选关、存档和画质" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">巨人之力 <small>V10.1</small></h2>
+/* Enemy timing marks. The track empties on release, not at player contact. */
+#level-menu #sight-toggle{width:100%;margin:8px 0 2px;background:#121c30;border:1px solid #54657d;color:#bac5d8}
+#level-menu #sight-toggle[aria-pressed=true]{border-color:#45787e;color:#8dfae7}
+.sight{--ink:#ff9064;position:fixed;z-index:3;pointer-events:none;top:0;left:0;white-space:nowrap;
+  background:linear-gradient(100deg,#0d0b19ce,#111224f7 35%,#080b18e6);color:#fff5dd;
+  font:700 11px/23px system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 3px 8px #05051588;
+  border:1px solid #ffffff32;border-bottom:2px solid #17202d;padding:0 8px 0 25px;border-radius:4px}
+.sight[data-kind=weak]{--ink:#6affe0;color:var(--ink)}
+.sight[data-kind=fake]{--ink:#d1a1ff}
+.sight[data-kind=spell]{--ink:#ff619e}
+.sight[data-kind=leap]{--ink:#ffda5d}
+.sight b,.sight em,.sight i{position:absolute;display:block}
+.sight b{color:var(--ink);left:6px;top:0;font:800 17px/22px system-ui}
+.sight em{background:var(--ink);bottom:-2px;left:0;width:100%;height:2px;box-shadow:0 0 6px var(--ink)}
+.sight i:not([hidden]){left:50%;top:50%;width:0;height:0}
+.sight i:not([hidden]):after{content:"";position:absolute;top:-5px;left:var(--reach);border:5px solid transparent;border-left:7px solid var(--ink);filter:drop-shadow(0 1px 2px black)}
+.sight i[hidden]{display:none}
+#rush-menu{margin-top:12px;color:#ffeac6;padding:12px;border-radius:10px;border:1px solid #c3a77777;
+  background:radial-gradient(ellipse at 100% 0,#67334599,transparent 70%),linear-gradient(135deg,#142a40,#101326)}
+#rush-menu p{color:#e0dbea;font-size:12px;margin:6px 0;line-height:1.5}
+#rush-menu>div{display:flex;gap:8px;margin:10px 0}
+#level-menu #rush-menu button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;padding:6px;background:linear-gradient(135deg,#1e5460,#112337);color:#bdfff9;font-weight:bold;border:1px solid #68cbcd88}
+#level-menu #rush-menu button[data-rush=bloodrush]{background:linear-gradient(135deg,#802d44,#391b30);color:#ffe2ca;border-color:#f98d7b99}
+#level-menu #rush-menu button[aria-current=true]{border-color:#ffe3ad}
+#rush-menu small{display:block;opacity:.85;font-size:11px;margin-top:3px;font-weight:400}
+#level-menu #rush-exit[hidden]{display:none}
+#rush-exit{width:100%}
+.in-rush #hud h1{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.4px}
+.in-rush .encounter-card{background:radial-gradient(ellipse at 50% 0,#433353,#111a30 60%);max-height:88dvh;overflow:auto;touch-action:pan-y;padding:17px}
+.in-rush .encounter-card h2{font-size:21px;letter-spacing:1px}
+.in-rush .encounter-card p{margin:12px auto;font-size:14px}
+.in-rush #encounter-button{background:linear-gradient(120deg,#ffe6ac,#cd985c);border-color:#ffeac8;color:#321b18}
+.in-rush #encounter-continue{background:transparent;border-color:#859bb4}
+#rush-results{font-variant-numeric:tabular-nums;font-size:13px}
+#rush-results strong{font-size:16px;color:#a9ffed;display:block;margin:12px}
+#rush-results div{display:grid;grid-template-columns:23px 1fr auto;text-align:left;align-items:center;border-top:1px solid #e8cdac36;padding:9px 0}
+#rush-results div span:first-child{color:#ecc58b}
+#rush-results div span:last-child{font-size:12px}
+#rush-results .cleared{color:#a8f9ef}
+#rush-results .waiting{color:#97a0b5}
+#rush-results .lost{color:#ff9677}
+@media(max-height:420px){#rush-results div{padding:3px 0}.in-rush .encounter-card p{margin:6px}.in-rush .encounter-card{padding:9px}}
+</style></head><body><div id="hud"><h1>夜巨人 V10.3 · 深渊连战</h1><div id="tip">救出驿风。把木箱推到同色符文台，橙箱需绕过石柱。</div><div id="hearts" role="meter" aria-label="生命" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i id="hp0"></i><i id="hp1"></i><i id="hp2"></i></div><div id="progress">能量机关：0 / 3</div><select aria-label="选择对手，重新挑战第四关" id="pair" hidden><option value="0">棘冠巡瞳 · 紫幕翼魇</option><option value="1">四瞳星葵 · 十字镰骸</option><option value="2">三星刃蛛 · 灯颚长骸</option></select></div><button id="restart">重新开始</button><button id="choose-level" type="button" aria-label="选关、存档和画质" aria-haspopup="dialog">选关</button><dialog id="level-menu" aria-labelledby="level-menu-title"><h2 id="level-menu-title">深渊连战 <small>V10.3</small></h2>
 <div id="save-caption"></div>
 <button type="button" id="resume-journey" hidden>继续冒险</button>
+<section id="rush-menu" hidden>
+<strong>四王连战</strong><p>双卫　›　岩角兽　›　猎兽　›　晶背兽</p>
+<div><button type="button" data-rush="rush">深渊连战<small></small></button>
+<button type="button" data-rush="bloodrush">血月连战<small></small></button></div>
+<p>每战满血。零重试计最佳，刷新从头开始。</p>
+<button type="button" id="rush-exit" hidden>退出连战 · 回第四关</button>
+</section>
+<button type="button" id="sight-toggle" hidden></button>
 <div id="graphics-heading">画质 <span id="quality-caption"></span></div>
 <div role="group" aria-label="画质" id="graphics-options">
 <button data-quality="auto">自动</button><button data-quality="0">流畅</button>
@@ -183,12 +233,12 @@ body[data-level="9"] #depth-action[data-aligned="true"]{color:#222033;background
 <button type="button" id="dodge" aria-keyshortcuts="K" aria-label="闪避">
 <svg viewBox="0 0 32 32"><path d="M1 5L18 16L1 27L9 16ZM13 3L31 16L13 29L21 16Z"/></svg>闪避</button>
 </div>
-<div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><button id="echo-action" type="button" aria-keyshortcuts="E" hidden>✦ 留下回声</button><button type="button" id="mirror-action" aria-keyshortcuts="E" hidden></button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 失落的镜之神殿</h2><p id="puzzle-desc">转动镜面，给冰镜解封，沿轨道推动第三面镜。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V10.1 · 巨人之力</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script src="night-giant-nightfall.js?v=101"></script><script src="stage-a/encounter.js?v=100"></script><script src="night-giant-force.js?v=101"></script><script src="night-giant-world.js?v=100"></script><script src="night-giant-art.js?v=100"></script><script src="night-giant-mirrors.js?v=100"></script><script src="night-giant-echo.js?v=100"></script><script src="night-giant-eclipse.js?v=100"></script><script src="night-giant-kingdom.js?v=100"></script><script src="night-giant-hunt.js?v=100"></script><script src="night-giant-homeward.js?v=100"></script><script src="night-giant-awakening.js?v=100"></script><script src="night-giant-impact.js?v=100"></script><script src="night-giant-radiance.js?v=100"></script><script src="night-giant-nightlight.js?v=100"></script><script src="night-giant-expedition.js?v=100"></script><script src="night-giant-depths.js?v=100"></script><script src="audio/sound.js?v=100"></script>
+<div id="joy"><div id="nub"></div></div><button id="jump" type="button" aria-keyshortcuts="Space">跳跃</button><button id="echo-action" type="button" aria-keyshortcuts="E" hidden>✦ 留下回声</button><button type="button" id="mirror-action" aria-keyshortcuts="E" hidden></button><div id="turn-mirror" hidden><output id="mirror-angle" for="mirror-slider">0°</output><label id="mirror-slider-name" for="mirror-slider">滑动转镜</label><input id="mirror-slider" type="range" min="0" max="180" step="1" value="0" aria-describedby="mirror-help"><p id="mirror-help">拖动滑杆，观察光束方向</p></div><div id="audio-tools" aria-label="声音设置"><button id="audio-music" type="button">音乐 开</button><button id="audio-fx" type="button">音效 开</button></div><button id="depth-action" type="button" hidden>操作机关</button><div id="orbit-tools" aria-label="自由视角" hidden><button id="orbit-in" type="button" aria-label="拉近视角">＋</button><button id="orbit-out" type="button" aria-label="拉远视角">－</button><button id="orbit-reset" type="button">全景</button></div><div id="story" role="dialog" aria-modal="true" aria-labelledby="story-title" hidden><article class="story-card"><div class="story-art"><img id="story-image" alt="" decoding="async"></div><div class="story-caption"><h2 id="story-title"></h2><p id="story-text"></p><button id="story-next" type="button">继续</button></div></article></div><div id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden><section class="encounter-card"><h2 id="encounter-title"></h2><div id="rush-results" hidden></div><p id="encounter-text"></p><button id="encounter-continue" type="button" hidden>继续前进</button><button id="encounter-button" type="button">重试第四关</button></section></div><div id="notice"></div><div id="puzzle"><h2 id="puzzle-title">第二关 · 失落的镜之神殿</h2><p id="puzzle-desc">转动镜面，给冰镜解封，沿轨道推动第三面镜。</p><div id="puzzle-board" style="font-size:30px;line-height:1.8;white-space:pre;font-family:monospace;color:#73f4ff">🔵 → 🪞<br>　　 ↓<br>💎 ← 🪞</div><div class="choices"><button id="mirror-a">转动镜①</button><button id="mirror-b">转动镜②</button></div><div id="puzzle-result"></div></div><div id="skills"><button id="flameSkill"><b aria-hidden="true">🔥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1Q18 7 12 12L10 7Q-1 21 13 29Q7 21 17 14Q16 21 21 21L24 15Q31 25 18 30C35 28 30 10 16 1Z"/></svg></b>暗焰冲击</button><button id="shieldSkill"><b aria-hidden="true">🛡️<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M16 1L29 6Q29 24 16 31Q3 24 3 6ZM16 5V26Q25 20 25 9ZM7 9Q8 19 14 24L10 8Z"/></svg></b>石甲防御</button><button id="slamSkill"><b aria-hidden="true">💥<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M9 1H23L26 9L16 21L6 9ZM11 4L10 9L15 16L14 8L20 4ZM1 12L11 21L1 17ZM31 12L21 21L31 17ZM2 26L13 23L9 29L16 26L23 29L19 23L30 26L25 20L16 23L7 20Z"/></svg></b>震地重击</button></div><div id="skill-status"></div><div id="foot">V10.3 · 深渊连战</div><script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="night-giant-data.js"></script><script src="night-giant-nightfall.js?v=101"></script><script src="stage-a/encounter.js?v=100"></script><script src="night-giant-rush.js?v=103"></script><script src="night-giant-sight.js?v=102"></script><script src="night-giant-force.js?v=101"></script><script src="night-giant-world.js?v=100"></script><script src="night-giant-art.js?v=100"></script><script src="night-giant-mirrors.js?v=100"></script><script src="night-giant-echo.js?v=100"></script><script src="night-giant-eclipse.js?v=100"></script><script src="night-giant-kingdom.js?v=100"></script><script src="night-giant-hunt.js?v=103"></script><script src="night-giant-homeward.js?v=100"></script><script src="night-giant-awakening.js?v=103"></script><script src="night-giant-impact.js?v=100"></script><script src="night-giant-radiance.js?v=100"></script><script src="night-giant-nightlight.js?v=100"></script><script src="night-giant-expedition.js?v=100"></script><script src="night-giant-depths.js?v=103"></script><script src="audio/sound.js?v=100"></script>
 <script>
 // Keep the earlier trial selectable when a new combat layer ships.
-const editions={95:'暗影觉醒',96:'魔物进化',97:'光影重塑',98:'战斗视觉重塑',99:'深渊领主',100:'世界重构',101:'巨人之力'};
+const editions={95:'暗影觉醒',96:'魔物进化',97:'光影重塑',98:'战斗视觉重塑',99:'深渊领主',100:'世界重构',101:'巨人之力',102:'破绽之眼',103:'深渊连战'};
 const requestedEdition=new URL(location.href).searchParams.get('edition');
-const edition=Object.hasOwn(editions,requestedEdition)?Number(requestedEdition):101;
+const edition=Object.hasOwn(editions,requestedEdition)?Number(requestedEdition):103;
 const modern=edition>=100;
 const withRebirth=modern||new URL(location.href).searchParams.get('rebirth')==='1';
 const version='V'+(edition/10).toFixed(1);
@@ -2787,6 +2837,7 @@ addEventListener('keydown',event=>{
   if(event.key.toLowerCase()==='e'&&!event.repeat&&event.target.tagName!=='INPUT') onDepthAction();
 });
 encounterContinue.addEventListener('click',()=>{
+  if(gauntlet?.active)return gauntlet.quit();
   const level=levels[stage];
   if(!finished||!level.next||encounter.hidden) return;
   encounter.hidden=true;
@@ -3279,7 +3330,7 @@ function hitGuard(guard,damage,now,stun){
     battleClock.slow(400,.38);
     eclipseDelay=1.35;
     clearSentinelCast(0);
-    tip.textContent='守卫已退。天上的眼睛睁开了。';
+    tip.textContent=gauntlet?.active?'双卫已破 · 第一战完成':'守卫已退。天上的眼睛睁开了。';
     cue('door');
     toast('双卫已破 · 即将恢复生命');
   }
@@ -3295,6 +3346,7 @@ function guardPanel(title,text,button,continueLabel){
   encounterButton.focus();
 }
 encounterButton.addEventListener('click',()=>{
+  if(gauntlet?.active)return gauntlet.proceed();
   if(eclipse&&finished&&!heroHp&&!encounter.hidden)beginEclipse(eclipse.practice);
   else if(stage===2&&finished&&!encounter.hidden)mirrorTemple.retry();
   else if(stage===7&&finished&&!encounter.hidden)deepRoom.run.enter(deepRoom.run.section);
@@ -3359,7 +3411,7 @@ function updateGuardRoom(dt,now){
   if(eclipse){eclipse.update(dt,now);return;}
   if(eclipseDelay>0){
     eclipseDelay-=dt;
-    if(eclipseDelay<=0)beginEclipse(false);
+    if(eclipseDelay<=0&&!gauntlet?.active)beginEclipse(false);
     return;
   }
   if(edition>=99)impact.pincer(now);
@@ -3628,6 +3680,7 @@ const levelNames=['熔炉遗迹','失落的镜之神殿','星海回声','日蚀�
 const journey=createJourney();
 const awakening=createAwakening();
 const brawl=createBrawl();
+const sight=edition>=102?createBattleSight():null;
 for(const value of Object.keys(levels)){
   const button=document.createElement('button');
   button.type='button';
@@ -3661,6 +3714,7 @@ throneOption.textContent='5 · 直接挑战蒸汽暴君';
 levelOptions.append(throneOption);
 const practiceOptions=new Set([echoOption,eclipseOption,throneOption]);
 const expedition=createExpedition();
+const gauntlet=edition>=103?createGauntlet():null;
 document.getElementById('moon-trials').addEventListener('click',event=>{
   const option=event.target.closest('button[data-moon]');
   if(!option)return;
@@ -3672,12 +3726,12 @@ function practicing(){
 }
 document.getElementById('choose-level').addEventListener('click',()=>{
   resetInput();
-  expedition.paint();
+  expedition.paint();gauntlet?.paint();
   for(const button of document.querySelectorAll('[data-moon]')){
-    button.setAttribute('aria-current',String(expedition.moon&&Number(button.dataset.moon)===stage));
+    button.setAttribute('aria-current',String(!gauntlet?.active&&expedition.moon&&Number(button.dataset.moon)===stage));
   }
   for(const button of levelOptions.children){
-    const current=!expedition.moon&&Number(button.dataset.level)===stage&&
+    const current=!gauntlet?.active&&!expedition.moon&&Number(button.dataset.level)===stage&&
       (stage!==5||(button===classicOption)===!forgePrototype)&&
       (practiceOptions.has(button)===practicing());
     button.setAttribute('aria-current',String(current));
@@ -3711,9 +3765,9 @@ function levelRoute(url){
 function syncLevelUrl(level,classic,practice){
   const url=new URL(location.href);
   const legacy=url.searchParams.get('prototype')==='forge';
-  const route=expedition.moon?'moon':classic?'classic':practice?{3:'echo',4:'eclipse',5:'throne'}[level]:null;
+  const route=gauntlet?.active?gauntlet.route:expedition.moon?'moon':classic?'classic':practice?{3:'echo',4:'eclipse',5:'throne'}[level]:null;
   const previous=levelRoute(url);
-  const known=['classic','echo','eclipse','throne','moon'].includes(previous);
+  const known=['classic','echo','eclipse','throne','moon','rush','bloodrush'].includes(previous);
   if(requestedLevel()===level&&!legacy&&(known?previous:null)===route)return;
   if(url.protocol==='file:'){
     url.hash='level='+level+(route?'&route='+route:'');
@@ -3761,6 +3815,7 @@ function exitLevel(level){
 }
 
 function clearLevelActions(){
+  sight?.clear();
   pendingCues.clear();
   if(soundscape){soundscape.stopEffects();effectsLast.clear();}
   rebirth?.clear();
@@ -3779,11 +3834,12 @@ function clearLevelActions(){
   oneShot=activeAction=null;
 }
 
-function enterLevel(level,classic=false,practice=false,moon=false){
+function enterLevel(level,classic=false,practice=false,moon=false,chain=false){
   if(!Number.isInteger(level)||!Object.hasOwn(levels,level)){
     console.debug('Ignored unregistered level:',level);
     return;
   }
+  if(!chain)gauntlet?.leave();
   const restarting=stage===level;
   exitLevel(stage);
   stage=level;
@@ -3825,11 +3881,13 @@ function enterLevel(level,classic=false,practice=false,moon=false){
 }
 
 function restartCurrentLevel(){
+  if(gauntlet?.active)return gauntlet.retry();
   enterLevel(stage,stage===5&&!forgePrototype,practicing(),expedition.moon);
 }
 
 function completeLevel(level){
   if(level!==stage||finished) return;
+  if(gauntlet?.active)return;
   if(!practicing())journey.complete(level);
   const rating=expedition.finish()+awakening.result();
   const {chapter,next,chapterNote,victory}=levels[level];
@@ -3850,6 +3908,7 @@ function completeLevel(level){
 function failLevel(level){
   const failure=levels[level]?.failure;
   if(level!==stage||finished||!failure) return;
+  if(gauntlet?.active)return gauntlet.fail();
   finished=true;
   resetInput();
   if(eclipse)guardPanel('星光暂息','双卫已经退去。让红线穿过蓝色棱镜，等金环靠近再跳。','重试蚀日之眼');
@@ -3977,6 +4036,7 @@ if(mixer)mixer.update(dt);
 rebirth?.update(dt,now,movement);
 const level=levels[stage];
 if(!finished||(afterStory&&level.updateDuringStory)) level.update(dt,now);
+gauntlet?.tick(now);
 expedition.tick(dt,now);
 updateCamera();
 court?.update(now);
@@ -3984,6 +4044,7 @@ atmosphere.update(now);
 nightLight.update(dt,now);
 vista?.frame(now);
 radiance?.frame(now);
+sight?.frame(now);
 if(!impact)renderer.render(scene,camera);
 else try{impact.frame(dt,now);renderer.render(scene,camera);}finally{impact.restore();}
 }
@@ -4001,7 +4062,8 @@ function startGame(){
   }
   const legacy=url.searchParams.get('prototype')==='forge'&&!url.searchParams.has('level')&&!url.hash.startsWith('#level=');
   const level=legacy?5:requestedLevel(),route=levelRoute(url);
-  enterLevel(level,route==='classic',level===3&&route==='echo'||level===4&&route==='eclipse'||level===5&&route==='throne',route==='moon');
+  if(gauntlet&&(route==='rush'||route==='bloodrush'))gauntlet.begin(route);
+  else enterLevel(level,route==='classic',level===3&&route==='echo'||level===4&&route==='eclipse'||level===5&&route==='throne',route==='moon');
   animate();
 }
 startGame();

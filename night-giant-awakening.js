@@ -101,6 +101,7 @@ function createAwakening(){
     if(e.code==='KeyL'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)activate();
   });
   return {reset,hit,defend,activate,render,active,shock,result,restore,
+    summary(){return {...stats};},
     hurt(){stats.hurt++;streak=0;},get fury(){return fury;},
     range(now){return active(now)?5.1:3.75;}};
 }

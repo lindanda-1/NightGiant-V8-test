@@ -1551,6 +1551,7 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
     cue('crystal');
     room.special.cancel();
     room.beacon.visible=room.open=true;
+    if(gauntlet?.active)room.victoryAt=now;
     cue('door');
     tip.textContent=ram?'矿道已开 · 走进北侧石门':'猎兽已退 · 穿过北门去救驿风';
     toast(ram?'岩层正在塌陷，快进北门！':'兽巢石门已开。');
@@ -1688,7 +1689,7 @@ function updateNestRoom(dt,now){
 function advanceNestCombat(dt,now){
   const room=deepRoom;
   if(room.open){
-    if(liftDepthGate(room,dt)&&hero.position.z-room.z<room.bounds.gate+.5){
+    if(liftDepthGate(room,dt)&&!gauntlet?.active&&hero.position.z-room.z<room.bounds.gate+.5){
       if(room.phase)completeLevel(7);else room.run.enter(2);
     }
     return;

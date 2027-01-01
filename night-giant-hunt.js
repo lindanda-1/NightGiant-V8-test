@@ -27,7 +27,7 @@ function enterNestRoom(){
     document.querySelector('#hud h1').textContent='07   '+['深渊狩猎','角斗石环','坠星矿道','熔心兽巢'][section];
     refreshJump();brawl.show();
   };
-  run.enter(0);
+  run.enter(gauntlet?.section??0);
 }
 
 function huntArts(room){
@@ -747,6 +747,7 @@ function huntArenaEffects(r){
     get core(){return cycle?core.position:null;},
     get ready(){return ready;},
     get mode(){return mode;},
+    get remaining(){return duration-elapsed;},get duration(){return duration;},
     get focus(){return cycle?core.position:mode==='nova'?refuge.position:null;}
   };
 }
