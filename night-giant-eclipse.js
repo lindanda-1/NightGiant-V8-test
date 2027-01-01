@@ -46,6 +46,7 @@ function createEclipse(practice){
   let lastMirror=null;
   const locked=()=>state==='rise'||state==='collapse';
   const range=()=>Math.hypot(p.x,p.z-center-eyeZ);
+  const iris={hp:1,body:{position:{x:0,z:center+eyeZ}}};
   const trackSeconds=()=>[2.65,2.25,1.95][broken];
   const aimSeconds=()=>[1.2,1.04,.93][broken];
   function transition(phase){
@@ -142,6 +143,7 @@ function createEclipse(practice){
       if(state==='wave'){
         interrupts++;nextPulse();cue('shatter');toast('震地化解了一道金环');
       }else if(state==='track'){
+        if(duel?.resistSlam(iris,now))return;
         freeze=1.6;toast('蓄力减缓 · 趁现在移动到蓝环');
       }else toast(state==='open'?'暗焰或第三拳可以击破瞳心':'金环出现时，震地可打散它');
       return;
@@ -173,6 +175,7 @@ function createEclipse(practice){
   function update(dt,now){
     time+=dt;
     if(state!=='exit'&&!locked())elapsed+=dt;
+    if(state==='track'&&!freeze&&duel?.engage(iris,now,'eye',0))dt=0;
     const hold=Math.min(dt,freeze);
     freeze-=hold;age+=dt-hold;
     if((state==='rise'&&age>=1.8)||(state==='rest'&&age>=1.9)||(state==='miss'&&age>=1.51))transition('track');

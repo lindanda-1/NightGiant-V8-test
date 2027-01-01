@@ -454,6 +454,8 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
   const room=deepRoom,e=room.enemy;
   if(!e.hp||e.mode==='loading'||e.mode==='phase'||room.mirrors.active)return;
   if(shove||feedback==='slam'){
+    if(duel?.resistSlam(e,now))return;
+    duel?.control(e,now,2000);
     // The third skill is control-only in the temple, including on a weak core.
     if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
     if(e.mode!=='weak'){
@@ -462,12 +464,14 @@ function strikeCrystalback(damage,now,stun,shove,feedback){
     }
     return;
   }
+  if(duel?.protectedSide(e)&&duel.current.type!==0){toast('晶爪抵挡暗焰 · 侧闪或绕后');return;}
   const exposed=e.mode==='weak';
   if(room.phase===2&&!exposed){
     combatContact('ward',e.body.position.x,room.z+e.body.position.z,now);
     toast('绯晶甲挡住了攻击 · 震地打断，等金色晶核亮起再打！');
     return;
   }
+  duel?.cancel(e);
   if(feedback)combatContact(feedback,e.body.position.x,room.z+e.body.position.z,now);
   if(damage)awakening.hit(now,exposed?28:16);
   e.hp=Math.max(0,e.hp-damage*(exposed?3:1));
@@ -565,6 +569,8 @@ function advanceCrystalback(dt,now){
     cue('counter');
     tip.textContent='晶甲破裂 · 对准金色晶核释放暗焰，造成三倍伤害。';
   }
+  if(duel&&!room.show.intro&&!room.mirrors.active&&['idle','move','hit'].includes(e.mode)&&
+      duel.engage(e,now,'temple',room.phase===2?2:1))return;
   switch(e.mode){
     case 'loading':return;
     case 'cast':case 'erupt':

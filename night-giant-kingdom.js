@@ -47,7 +47,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
       p.group.position.set(p.x,p.base,0);
     }
     for(const tile of flanks){tile.broken=false;tile.group.position.x=tile.x;tile.group.visible=true;tile.group.position.y=0;}
-    boss.siege=null;boss.intro=atThrone?1.6:0;
+    boss.swat=0;boss.swung=false;boss.siege=null;boss.intro=atThrone?1.6:0;
     art.clear();
     Object.assign(boss,{active:atThrone,phase:1,hp:3,hits:0,mode:'wake',timer:1.8,
       x:center,combo:0,plates:[Infinity,Infinity],wave:-1,waveX:center,flash:0});
@@ -105,6 +105,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
   }
   function setMode(mode,seconds){
     boss.mode=mode;boss.timer=seconds;
+    boss.swat=0;boss.swung=false;
   }
   function wound(){
     if(state.shield>0)return;
@@ -201,6 +202,21 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
     if(boss.mode==='defeat'){
       if(boss.timer<=0)setMode('won',0);
       return;
+    }
+    // Between volleys, or while the exposed piston is down, camping next
+    // to the machine invites one low backhand. Never erase a valid stomp.
+    if(edition>=104&&(boss.mode==='wake'||boss.mode==='open')&&!boss.swung){
+      const close=Math.abs(state.x-boss.x)<2;
+      if(!boss.swat&&boss.timer>.78&&close&&state.y<.7){
+        boss.swat=.72;cue('sky-alarm');
+      }
+      if(boss.swat>0){
+        boss.swat=Math.max(0,boss.swat-dt);
+        if(!boss.swat){
+          boss.swung=true;burst(boss.x,.37);cue('depth-gear');
+          if(close&&state.y<.64){wound();return;}
+        }
+      }
     }
     if(boss.mode==='missile'){
       rocket(dt,fire);
@@ -301,6 +317,7 @@ function createSkyKingdom({world,pixelMap,platform,platforms,state,fall,hurt,res
   function hint(){
     const x=state.x;
     if(boss.active){
+      if(boss.swat)return '黄灯横扫 · 跳起或撤出两侧黄线';
       if(edition>=99&&boss.mode==='break')return boss.phase===2?'左舷断裂！快到中间，准备躲避机械臂！':'右舷断裂！靠中，留意橙色导弹！';
       if(boss.siege)return '红柱落拳 · 橙线落弹，找空隙或跳过炮火';
       if(boss.mode==='defeat')return '锅炉熄灭了！晶窟的入口正在打开…';
@@ -796,6 +813,9 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
   });
   const core=sprite(coreMap,502,3.7,-1.5,2.6,2.6);
   const mark=stripe(red,0,.1,1.8,2.85,.22);
+  const outriggers=edition>=104?[-1,1].map(sign=>({
+    sign,line:stripe(gold,0,.18,1.8,2,.13),piston:sprite(fistMap,0,.46,1.9,.8,.74)
+  })):[];
   const waves=[-1,1].map(()=>sprite(coreMap,0,.28,1,.86,.72));
   const exit=sprite(gateMap,502,3,-2,4.3,6);
   const smokeMap=pixelMap(26,25,r=>{
@@ -919,6 +939,11 @@ function kingdomArt({world,pixelMap,state,coins,train,belts,presses,cracks,sprin
     king.material.rotation=falling*.98;
     tint(king,boss.flash>0?'#ff8361':'#ffffff');
     const open=boss.mode==='open',strike=boss.mode==='strike',aim=boss.mode==='mark';
+    for(const {sign,line,piston} of outriggers){
+      line.visible=piston.visible=boss.active&&boss.swat>0;
+      line.position.x=boss.x+sign;
+      piston.position.x=boss.x+sign*(.38+1.27*(1-boss.swat/.72)**3);
+    }
     mark.visible=aim||strike;mark.position.x=boss.x;
     if(edition>=96){
       const delay=aim&&boss.phase===3&&boss.hits&&boss.combo===1&&boss.timer>.74;

@@ -269,6 +269,7 @@ function createBrawl(){
     const actors=hunt?[]:stage===4?guards:[deepRoom.enemy];
     slashArc(now,step,heavy?0xffc060:0x92faff);
     let landed=hunt?deepRoom.strike(radial?'burst':'punch',now,step):eclipse?eclipse.strike(heavy,now):false;
+    let pushed=false;
     for(const actor of actors){
       if(!actor.hp||!actor.body.visible)continue;
       const x=actor.body.position.x,z=actor.body.position.z+(stage===4?0:deepRoom.z);
@@ -276,21 +277,27 @@ function createBrawl(){
       if(dist>(radial?3.85:heavy?3.15:2.66)||(!radial&&(x-p.x)*fx+(z-p.z)*fz<dist*.22))continue;
       if(stage===7&&actor.kind==='ram'){toast('岩甲免疫拳击 · 撞柱后用暗焰');continue;}
       if(stage===8&&actor.mode!=='weak'){toast('等待晶核暴露再近战');continue;}
+      if(duel?.protectedSide(actor)){
+        combatContact('ward',x,z,now);continue;
+      }
       if(stage===4&&!kind&&!boosted&&guardParries(actor,now,'punch'))continue;
       landed=true;
       impact?.hit(actor,now,heavy);
       if(heavy||boosted&&stage===4){
         if(stage===4){
           const counter=now<actor.counterUntil;
-          hitGuard(actor,counter||kind==='armour'||kind==='crush'?2:1,now,heavy?700:225);
+          const shove=heavy&&(!duel||duel.pushReady(now)&&duel.control(actor,now,2000));
+          hitGuard(actor,counter||kind==='armour'||kind==='crush'?2:1,now,heavy?700:225,!duel||shove);
           if(counter)toast('破势重拳 · 双倍伤害！');
-          if(heavy)knockGuardBack(actor,guards.indexOf(actor));
+          if(shove&&actor.hp){knockGuardBack(actor,guards.indexOf(actor));pushed=true;}
         }else if(stage===7)hitNestEnemy(1,now,540,false,'flame');
         else strikeCrystalback(1,now,0,false,'flame');
       }
       if(!heavy&&!boosted)awakening.hit(now,7);
       if(!heavy||stage===4)combatContact(heavy?'slam':'ward',x,z,now,true);
     }
+    // Spend once per swing, even if the same cone caught both guards.
+    if(pushed)duel?.usePush(now);
     rebirth?.force?.strike(step,kind,landed);
     if(landed){
       cue(heavy?'finisher':'punch'+step);

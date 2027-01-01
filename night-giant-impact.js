@@ -315,6 +315,11 @@ function createImpact(){
     const model=e.orb||(stage===8?deepRoom.model:e.body.children[0]);
     if(!model)return;
     const f=clamp(1-(e.until-time)/(e.windup||970));
+    const claw=duel?.current;
+    if(!quiet&&claw?.actor===e){
+      const pull=claw.released?clamp(1-(time-claw.at)/235):clamp(1-(claw.at-time)/claw.lead);
+      tilt(model,(claw.released?.39:-.23)*pull,-.11*pull,(claw.released?.18:-.24)*pull);
+    }
     const recoil=clamp(1-(time-(e.flinch??-Infinity))/300);
     if(!quiet&&recoil)tilt(model,-.28*recoil,.09*recoil);
     if(!quiet&&e.smashed&&time-e.smashed<245)tilt(model,.29,-.19);
@@ -447,7 +452,7 @@ function createImpact(){
   // cannot retarget mid-rush and remains interruptible by the normal stun.
   let pairReady=0,intro=null;
   function pincer(now){
-    if(now<pairReady||sentinelCast||!guards.every(g=>g.hp&&g.mode==='idle'&&g.until<=now))return;
+    if(now<pairReady||sentinelCast||!guards.every(g=>g.hp&&g.mode==='idle'&&!duel?.held(g)&&g.until<=now))return;
     const p=hero.position;
     const lines=guards.map(g=>{
       const q=g.body.position,dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);

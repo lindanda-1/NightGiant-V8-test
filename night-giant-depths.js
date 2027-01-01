@@ -1494,6 +1494,7 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
   if(!enemy.hp) return;
   const ram=enemy.kind==='ram';
   if(room.special.core){toast('金环内震地才能切断供能');return;}
+  if(!ram&&shove&&duel?.resistSlam(enemy,now))return;
   if(ram&&(!enemy.crashed||feedback!=='flame'||enemy.mode!=='stun'||now>=enemy.until)){
     if(feedback)toast('引它撞蓝晶柱，晕脸出现时用暗焰！');
     return;
@@ -1511,6 +1512,8 @@ function hitNestEnemy(damage,now,stun,shove=false,feedback=shove?'slam':'flame')
     if(shove||damage){room.special.cancel();room.echoAt=null;}
     if(damage){room.counterUntil=0;battleClock.slow(105,.24);}
   }
+  duel?.cancel(enemy);
+  if(shove)duel?.control(enemy,now,1900);
   if(feedback)combatContact(feedback,enemy.body.position.x,room.z+enemy.body.position.z,now);
   if(damage)awakening.hit(now,26);
   enemy.hp=Math.max(0,enemy.hp-damage);
@@ -1594,10 +1597,10 @@ function useNestSkill(type,now){
     hitNestEnemy(nestCombat.damage,now,nestCombat.flameStun);
   }
 }
-function nestAttack(now,contact,lava=false){
+function nestAttack(now,contact,lava=false,pierce=false){
   if(finished||brawl.evade(now))return;
   const room=deepRoom;
-  if(now<shieldUntil&&wardCharges>0){
+  if(!pierce&&now<shieldUntil&&wardCharges>0){
     const timely=shieldUntil-now>=4640;
     if(--wardCharges===0)shieldUntil=0;
     if(timely)brawl.block(now);
@@ -1683,7 +1686,12 @@ function updateNestRoom(dt,now){
   }
   const special=!finished&&room.special.update(dt,now);
   if(!finished&&!special)room.hunt.update(dt,now);
-  if(!finished&&!special)advanceNestCombat(dt,now);
+  if(!finished&&!special){
+    const e=room.enemy;
+    const melee=duel&&e.mode==='pursue'&&!e.slide&&!room.special.core&&!room.echoAt&&
+      duel.engage(e,now,e.kind==='ram'?'ram':'hunter',e.kind==='ram'?0:2);
+    if(!melee)advanceNestCombat(dt,now);
+  }
   if(deepRoom===room)updateNestSignals(room,dt,now);
 }
 function advanceNestCombat(dt,now){
@@ -2222,6 +2230,7 @@ function runForgePrototype(practice=false){
   }
   resetEffects();
   function placeCheckpoint(){
+    if(edition>=104)for(const foe of foes){foe.snap=foe.rest=foe.rush=0;}
     resetEffects();
     clearForgeInput();
     state.powered=false;state.cooldown=0;state.facing=1;
@@ -2471,13 +2480,26 @@ function runForgePrototype(practice=false){
     for(const foe of foes){
       if(foe.state==='gone')continue;
       if(foe.state==='patrol'&&!state.frost){
+        // At close range face either approach, plant both feet, then lunge
+        // on the same collision path. Stomps still take priority over contact.
+        if(edition>=104){
+          foe.rest=Math.max(0,foe.rest-dt);
+          if(!foe.rest&&!foe.rush&&Math.abs(state.x-foe.x)<2.1&&state.y<1.26){
+            foe.dir=Math.sign(state.x-foe.x)||foe.dir;foe.snap=.52;foe.rest=2;
+            cue('sky-alarm');kingdom.burst(foe.x,1.28);
+          }
+          if(foe.snap>0){
+            foe.snap=Math.max(0,foe.snap-dt);
+            if(!foe.snap)foe.rush=.33;
+          }
+        }
         // Telegraph a short sprint by crouching. Never chase beyond the patrol ledge.
         const ahead=(state.x-foe.x)*foe.dir;
-        if(foe.rush===0&&ahead>2.1&&ahead<5.4&&state.y<1.45){
+        if(!foe.snap&&foe.rush===0&&ahead>2.1&&ahead<5.4&&state.y<1.45){
           foe.rush=1.06;kingdom.burst(foe.x,1.32);
         }
         foe.rush=Math.max(0,foe.rush-dt);
-        const speed=foe.rush>.48?0:foe.rush>0?3.35:.74;
+        const speed=foe.snap||foe.rush>.48?0:foe.rush>0?3.35:.74;
         foe.x+=foe.dir*speed*dt;
         if(foe.x<foe.lo||foe.x>foe.hi){
           foe.x=THREE.MathUtils.clamp(foe.x,foe.lo,foe.hi);foe.dir*=-1;foe.rush=0;
@@ -2583,7 +2605,7 @@ function runForgePrototype(practice=false){
       foe.shell.position.y=walking ? .89+.055*Math.sin(foe.x*8):.43;
       foe.shell.scale.setScalar(walking?1:.62);
       foe.shell.rotation.z=walking ? .09*Math.sin(foe.x*5):foe.state==='rolling'?-foe.dir*foe.x*2:0;
-      if(walking&&foe.rush>.48){
+      if(walking&&(foe.snap||foe.rush>.48)){
         foe.shell.scale.set(1.12,.78,1);
         foe.shell.rotation.z=foe.dir*.28;
       }

@@ -422,6 +422,9 @@ function huntCreature(room,art,kind,pack,n){
   }
   m.hit=(damage,now)=>{
     if(!m.hp)return;
+    if(duel&&(!damage?duel.resistSlam(m,now):duel.protectedSide(m))){
+      combatContact('ward',position.x,position.z+room.z,now);return;
+    }
     if(m.protected){
       if(damage===1&&!awakening.active(now)){
         combatContact('ward',position.x,position.z+room.z,now);
@@ -440,6 +443,9 @@ function huntCreature(room,art,kind,pack,n){
       toast('扑击已锁定 · 闪开、震地或第三拳打断');
       return;
     }
+    if(m.hp&&duel&&damage===1&&mode!=='burst'&&mode!=='aftershock')return;
+    duel?.cancel(m);
+    if(duel&&m.hp&&!duel.control(m,now,damage?1500:2950))return;
     recover(damage ? .68 : 1.95);
     if(m.hp){skin.rotation.x=.46;return;}
     body.visible=shadow.visible=false;
@@ -463,6 +469,7 @@ function huntCreature(room,art,kind,pack,n){
       return;
     }
     if(!active){
+      duel?.cancel(m);
       if(mode!=='watch'){
         recover(.7+n*.72);mode='watch';position.set(homeX,base,homeZ);
       }
@@ -473,9 +480,13 @@ function huntCreature(room,art,kind,pack,n){
     if(!m.buried)skin.position.y=bat?1.14+.29*Math.sin(age*3):Math.sin(age*5)*.046;
     shadow.position.set(position.x,base+.035,position.z);
     const dx=p.x-position.x,dz=p.z-room.z-position.z;
-    body.rotation.y=Math.atan2(dx,dz);
+    if(!duel?.held(m))body.rotation.y=Math.atan2(dx,dz);
     if(!active)return;
     if(mode==='watch'||mode==='rest'){
+      if(duel&&(mode==='watch'||rest<=.4)&&duel.engage(m,now,'pack',kind)){
+        skin.rotation.x=reduceHeroEffects.matches?0:-.32;
+        rest=.32;mode='rest';return;
+      }
       rest-=dt;if(rest>0)return;
       if(pack.list.some(o=>o!==m&&o.timer>.72))return;
       mode='aim';startX=position.x;startZ=position.z;
